@@ -243,11 +243,11 @@ fuelRouter.get('/', authenticate, async (req, res) => {
     const { vehicle_id } = req.query;
     const limit  = Math.min(Math.max(parseInt(req.query.limit  || '50', 10) || 50, 1), 200);
     const offset = Math.max(parseInt(req.query.offset || '0', 10) || 0, 0);
-    let sql = `SELECT fl.*, v.code AS vehicle_code, v.plate,
+    let sql = `SELECT fl.*, COALESCE(v.code, 'Unidad no identificada') AS vehicle_code, v.plate,
         COALESCE(NULLIF(fl.driver_name,''), NULLIF(v.driver_name,''), u.name) AS driver_name,
         u.name AS cargado_por,
         CASE WHEN prev.odo_prev IS NOT NULL THEN fl.odometer_km - prev.odo_prev END AS km_tramo
-      FROM fuel_logs fl JOIN vehicles v ON v.id = fl.vehicle_id
+      FROM fuel_logs fl LEFT JOIN vehicles v ON v.id = fl.vehicle_id
       LEFT JOIN users u ON u.id = fl.driver_id
       LEFT JOIN LATERAL (
         SELECT p.odometer_km AS odo_prev

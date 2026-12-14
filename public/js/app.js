@@ -11500,7 +11500,7 @@ function _renderFuelLogRows(logs) {
     <td data-label="Fecha" class="td-mono" style="font-size:11px">${f.date || '—'}</td>
     <td data-label="Unidad" class="td-main">${f.vehicle || '—'}</td>
     <td data-label="Chofer">${escapeHtml(f.driver || '—')}${f.cargado_por && f.cargado_por !== '—' && f.cargado_por !== f.driver ? `<div style="font-size:10px;color:var(--text3)">cargó: ${escapeHtml(f.cargado_por)}</div>` : ''}</td>
-    <td data-label="Tipo"><span class="badge ${f.fuel_type==='urea'?'badge-info':'badge-ok'}" style="font-size:10px">${f.fuel_type==='urea'?'🔵 Urea':'🟡 Gasoil'}</span></td>
+    <td data-label="Tipo"><span class="badge ${f.fuel_type==='urea'?'badge-info':'badge-ok'}" style="font-size:10px">${f.fuel_type==='urea'?'🔵 Urea':(f.fuel_type==='nafta'?'🟢 Nafta':'🟡 Gasoil')}</span></td>
     <td data-label="Litros" class="td-mono">${f.liters || 0} L</td>
     <td data-label="${readLabel}" class="td-mono">${f.km > 0 ? f.km.toLocaleString('es-AR')+' '+readUnit : '—'}</td>
     <td data-label="Rendimiento" class="td-mono">${(() => {
@@ -11518,7 +11518,7 @@ function _renderFuelLogRows(logs) {
       return `<span style="font-weight:600;color:${color}">${kml.toFixed(1)} km/L</span><div style="font-size:10px;color:var(--text3)">${f.km_tramo.toLocaleString('es-AR')} km · ${(f.liters / f.km_tramo * 100).toFixed(1)} L/100km</div>`;
     })()}</td>
     ${verPrecios ? `
-      <td data-label="Precio/L" class="td-mono">$${(f.ppu||0).toLocaleString('es-AR')}</td>
+      <td data-label="Precio/L" class="td-mono">$${(f.ppu||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
       <td data-label="Total" class="td-mono" style="font-weight:600;color:var(--accent)">$${(f.total||0).toLocaleString('es-AR')}</td>
     ` : ''}
     <td data-label="Lugar">${f.place || '—'}</td>

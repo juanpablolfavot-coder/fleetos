@@ -37,6 +37,9 @@ async function main() {
       log: (m) => console.log('[migrate:deploy]' + (m.startsWith('  ') ? m : ' ' + m)),
     });
     console.log(`[migrate:deploy] ✓ ${aplicadas.length} migración(es) aplicada(s).`);
+    const { importFuelBatch } = require('../services/fuel-import');
+    const imported = await importFuelBatch(client, process.env.FUEL_IMPORT_BATCH_JSON);
+    if (imported) console.log('[migrate:deploy] Combustible:', JSON.stringify(imported));
   } finally {
     client.release();
     await pool.end();
