@@ -575,7 +575,7 @@ function _mapFuelLog(f) {
     km:           f.odometer_km || 0,
     km_tramo:     (f.km_tramo !== undefined && f.km_tramo !== null) ? parseInt(f.km_tramo, 10) : null,
     ppu:          parseFloat(f.price_per_l) || 0,
-    total:        parseFloat(f.liters || 0) * parseFloat(f.price_per_l || 0),
+    total:        Math.round(parseFloat(f.liters || 0) * parseFloat(f.price_per_l || 0) * 100) / 100,
     date:         f.logged_at ? (window.FleetTime?.displayAR(f.logged_at) || String(f.logged_at).slice(0,16).replace('T',' ')) : '—',
     place:        f.location || 'Cisterna',
     tank_id:      f.tank_id || null,
