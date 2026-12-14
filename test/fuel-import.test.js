@@ -20,13 +20,14 @@ test('importación real: precisión, sin unidad/foto, dedup y rollback', { skip:
   await c.connect();
   // Tablas TEMP: nunca toca las tablas permanentes de la base usada en el test.
   await c.query(`CREATE TEMP TABLE vehicles (id uuid, code text, plate text);
-    CREATE TEMP TABLE fuel_logs (id uuid DEFAULT gen_random_uuid(), vehicle_id uuid, driver_name text,
+    CREATE TEMP TABLE fuel_logs (id uuid DEFAULT gen_random_uuid(), vehicle_id uuid NOT NULL, driver_name text,
       tank_id uuid, fuel_type text, liters numeric(10,2), price_per_l numeric(12,2), odometer_km integer,
       location text, notes text, logged_at timestamptz, ticket_image text, ticket_estado text);
     CREATE TEMP TABLE fuel_import_batches(id text PRIMARY KEY, checksum text, imported_count integer,
       skipped_count integer, created_at timestamptz DEFAULT now());
     INSERT INTO vehicles VALUES ('00000000-0000-0000-0000-000000000001','TEST','TEST')`);
   await c.query(fs.readFileSync(path.join(__dirname,'../db/migrations/009-importacion-combustible.sql'),'utf8'));
+  await c.query(fs.readFileSync(path.join(__dirname,'../db/migrations/010-combustible-unidad-no-identificada.sql'),'utf8'));
   try {
     const batch = raw('test', [row,{...row,ticket:'1-2',code:null,km:null,tipo:'nafta'}]);
     assert.deepEqual(await importFuelBatch(c,batch,{dryRun:true}),{inserted:2,skipped:0,dryRun:true});
