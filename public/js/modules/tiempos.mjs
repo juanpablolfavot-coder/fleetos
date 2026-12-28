@@ -55,7 +55,7 @@ async function renderTiemposPanel() {
   root.innerHTML = `
     <div class="section-header" style="margin-bottom:16px">
       <div>
-        <div class="section-title">⏱ Tiempos de respuesta por área</div>
+        <div class="section-title">Tiempos de respuesta por área</div>
         <div class="section-sub">Cuánto tarda cada área y cada persona desde que se abre algo hasta que se termina · contra plazos objetivo</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -71,14 +71,14 @@ async function renderTiemposPanel() {
           <button class="btn btn-secondary btn-sm" onclick="tiemposCargar()">Aplicar</button>
         </span>
         <button class="btn btn-secondary btn-sm" onclick="tiemposCargar()">↻ Actualizar</button>
-        ${(App.currentUser?.role === 'dueno' || App.currentUser?.role === 'gerencia') ? `<button class="btn btn-secondary btn-sm" onclick="navigate('config')" title="Cambiar los días objetivo por etapa">⚙ Plazos objetivo</button>` : ''}
+        ${(App.currentUser?.role === 'dueno' || App.currentUser?.role === 'gerencia') ? `<button class="btn btn-secondary btn-sm" onclick="navigate('config')" title="Cambiar los días objetivo por etapa">Plazos objetivo</button>` : ''}
       </div>
     </div>
     <div id="tiempos-tabs" style="display:flex;flex-wrap:wrap;gap:4px 2px;margin-bottom:16px;border-bottom:1px solid var(--border2)">
-      ${[['resumen', '📊 Cómo venimos'], ['personas', '👤 Por persona'], ['oc', '🛒 Órdenes de compra'], ['ot', '🔧 Taller (OT)'], ['cadena', '🔗 OT con compra: cadena completa'], ['pendientes', '⏳ Pendiente ahora'], ['otros', '⛽ Combustible y despachos']]
+      ${[['resumen', 'Cómo venimos'], ['personas', 'Por persona'], ['oc', 'Órdenes de compra'], ['ot', 'Taller (OT)'], ['cadena', 'OT con compra: cadena completa'], ['pendientes', 'Pendiente ahora'], ['otros', 'Combustible y despachos']]
         .map(([id, label]) => `<button id="ttab-${id}" onclick="tiemposTab('${id}')" style="padding:8px 14px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);border-bottom:2px solid transparent;white-space:nowrap">${label}</button>`).join('')}
     </div>
-    <div id="tiempos-content"><div style="text-align:center;padding:40px;color:var(--text3)">⏳ Calculando tiempos…</div></div>`;
+    <div id="tiempos-content"><div style="text-align:center;padding:40px;color:var(--text3)">Calculando tiempos…</div></div>`;
   await tiemposCargar();
 }
 
@@ -93,7 +93,7 @@ async function tiemposCargar() {
   const content = document.getElementById('tiempos-content');
   if (!content) return;
   const { from, to } = _fechasRango();
-  content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">⏳ Calculando tiempos…</div>`;
+  content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">Calculando tiempos…</div>`;
   const res = await apiFetch(`/api/tiempos?from=${from}&to=${to}`);
   if (!res.ok) {
     let e = {}; try { e = await res.json(); } catch (_) {}
@@ -250,7 +250,7 @@ function _resumen(d) {
       </div>
       <div style="font-size:14px;color:var(--text2);margin-top:8px;line-height:1.6">
         ${peor && peor.cumple_pct < 85 ? `👉 Donde más se traba: <b>${escapeHtml(peor.nombre)}</b> — ${escapeHtml(peor.que.toLowerCase())} tarda <b>${durLargo(peor.prom)}</b> y el objetivo es <b>${durLargo(peor.plazo)}</b>.<br>` : ''}
-        ${pendHoy ? `⏳ Hoy hay <b>${pendHoy}</b> cosas esperando${atrasadosHoy ? `, <b style="color:var(--danger)">${atrasadosHoy} ya atrasadas</b>${masAtrasada && masAtrasada.atrasados ? ` (la mayoría en ${escapeHtml(masAtrasada.nombre)}: ${masAtrasada.atrasados})` : ''}` : ', ninguna atrasada'}.` : '✅ Hoy no hay nada esperando.'}
+        ${pendHoy ? `Hoy hay <b>${pendHoy}</b> cosas esperando${atrasadosHoy ? `, <b style="color:var(--danger)">${atrasadosHoy} ya atrasadas</b>${masAtrasada && masAtrasada.atrasados ? ` (la mayoría en ${escapeHtml(masAtrasada.nombre)}: ${masAtrasada.atrasados})` : ''}` : ', ninguna atrasada'}.` : 'Hoy no hay nada esperando.'}
       </div>
       <div style="font-size:11px;color:var(--text3);margin-top:10px">🟢 Bien = 85% o más a tiempo · 🟡 Regular = 60 a 84% · 🔴 Atrasado = menos de 60%</div>
     </div>
@@ -261,7 +261,7 @@ function _resumen(d) {
     </div>
 
     ${peoresPersonas.length ? `<div class="card" style="margin-bottom:16px">
-      <div class="card-title">👤 Personas con más demoras</div>
+      <div class="card-title">Personas con más demoras</div>
       ${peoresPersonas.map(u => { const nv = nivel(u.cumple_pct); return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
         <div style="flex:0 0 180px;min-width:0"><b>${escapeHtml(u.nombre)}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml(u.areas.join(' · '))}</div></div>
         <div style="flex:1">${barra(u.cumple_pct, nv.color)}</div>
@@ -376,7 +376,7 @@ function _pendientes(d) {
   const badgeDias = (dias, plazo, vencida) => `<span class="badge ${vencida ? 'badge-danger' : dias > plazo * 0.7 ? 'badge-warn' : 'badge-ok'}">${dur(dias)}${plazo ? ' / ' + plazo + ' d' : ''}</span>`;
   const oc = d.oc.abiertas, ot = d.ot.abiertas, fu = d.combustible.pendientes, de = d.despachos.pendientes;
   return `
-    <div class="card"><div class="card-title">🛒 Órdenes de compra abiertas (${oc.length}) · ${d.oc.vencidas} fuera de plazo</div>
+    <div class="card"><div class="card-title">Órdenes de compra abiertas (${oc.length}) · ${d.oc.vencidas} fuera de plazo</div>
       ${oc.length ? `<div class="table-wrap"><table><thead><tr><th>OC</th><th>Etapa actual</th><th>Área que la tiene</th><th>En esta etapa</th><th>Total abierta</th><th>Pidió</th><th>Proveedor</th></tr></thead>
       <tbody>${oc.map(o => fila(`<td><b>${escapeHtml(o.code)}</b>${o.ot_code ? `<br><span style="font-size:10px;color:var(--text3)">${escapeHtml(o.ot_code)}</span>` : ''}</td>
         <td>${escapeHtml(o.etapa)}</td><td>${escapeHtml(o.area)}</td>
@@ -384,18 +384,18 @@ function _pendientes(d) {
         <td>${escapeHtml(o.solicitante || '—')}<br><span style="font-size:10px;color:var(--text3)">${escapeHtml(o.area_solicitante || '')} ${escapeHtml(o.sucursal || '')}</span></td>
         <td>${escapeHtml(o.proveedor || '—')}</td>`, o.vencida)).join('')}</tbody></table></div>` : '<div style="color:var(--text3);font-size:12px">Nada pendiente.</div>'}
     </div>
-    <div class="card" style="margin-top:16px"><div class="card-title">🔧 Órdenes de trabajo abiertas (${ot.length}) · ${d.ot.vencidas} fuera de plazo</div>
+    <div class="card" style="margin-top:16px"><div class="card-title">Órdenes de trabajo abiertas (${ot.length}) · ${d.ot.vencidas} fuera de plazo</div>
       ${ot.length ? `<div class="table-wrap"><table><thead><tr><th>OT</th><th>Unidad</th><th>Etapa actual</th><th>Área</th><th>En esta etapa</th><th>Total abierta</th><th>Mecánico</th><th>Prioridad</th></tr></thead>
       <tbody>${ot.map(o => fila(`<td><b>${escapeHtml(o.code)}</b><br><span style="font-size:10px;color:var(--text3)">${escapeHtml((o.title || '').slice(0, 40))}</span></td>
         <td>${escapeHtml(o.vehicle_code || '—')}</td><td>${escapeHtml(o.etapa)}</td><td>${escapeHtml(o.area)}</td>
         <td>${badgeDias(o.dias_en_etapa, o.plazo, o.vencida)}</td><td class="td-mono">${dur(o.dias_total)}</td>
         <td>${escapeHtml(o.mecanico || '—')}</td><td>${escapeHtml(o.priority || '—')}</td>`, o.vencida)).join('')}</tbody></table></div>` : '<div style="color:var(--text3);font-size:12px">Nada pendiente.</div>'}
     </div>
-    <div class="card" style="margin-top:16px"><div class="card-title">⛽ Tickets de combustible sin verificar (${fu.length}) · ${d.combustible.vencidas} fuera de plazo</div>
+    <div class="card" style="margin-top:16px"><div class="card-title">Tickets de combustible sin verificar (${fu.length}) · ${d.combustible.vencidas} fuera de plazo</div>
       ${fu.length ? `<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Unidad</th><th>Chofer</th><th>Litros</th><th>Esperando</th></tr></thead>
       <tbody>${fu.map(f => fila(`<td>${fechaHora(f.logged_at)}</td><td>${escapeHtml(f.vehicle_code)}</td><td>${escapeHtml(f.driver || '—')}</td><td class="td-mono">${Math.round(f.liters)} L</td><td>${badgeDias(f.dias_en_etapa, f.plazo, f.vencida)}</td>`, f.vencida)).join('')}</tbody></table></div>` : '<div style="color:var(--text3);font-size:12px">Nada pendiente.</div>'}
     </div>
-    <div class="card" style="margin-top:16px"><div class="card-title">🚚 Despachos sin confirmar recepción (${de.length}) · ${d.despachos.vencidas} fuera de plazo</div>
+    <div class="card" style="margin-top:16px"><div class="card-title">Despachos sin confirmar recepción (${de.length}) · ${d.despachos.vencidas} fuera de plazo</div>
       ${de.length ? `<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Destino</th><th>Litros</th><th>Esperando</th></tr></thead>
       <tbody>${de.map(x => fila(`<td>${fechaHora(x.created_at)}</td><td>${escapeHtml(x.destination)}</td><td class="td-mono">${Math.round(x.liters)} L</td><td>${badgeDias(x.dias_en_etapa, x.plazo, x.vencida)}</td>`, x.vencida)).join('')}</tbody></table></div>` : '<div style="color:var(--text3);font-size:12px">Nada pendiente.</div>'}
     </div>`;
@@ -403,9 +403,9 @@ function _pendientes(d) {
 
 function _otros(d) {
   return `
-    <div class="card"><div class="card-title">⛽ Verificación de tickets de combustible</div>${_tablaEtapas([d.combustible.etapa])}
+    <div class="card"><div class="card-title">Verificación de tickets de combustible</div>${_tablaEtapas([d.combustible.etapa])}
       <div style="font-size:11px;color:var(--text3);margin-top:10px">Desde que el chofer registra la carga con foto hasta que alguien aprueba u observa el ticket.</div></div>
-    <div class="card" style="margin-top:16px"><div class="card-title">🚚 Despachos internos de combustible</div>${_tablaEtapas([d.despachos.etapa])}
+    <div class="card" style="margin-top:16px"><div class="card-title">Despachos internos de combustible</div>${_tablaEtapas([d.despachos.etapa])}
       <div style="font-size:11px;color:var(--text3);margin-top:10px">Desde que sale de la cisterna hasta que la sucursal confirma la recepción.</div></div>`;
 }
 

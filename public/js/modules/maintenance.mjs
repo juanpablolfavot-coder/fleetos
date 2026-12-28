@@ -98,7 +98,7 @@ function _cabecera(resumen) {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${puedeEditar() ? '<button class="btn btn-primary" onclick="openPlanMantModal()">+ Nuevo plan</button>' : ''}
-        ${puedeEditar() ? '<button class="btn btn-secondary" onclick="crearOTsDeVencidos()">🔧 Crear OTs de los vencidos</button>' : ''}
+        ${puedeEditar() ? '<button class="btn btn-secondary" onclick="crearOTsDeVencidos()">Crear OTs de los vencidos</button>' : ''}
       </div>
     </div>
     <div class="mant-resumen-fila">
@@ -115,7 +115,7 @@ function _barra() {
   const chip = (valor, txt) => `<button class="mant-chip${_filtro === valor ? ' activo' : ''}" onclick="filtrarMant('${valor}')">${txt}</button>`;
   return `
     <div class="card mant-barra">
-      <input class="form-input" id="mant-buscar" type="search" placeholder="🔍 Buscar por patente, unidad o plan…"
+      <input class="form-input" id="mant-buscar" type="search" placeholder="Buscar por patente, unidad o plan…"
              value="${escapeHtml(_busqueda)}" oninput="buscarMant(this.value)" autocomplete="off">
       <div class="mant-chips">
         ${chip('todos', 'Todos')}
@@ -227,7 +227,7 @@ function _dibujarLista() {
     const tipo = p.tipo === 'km' ? 'por km' : p.tipo === 'horas' ? 'por horas' : 'por fecha';
     // Sin línea de base no hay "próximo": se muestra solo el contador actual.
     const contador = p.tipo === 'dias'
-      ? (p.proximo == null ? '—' : `vence ${escapeHtml(String(p.proximo))}`)
+      ? (p.proximo == null ? '—' : `vence ${window.fechaCorta(p.proximo)}`)
       : p.proximo == null
         ? (p.actual == null ? '—' : `${p.actual.toLocaleString('es-AR')} ${escapeHtml(u)} hoy`)
         : `${p.actual == null ? '—' : p.actual.toLocaleString('es-AR')} <span class="mant-sep">→</span> ${p.proximo.toLocaleString('es-AR')} ${escapeHtml(u)}`;
@@ -249,7 +249,7 @@ function _dibujarLista() {
           ${puedeEditar() ? `
             <button class="btn btn-secondary btn-sm" onclick="marcarMantRealizado('${p.id}')" title="Mover la línea de base al contador actual">✓ Ya se hizo</button>
             <button class="btn btn-secondary btn-sm" onclick="openPlanMantModal('${p.id}')" title="Editar" aria-label="Editar plan de ${escapeHtml(p.unidad)}">✎</button>
-            <button class="btn btn-secondary btn-sm" onclick="bajaPlanMant('${p.id}')" title="Dar de baja" aria-label="Dar de baja plan de ${escapeHtml(p.unidad)}">🗑</button>` : ''}
+            <button class="btn btn-secondary btn-sm" onclick="bajaPlanMant('${p.id}')" title="Dar de baja" aria-label="Dar de baja plan de ${escapeHtml(p.unidad)}">${window.uiIcon('trash')}</button>` : ''}
         </td>
       </tr>`;
   }).join('');

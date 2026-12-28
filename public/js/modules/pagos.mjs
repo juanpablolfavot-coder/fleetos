@@ -180,7 +180,7 @@
       page.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap">
           <div>
-            <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">💳 Tesorería / Pagos</h2>
+            <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">Tesorería / Pagos</h2>
             <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Facturas de OC con condición pactada, vencimientos, pagos parciales e historial de pagos. Los importes son con IVA incluido.</p>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="renderTesoreriaPanelInline()">↻ Actualizar</button>
@@ -258,8 +258,8 @@
                       <td style="text-align:right;color:${pagadoFactura(f)>0?'var(--ok)':'var(--text3)'}">$${fmt(pagadoFactura(f))}</td>
                       <td style="text-align:right;color:${saldoFactura(f)>0.01?'var(--warn)':'var(--ok)'};font-weight:700">$${fmt(saldoFactura(f))}</td>
                       <td style="text-align:center;white-space:nowrap">
-                        <button class="btn btn-secondary btn-sm" onclick="abrirModalPago('${f.po_id}','${f.id}')">👁 Ver detalle</button>
-                        ${tieneSaldo ? `<button class="btn btn-primary btn-sm" style="margin-left:6px" onclick="abrirModalPago('${f.po_id}','${f.id}')">💳 Pagar</button>` : ''}
+                        <button class="btn btn-secondary btn-sm" onclick="abrirModalPago('${f.po_id}','${f.id}')">Ver detalle</button>
+                        ${tieneSaldo ? `<button class="btn btn-primary btn-sm" style="margin-left:6px" onclick="abrirModalPago('${f.po_id}','${f.id}')">Pagar</button>` : ''}
                       </td>
                     </tr>`;
                   }).join('')}
@@ -432,7 +432,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" onclick="pciAgregar('echeq')">+ eCheq</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="pciAgregar('efectivo')">+ Efectivo</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="pciAgregar('transferencia')">+ Transferencia</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="pciCompletarEfectivo()" title="Agrega una línea de efectivo por lo que falta para llegar al saldo">⚡ Completar con efectivo</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="pciCompletarEfectivo()" title="Agrega una línea de efectivo por lo que falta para llegar al saldo">Completar con efectivo</button>
               </div>
               <div id="pci-resumen" style="background:var(--bg2);border:1px solid var(--border2);border-radius:6px;padding:10px;font-size:13px;margin-bottom:10px"></div>
               <div style="margin-bottom:12px">
@@ -449,7 +449,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
               <div style="font-weight:600">Historial de pagos (${pagos.length})</div>
               <div style="display:flex;gap:6px">
-                <button onclick="imprimirReciboPago()" class="btn btn-secondary btn-sm">🖨 Imprimir comprobante</button>
+                <button onclick="imprimirReciboPago()" class="btn btn-secondary btn-sm">Imprimir comprobante</button>
                 <button onclick="enviarReciboPagoMail()" class="btn btn-secondary btn-sm">✉ Enviar al proveedor</button>
               </div>
             </div>

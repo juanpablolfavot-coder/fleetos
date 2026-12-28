@@ -61,18 +61,18 @@ function renderTires() {
         <div class="kpi-trend">listas para montar</div>
       </div>
       <div class="kpi-card ${inRecap.length>0?'warn':'ok'}">
-        <div class="kpi-label">🔄 En recapado</div>
+        <div class="kpi-label">En recapado</div>
         <div class="kpi-value ${inRecap.length>0?'warn':'ok'}">${inRecap.length}</div>
         <div class="kpi-trend">enviadas a recapar</div>
       </div>
       <div class="kpi-card ${inBaja.length>0?'danger':'ok'}">
-        <div class="kpi-label">❌ Dadas de baja</div>
+        <div class="kpi-label">Dadas de baja</div>
         <div class="kpi-value ${inBaja.length>0?'danger':'ok'}">${inBaja.length}</div>
         <div class="kpi-trend">fuera de servicio</div>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:16px;margin-bottom:16px">
+    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:16px;margin-bottom:16px" class="split">
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
@@ -127,10 +127,10 @@ function renderTires() {
             <td class="td-mono td-main">${escapeHtml(t.serial)}</td>
             <td>${escapeHtml(t.brand)}</td>
             <td class="td-mono">${t.size}</td>
-            <td class="td-mono">${(t.km||0).toLocaleString()} km</td>
+            <td class="td-mono">${(t.km||0).toLocaleString('es-AR')} km</td>
             <td class="td-mono" style="color:var(--ok)">${(t.tread||0)}/20mm</td>
             <td><span class="badge ${t.km===0?'badge-ok':'badge-purple'}">${t.km===0?'Nueva':'Usada/Recapada'}</span></td>
-            <td class="td-mono">$${(t.price||0).toLocaleString()}</td>
+            <td class="td-mono">$${(t.price||0).toLocaleString('es-AR')}</td>
             <td><button class="btn btn-primary btn-sm" onclick="openMountFromStockModal('${escapeJsArg(t.serial)}')">Montar</button></td>
           </tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:16px">Sin cubiertas en stock</td></tr>'}
           </tbody>
@@ -140,7 +140,7 @@ function renderTires() {
 
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-        <div class="card-title" style="margin:0">🔄 Cubiertas en recapado</div>
+        <div class="card-title" style="margin:0">Cubiertas en recapado</div>
         <span style="font-size:12px;color:var(--text3)">${inRecap.length} cubierta${inRecap.length===1?'':'s'} enviada${inRecap.length===1?'':'s'} a recapar</span>
       </div>
       <div class="table-wrap">
@@ -150,9 +150,9 @@ function renderTires() {
             <td class="td-mono td-main">${escapeHtml(t.serial)}</td>
             <td>${escapeHtml(t.brand||'—')}</td>
             <td class="td-mono">${t.size||'—'}</td>
-            <td class="td-mono">${(t.km||0).toLocaleString()} km</td>
+            <td class="td-mono">${(t.km||0).toLocaleString('es-AR')} km</td>
             <td class="td-mono" style="color:var(--warn)">${(t.tread||0)}mm</td>
-            <td class="td-mono">$${(t.price||0).toLocaleString()}</td>
+            <td class="td-mono">$${(t.price||0).toLocaleString('es-AR')}</td>
             <td><button class="btn btn-secondary btn-sm" onclick="openTireDetail('${escapeJsArg(t.serial)}')">Acción</button></td>
           </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:16px">Ninguna cubierta en recapado</td></tr>'}
           </tbody>
@@ -162,7 +162,7 @@ function renderTires() {
 
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-        <div class="card-title" style="margin:0">❌ Cubiertas dadas de baja</div>
+        <div class="card-title" style="margin:0">Cubiertas dadas de baja</div>
         <span style="font-size:12px;color:var(--text3)">${inBaja.length} cubierta${inBaja.length===1?'':'s'} fuera de servicio</span>
       </div>
       <div class="table-wrap">
@@ -172,9 +172,9 @@ function renderTires() {
             <td class="td-mono td-main">${escapeHtml(t.serial)}</td>
             <td>${escapeHtml(t.brand||'—')}</td>
             <td class="td-mono">${t.size||'—'}</td>
-            <td class="td-mono">${(t.km||0).toLocaleString()} km</td>
+            <td class="td-mono">${(t.km||0).toLocaleString('es-AR')} km</td>
             <td class="td-mono" style="color:var(--danger)">${(t.tread||0)}mm</td>
-            <td class="td-mono">$${(t.price||0).toLocaleString()}</td>
+            <td class="td-mono">$${(t.price||0).toLocaleString('es-AR')}</td>
           </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:16px">Ninguna cubierta dada de baja</td></tr>'}
           </tbody>
         </table>
@@ -374,7 +374,7 @@ function renderTireTableBody(vehicleCode) {
     <td class="td-mono td-main" style="cursor:pointer;text-decoration:underline" onclick="openTireDetail('${escapeJsArg(t.serial)}')">${escapeHtml(t.serial)}</td>
     <td class="td-mono">${t.pos}</td>
     <td style="font-size:12px">${escapeHtml(t.brand.split(' ')[0])} ${escapeHtml(t.brand.split(' ')[1]||'')}</td>
-    <td class="td-mono">${(t.km||0).toLocaleString()}</td>
+    <td class="td-mono">${(t.km||0).toLocaleString('es-AR')}</td>
     <td class="td-mono" style="color:var(--${t.status==='danger'?'danger':t.status==='warn'?'warn':'ok'})">${t.tread||0}/20mm</td>
     <td><span class="badge ${t.status==='ok'?'badge-ok':t.status==='warn'?'badge-warn':'badge-danger'}">${t.status==='ok'?'OK':t.status==='warn'?'Revisar':'Crítica'}</span></td>
     <td><button class="btn btn-secondary btn-sm" onclick="openTireDetail('${escapeJsArg(t.serial)}')">Ver</button></td>
@@ -396,13 +396,13 @@ function renderTireHistory() {
   el.innerHTML = `<div class="table-wrap"><table>
     <thead><tr><th>Fecha</th><th>Cubierta</th><th>Desde</th><th>Hacia</th><th>Tipo</th><th>Unidad</th><th>Km</th><th>Operario</th><th>Observación</th></tr></thead>
     <tbody>${hist.map(h=>`<tr>
-      <td class="td-mono" style="font-size:11px">${h.date}</td>
+      <td class="td-mono" style="font-size:11px">${window.fechaCorta(h.date)}</td>
       <td class="td-mono td-main" style="cursor:pointer;text-decoration:underline" onclick="openTireDetail('${escapeJsArg(h.serial)}')">${escapeHtml(h.serial)}</td>
       <td class="td-mono" style="color:var(--text3)">${h.fromPos}</td>
       <td class="td-mono" style="color:var(--accent)">→ ${h.toPos}</td>
       <td><span class="badge ${h.type.includes('Rotación')?'badge-info':h.type==='Montaje'?'badge-ok':h.type.includes('Baja')?'badge-danger':'badge-gray'}">${h.type}</span></td>
       <td class="td-mono">${h.vehicle}</td>
-      <td class="td-mono">${h.km.toLocaleString()}</td>
+      <td class="td-mono">${h.km.toLocaleString('es-AR')}</td>
       <td style="font-size:12px">${h.user}</td>
       <td style="font-size:11px;color:var(--text3);max-width:160px">${escapeHtml(h.obs||'')}</td>
     </tr>`).join('')}
@@ -429,7 +429,7 @@ function openMountFromStockModal(serial='', vehicleCode='', pos='') {
         <label class="form-label">Cubierta a montar</label>
         <select class="form-select" id="ms-serial">
           ${stock.length
-            ? stock.map(t=>`<option value="${escapeHtml(t.serial)}" ${t.serial===serial?'selected':''}>${escapeHtml(t.serial)} · ${escapeHtml(t.brand)} · ${t.km===0?'Nueva':'Usada '+(t.km||0).toLocaleString()+'km'} · ${t.tread||0}mm dibujo</option>`).join('')
+            ? stock.map(t=>`<option value="${escapeHtml(t.serial)}" ${t.serial===serial?'selected':''}>${escapeHtml(t.serial)} · ${escapeHtml(t.brand)} · ${t.km===0?'Nueva':'Usada '+(t.km||0).toLocaleString('es-AR')+'km'} · ${t.tread||0}mm dibujo</option>`).join('')
             : '<option value="">— Sin cubiertas en stock —</option>'
           }
         </select>
@@ -595,7 +595,7 @@ function openTireDetail(serial) {
       </div>
       <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;border:1px solid var(--border);text-align:center">
         <div style="font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;margin-bottom:4px">Km acumulados</div>
-        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">${km.toLocaleString()}</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">${km.toLocaleString('es-AR')}</div>
         <div style="font-size:10px;color:var(--text3)">km totales</div>
       </div>
       <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;border:1px solid var(--border);text-align:center">
@@ -610,7 +610,7 @@ function openTireDetail(serial) {
       <tr><td style="color:var(--text3);padding:5px 0">Medida</td><td class="td-mono">${t.size || '—'}</td></tr>
       <tr><td style="color:var(--text3);padding:5px 0">Posición actual</td><td class="td-mono" style="color:var(--accent)">${t.pos || '—'} · ${t.vehicle || '—'}</td></tr>
       <tr><td style="color:var(--text3);padding:5px 0">Estado</td><td><span class="badge ${t.status==='ok'?'badge-ok':t.status==='warn'?'badge-warn':'badge-danger'}">${t.status==='ok'?'OK':t.status==='warn'?'Revisar':'Crítica'}</span></td></tr>
-      <tr><td style="color:var(--text3);padding:5px 0">Precio compra</td><td class="td-mono">$${price.toLocaleString()}</td></tr>
+      <tr><td style="color:var(--text3);padding:5px 0">Precio compra</td><td class="td-mono">$${price.toLocaleString('es-AR')}</td></tr>
     </table>
 
     <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">
@@ -623,11 +623,11 @@ function openTireDetail(serial) {
               <tr><th style="padding:5px 8px;color:var(--text3);text-align:left">Fecha</th><th style="padding:5px 8px;color:var(--text3);text-align:left">Desde</th><th style="padding:5px 8px;color:var(--text3);text-align:left">Hacia</th><th style="padding:5px 8px;color:var(--text3);text-align:left">Tipo</th><th style="padding:5px 8px;color:var(--text3);text-align:left">Km</th><th style="padding:5px 8px;color:var(--text3);text-align:left">Obs.</th></tr>
             </thead>
             <tbody>${hist.map(h=>`<tr style="border-bottom:1px solid var(--border)">
-              <td style="padding:6px 8px;font-family:var(--mono);color:var(--text3)">${h.date}</td>
+              <td style="padding:6px 8px;font-family:var(--mono);color:var(--text3)">${window.fechaCorta(h.date)}</td>
               <td style="padding:6px 8px;font-family:var(--mono);color:var(--text3)">${h.fromPos}</td>
               <td style="padding:6px 8px;font-family:var(--mono);color:var(--accent)">→ ${h.toPos}</td>
               <td style="padding:6px 8px"><span class="badge ${h.type.includes('Rotación')?'badge-info':h.type==='Montaje'?'badge-ok':'badge-gray'}">${h.type}</span></td>
-              <td style="padding:6px 8px;font-family:var(--mono)">${(h.km||0).toLocaleString()}</td>
+              <td style="padding:6px 8px;font-family:var(--mono)">${(h.km||0).toLocaleString('es-AR')}</td>
               <td style="padding:6px 8px;color:var(--text3);font-size:11px">${escapeHtml(h.obs||'')}</td>
             </tr>`).join('')}</tbody>
           </table>`

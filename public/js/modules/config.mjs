@@ -58,7 +58,7 @@ function renderConfig() {
 
     <!-- MANO DE OBRA INTERNA -->
     <div class="card" style="max-width:900px;border-left:3px solid var(--accent)">
-      <div class="card-title">⏱️ Mano de obra interna</div>
+      <div class="card-title">Mano de obra interna</div>
       <div style="font-size:12px;color:var(--text3);line-height:1.6">
         La mano de obra propia del taller se registra por <b>partes de trabajo y horas</b>.
         No se valoriza con precio dentro de la OT.
@@ -83,7 +83,7 @@ const CFG_PLAZOS = [
 function _cfgPlazosCard() {
   const p = App.config?.sla_plazos || {};
   return `<div class="card" style="max-width:900px;margin-bottom:20px">
-    <div class="card-title">⏱ Plazos objetivo por etapa (días)</div>
+    <div class="card-title">Plazos objetivo por etapa (días)</div>
     <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Se usan en el panel <b>Tiempos de respuesta</b> para el semáforo y el % cumplido. Admite decimales (0,5 = medio día).</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 16px;margin-bottom:14px">
       ${CFG_PLAZOS.map(([k, area, label]) => `
@@ -160,7 +160,7 @@ function openAccountConfigModal() {
   const bases  = App.config?.bases  || ['Central'];
   const vtypes = App.config?.vehicle_types || ['tractor','camion','semirremolque'];
 
-  openModal('⚙ Configuración de la cuenta', `
+  openModal('Configuración de la cuenta', `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
         <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">🏢 Bases / Centrales operativas</div>
@@ -191,7 +191,7 @@ function openAccountConfigModal() {
       🔒 Esta configuración solo es visible para el rol <strong>Dueño / Dirección</strong>.
     </div>
   `, [
-    { label: '💾 Guardar cambios', cls: 'btn-primary',   fn: saveConfig },
+    { label: 'Guardar cambios', cls: 'btn-primary',   fn: saveConfig },
     { label: 'Cancelar',           cls: 'btn-secondary', fn: closeModal },
   ]);
 }

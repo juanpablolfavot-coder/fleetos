@@ -79,7 +79,7 @@ window.verCuentaProveedor = async function (id) {
           ${supplier.cuit ? `<div style="font-size:13px;color:var(--text3);margin-top:4px">CUIT ${esc(supplier.cuit)}</div>` : ''}
         </div>
         <div style="display:flex;gap:8px;align-items:center">
-          <button onclick="imprimirCuentaProveedor()" class="btn btn-secondary btn-sm">🖨 Imprimir</button>
+          <button onclick="imprimirCuentaProveedor()" class="btn btn-secondary btn-sm">Imprimir</button>
           <button onclick="this.closest('.modal-cuenta-overlay').remove()" style="background:transparent;border:none;color:var(--text3);font-size:28px;cursor:pointer;line-height:1">×</button>
         </div>
       </div>

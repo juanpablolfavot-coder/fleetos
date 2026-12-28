@@ -32,31 +32,28 @@ function renderDocuments() {
     <div class="section-header">
       <div>
         <div class="section-title">Control de vencimientos</div>
-        <div class="section-sub">🚛 ${vehicleDocs} documento${vehicleDocs!==1?'s':''} de vehículos · 👤 ${userDocs} documento${userDocs!==1?'s':''} de choferes</div>
+        <div class="section-sub">${vehicleDocs} documento${vehicleDocs!==1?'s':''} de vehículos · ${userDocs} documento${userDocs!==1?'s':''} de choferes</div>
       </div>
       <button class="btn btn-primary" onclick="openNewDocModal()">+ Cargar documento</button>
     </div>
     <div class="card" style="padding:0">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tipo</th><th>Titular</th><th>Referencia</th><th>Documento</th><th>Vencimiento</th><th>Días restantes</th><th>Nº / Observaciones</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>Titular</th><th>Documento</th><th>Vencimiento</th><th>Días restantes</th><th>Nº / Observaciones</th><th>Estado</th><th></th></tr></thead>
           <tbody>${docs.map((d,idx)=>{
             const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
-            const iconoTipo = d.isUser ? '👤' : '🚛';
             const tipoLabel = d.isUser ? 'Chofer' : 'Vehículo';
             return `<tr>
-              <td><span style="font-size:13px">${iconoTipo}</span> <span style="font-size:11px;color:var(--text3)">${tipoLabel}</span></td>
-              <td class="td-main">${d.vehicle || '—'}</td>
-              <td class="td-mono" style="color:var(--text3);font-size:11px">${escapeHtml(d.plate||'—')}</td>
-              <td>${d.type}</td>
-              <td class="td-mono">${d.expiry}</td>
+              <td class="td-main">${escapeHtml(d.vehicle || '—')}<small class="td-sub">${tipoLabel}${d.plate && d.plate !== '—' ? ' · ' + escapeHtml(d.plate) : ''}</small></td>
+              <td>${escapeHtml(d.type)}</td>
+              <td class="td-mono">${window.fechaCorta(d.expiry)}</td>
               <td class="td-mono" style="color:var(--${d.status==='danger'?'danger':d.status==='warn'?'warn':'ok'})">
                 ${days<0?'Vencido hace '+Math.abs(days)+' días':days+' días'}
               </td>
               <td style="font-size:11px;color:var(--text3)">${d.ref||'—'}</td>
               <td><span class="badge ${d.status==='ok'?'badge-ok':d.status==='warn'?'badge-warn':'badge-danger'}">${d.status==='ok'?'Vigente':d.status==='warn'?'Por vencer':'Vencido'}</span></td>
-              <td style="white-space:nowrap;display:flex;gap:4px;padding:8px 6px;flex-wrap:wrap">
-                <button class="btn btn-primary btn-sm"   onclick="openRenewDocModal(${idx})">Renovar</button>
+              <td class="td-acciones">
+                <button class="btn ${d.status==='ok'?'btn-secondary':'btn-primary'} btn-sm" onclick="openRenewDocModal(${idx})">Renovar</button>
                 <button class="btn btn-secondary btn-sm" onclick="openEditDocModal(${idx})">Editar</button>
               </td>
             </tr>`;
@@ -81,7 +78,7 @@ function openRenewDocModal(idx) {
     <div style="background:var(--bg3);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px">
       <div style="font-size:11px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Documento actual</div>
       <div style="font-size:14px;font-weight:500;color:var(--text)">${d.type} · ${d.vehicle}</div>
-      <div style="font-size:12px;color:var(--text3);margin-top:2px">Vencimiento anterior: <span style="font-family:var(--mono)">${d.expiry}</span></div>
+      <div style="font-size:12px;color:var(--text3);margin-top:2px">Vencimiento anterior: <span style="font-family:var(--mono)">${window.fechaCorta(d.expiry)}</span></div>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -123,7 +120,7 @@ async function saveRenewDoc(idx) {
 
   d.expiry = newExpiry; d.ref = ref; d.notes = obs;
   closeModal();
-  showToast('ok', `${d.type} de ${d.vehicle} renovado — nuevo vencimiento: ${newExpiry}`);
+  showToast('ok', `${d.type} de ${d.vehicle} renovado — nuevo vencimiento: ${window.fechaCorta(newExpiry)}`);
   renderDocuments();
 }
 
@@ -203,8 +200,8 @@ function openNewDocModal() {
       <div class="form-group">
         <label class="form-label">Tipo de titular *</label>
         <select class="form-select" id="nd-entity-type" onchange="_docToggleEntityType()">
-          <option value="vehicle">🚛 Vehículo</option>
-          <option value="user">👤 Chofer / Personal</option>
+          <option value="vehicle">Vehículo</option>
+          <option value="user">Chofer / Personal</option>
         </select>
       </div>
       <div class="form-group">

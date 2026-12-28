@@ -19,12 +19,12 @@ const afterSave = need('afterSave');
 function renderAssets() {
   const assets = App.data.assets || [];
   const typeLabels = {
-    edilicio: '🏢 Edificio',
-    herramienta: '🔧 Herramienta',
-    equipo: '⚙️ Equipo',
-    informatica: '💻 Informática',
-    instalacion: '🏗️ Instalación',
-    otro: '📦 Otro',
+    edilicio: 'Edificio',
+    herramienta: 'Herramienta',
+    equipo: 'Equipo',
+    informatica: 'Informática',
+    instalacion: 'Instalación',
+    otro: 'Otro',
   };
   const statusLabels = {
     operativo: 'Operativo',
@@ -139,9 +139,9 @@ function _renderAssetsRows(assets, typeLabels, statusLabels, statusColors, canEd
       <td style="text-align:right;font-family:var(--mono)">${a.purchase_price ? '$' + Math.round(parseFloat(a.purchase_price)).toLocaleString('es-AR') : '<span style="color:var(--text3)">—</span>'}</td>
       <td>
         <div style="display:flex;gap:4px">
-          <button class="btn btn-secondary btn-sm" onclick="openAssetDetailModal('${a.id}')" title="Ver detalle">👁️</button>
-          ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="openEditAssetModal('${a.id}')" title="Editar">✏️</button>` : ''}
-          ${canDelete ? `<button class="btn btn-secondary btn-sm" onclick="deleteAsset('${a.id}')" title="Eliminar" style="color:var(--danger)">🗑️</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="openAssetDetailModal('${a.id}')" title="Ver detalle">${window.uiIcon('eye')}</button>
+          ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="openEditAssetModal('${a.id}')" title="Editar">${window.uiIcon('edit')}</button>` : ''}
+          ${canDelete ? `<button class="btn btn-secondary btn-sm" onclick="deleteAsset('${a.id}')" title="Eliminar" style="color:var(--danger)">${window.uiIcon('trash')}</button>` : ''}
         </div>
       </td>
     </tr>
@@ -163,7 +163,7 @@ function _filterAssets(type) {
   const allAssets = App.data.assets || [];
   const filtered = type === 'all' ? allAssets : allAssets.filter(a => a.type === type);
 
-  const typeLabels = { edilicio:'🏢 Edificio', herramienta:'🔧 Herramienta', equipo:'⚙️ Equipo', informatica:'💻 Informática', instalacion:'🏗️ Instalación', otro:'📦 Otro' };
+  const typeLabels = { edilicio:'Edificio', herramienta:'Herramienta', equipo:'Equipo', informatica:'Informática', instalacion:'Instalación', otro:'Otro' };
   const statusLabels = { operativo:'Operativo', en_reparacion:'En reparación', fuera_servicio:'Fuera de servicio', baja:'De baja' };
   const statusColors = { operativo:'var(--ok)', en_reparacion:'var(--warn)', fuera_servicio:'var(--danger)', baja:'var(--text3)' };
   const canEdit = userHasRole('dueno', 'gerencia', 'jefe_mantenimiento');
@@ -185,12 +185,12 @@ function openNewAssetModal(preset) {
       <div class="form-group">
         <label class="form-label">Tipo *</label>
         <select class="form-select" id="na-type">
-          <option value="herramienta">🔧 Herramienta</option>
-          <option value="equipo">⚙️ Equipo</option>
-          <option value="edilicio">🏢 Edificio / Oficina</option>
-          <option value="informatica">💻 Equipo informático</option>
-          <option value="instalacion">🏗️ Instalación</option>
-          <option value="otro">📦 Otro</option>
+          <option value="herramienta">Herramienta</option>
+          <option value="equipo">Equipo</option>
+          <option value="edilicio">Edificio / Oficina</option>
+          <option value="informatica">Equipo informático</option>
+          <option value="instalacion">Instalación</option>
+          <option value="otro">Otro</option>
         </select>
       </div>
     </div>
@@ -300,12 +300,12 @@ function openEditAssetModal(id) {
       <div class="form-group">
         <label class="form-label">Tipo *</label>
         <select class="form-select" id="ea-type">
-          <option value="herramienta" ${a.type==='herramienta'?'selected':''}>🔧 Herramienta</option>
-          <option value="equipo" ${a.type==='equipo'?'selected':''}>⚙️ Equipo</option>
-          <option value="edilicio" ${a.type==='edilicio'?'selected':''}>🏢 Edificio / Oficina</option>
-          <option value="informatica" ${a.type==='informatica'?'selected':''}>💻 Equipo informático</option>
-          <option value="instalacion" ${a.type==='instalacion'?'selected':''}>🏗️ Instalación</option>
-          <option value="otro" ${a.type==='otro'?'selected':''}>📦 Otro</option>
+          <option value="herramienta" ${a.type==='herramienta'?'selected':''}>Herramienta</option>
+          <option value="equipo" ${a.type==='equipo'?'selected':''}>Equipo</option>
+          <option value="edilicio" ${a.type==='edilicio'?'selected':''}>Edificio / Oficina</option>
+          <option value="informatica" ${a.type==='informatica'?'selected':''}>Equipo informático</option>
+          <option value="instalacion" ${a.type==='instalacion'?'selected':''}>Instalación</option>
+          <option value="otro" ${a.type==='otro'?'selected':''}>Otro</option>
         </select>
       </div>
     </div>
@@ -423,12 +423,12 @@ function openAssetDetailModal(id) {
   if (!a) { showToast('error', 'Activo no encontrado'); return; }
 
   const typeLabels = {
-    edilicio: '🏢 Edificio / Oficina',
-    herramienta: '🔧 Herramienta',
-    equipo: '⚙️ Equipo',
-    informatica: '💻 Equipo informático',
-    instalacion: '🏗️ Instalación',
-    otro: '📦 Otro activo',
+    edilicio: 'Edificio / Oficina',
+    herramienta: 'Herramienta',
+    equipo: 'Equipo',
+    informatica: 'Equipo informático',
+    instalacion: 'Instalación',
+    otro: 'Otro activo',
   };
 
   const statusLabels = {
@@ -478,7 +478,7 @@ function openAssetDetailModal(id) {
 
   const canEdit = userHasRole('dueno', 'gerencia', 'jefe_mantenimiento');
 
-  openModal(`🏗️ ${escapeHtml(a.code)} — ${escapeHtml(a.name)}`, `
+  openModal(`${escapeHtml(a.code)} — ${escapeHtml(a.name)}`, `
     <!-- Header con foto placeholder + info principal -->
     <div style="display:grid;grid-template-columns:auto 1fr;gap:20px;margin-bottom:20px">
       <div style="width:120px;height:120px;background:var(--bg3);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:52px">
@@ -520,7 +520,7 @@ function openAssetDetailModal(id) {
 
     <!-- Ficha técnica -->
     <div style="margin-bottom:20px">
-      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)">📋 Ficha técnica</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)">Ficha técnica</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px">
         <div><span style="color:var(--text3);font-size:11px">Código interno:</span> <b>${escapeHtml(a.code)}</b></div>
         <div><span style="color:var(--text3);font-size:11px">Categoría:</span> ${a.category || '—'}</div>
@@ -534,7 +534,7 @@ function openAssetDetailModal(id) {
 
     ${a.notes ? `
       <div style="margin-bottom:20px">
-        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">📝 Notas</div>
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Notas</div>
         <div style="background:var(--bg3);padding:10px 14px;border-radius:var(--radius);font-size:13px;color:var(--text)">
           ${escapeHtml(a.notes)}
         </div>
@@ -543,7 +543,7 @@ function openAssetDetailModal(id) {
 
     <!-- Historial de OTs -->
     <div style="margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">🔧 Historial de mantenimiento</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Historial de mantenimiento</div>
       ${otsDelActivo.length === 0 ? `
         <div style="background:var(--bg3);padding:16px;text-align:center;color:var(--text3);font-size:12px;border-radius:var(--radius)">
           Este activo no tiene órdenes de trabajo asociadas todavía.
@@ -575,7 +575,7 @@ function openAssetDetailModal(id) {
       `}
     </div>
   `, [
-    ...(canEdit ? [{ label: '✏️ Editar activo', cls: 'btn-secondary', fn: () => { closeModal(); openEditAssetModal(id); } }] : []),
+    ...(canEdit ? [{ label: 'Editar activo', cls: 'btn-secondary', fn: () => { closeModal(); openEditAssetModal(id); } }] : []),
     { label: 'Cerrar', cls: 'btn-primary', fn: closeModal },
   ]);
 }

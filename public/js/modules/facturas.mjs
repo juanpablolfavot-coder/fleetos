@@ -305,7 +305,7 @@
       const ocs = await res.json();
       root.innerHTML = `
         <div style="padding:20px">
-          <h2 style="color:#e2e8f0;margin-bottom:8px">📄 Mis Órdenes de Compra</h2>
+          <h2 style="color:#e2e8f0;margin-bottom:8px">Mis Órdenes de Compra</h2>
           <div style="color:#94a3b8;font-size:14px;margin-bottom:20px">OCs aprobadas que te envió el cliente. Cargá las facturas correspondientes.</div>
 
           ${ocs.length === 0 ? '<div style="text-align:center;color:#94a3b8;padding:40px">No hay OCs aprobadas a tu nombre</div>' : `

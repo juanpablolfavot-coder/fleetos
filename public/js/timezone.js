@@ -135,6 +135,15 @@ window.escapeJsArg = function (value) {
     isoAR,
   };
 
+  // Fecha corta para MOSTRAR: "2026-12-28" o "2026-12-28 10:30" → "28/12/2026".
+  // Es solo texto, sin pasar por Date: así una fecha sin hora no se corre un día.
+  // Con conHora=true conserva la hora si el dato la trae.
+  window.fechaCorta = (value, conHora = false) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(String(value ?? ''));
+    if (!m) return window.escapeHtml(value || '—');
+    return `${m[3]}/${m[2]}/${m[1]}${conHora && m[4] ? ' ' + m[4] : ''}`;
+  };
+
   window.todayISO = window.todayISO || (() => dateInputAR());
   window.nowDatetimeLocal = window.nowDatetimeLocal || (() => datetimeLocalAR());
   window.nowTimeAR = window.nowTimeAR || (() => timeAR());

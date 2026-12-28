@@ -21,12 +21,12 @@ async function renderAuditorPanel() {
   root.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px">
       <div>
-        <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">🔍 Panel de Auditoría</h2>
+        <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">Panel de Auditoría</h2>
         <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Solo lectura · Acceso exclusivo al auditor</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" onclick="renderAuditorPanel()">↻ Actualizar</button>
-        <button class="btn btn-primary btn-sm" onclick="openAuditorIA()">🤖 Consultar IA</button>
+        <button class="btn btn-primary btn-sm" onclick="openAuditorIA()">Consultar IA</button>
       </div>
     </div>
     <div id="auditor-tabs" style="display:flex;flex-wrap:wrap;gap:4px 2px;margin-bottom:20px;border-bottom:1px solid var(--border2);padding-bottom:0">
@@ -119,64 +119,64 @@ async function renderAuditorResumen(el) {
   el.innerHTML = `
     <div class="kpi-row" style="margin-bottom:20px">
       <div class="kpi-card info">
-        <div class="kpi-label">💰 Costo total del mes</div>
-        <div class="kpi-value white">$${(parseFloat(d.combustible.costo)+parseFloat(d.ordenes.mano_obra)+parseFloat(d.ordenes.repuestos)).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+        <div class="kpi-label">Costo total del mes</div>
+        <div class="kpi-value white">$${(parseFloat(d.combustible.costo)+parseFloat(d.ordenes.mano_obra)+parseFloat(d.ordenes.repuestos)).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
         <div class="kpi-trend">combustible + mantenimiento</div>
       </div>
-      <div class="kpi-card" style="border-color:rgba(59,130,246,.4)">
-        <div class="kpi-label">⛽ Combustible</div>
-        <div class="kpi-value" style="color:#3b82f6">$${(parseFloat(d.combustible.costo)).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
-        <div class="kpi-trend">${Math.round(parseFloat(d.combustible.litros)).toLocaleString()} L · ${d.combustible.cargas} cargas · ${d.combustible.sin_ticket} sin ticket</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Combustible</div>
+        <div class="kpi-value">$${(parseFloat(d.combustible.costo)).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
+        <div class="kpi-trend">${Math.round(parseFloat(d.combustible.litros)).toLocaleString('es-AR')} L · ${d.combustible.cargas} cargas · ${d.combustible.sin_ticket} sin ticket</div>
       </div>
-      <div class="kpi-card" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">🔧 Mantenimiento</div>
-        <div class="kpi-value" style="color:#f59e0b">$${(parseFloat(d.ordenes.mano_obra)+parseFloat(d.ordenes.repuestos)).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Mantenimiento</div>
+        <div class="kpi-value">$${(parseFloat(d.ordenes.mano_obra)+parseFloat(d.ordenes.repuestos)).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
         <div class="kpi-trend">${d.ordenes.total} OTs · ${d.ordenes.abiertas} abiertas · ${d.ordenes.cerradas} cerradas</div>
       </div>
       <div class="kpi-card ${flotaOk < flotaTotal * 0.8 ? 'danger' : 'ok'}">
-        <div class="kpi-label">🚛 Flota operativa</div>
+        <div class="kpi-label">Flota operativa</div>
         <div class="kpi-value ${flotaOk < flotaTotal * 0.8 ? 'danger' : 'ok'}">${flotaOk} / ${flotaTotal}</div>
         <div class="kpi-trend">${d.flota.taller||0} en taller · ${d.flota.detenida||0} detenidas</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="card">
-        <div class="card-title">📋 Checklists del mes</div>
+        <div class="card-title">Checklists del mes</div>
         <div style="font-size:32px;font-weight:700;color:var(--text)">${d.checklists.total}</div>
         <div style="font-size:13px;color:${d.checklists.con_problema > 0 ? 'var(--danger)' : 'var(--ok)'}">
           ${d.checklists.con_problema > 0 ? `⚠ ${d.checklists.con_problema} con problemas reportados` : '✓ Sin problemas reportados'}
         </div>
       </div>
       <div class="card">
-        <div class="card-title">👥 Usuarios activos</div>
+        <div class="card-title">Usuarios activos</div>
         <div style="font-size:32px;font-weight:700;color:var(--text)">${d.usuarios_activos}</div>
         <div style="font-size:13px;color:var(--text3)">usuarios con actividad en el mes</div>
       </div>
     </div>
     ${(() => {
       const c = d.compras || {};
-      const fmtAr = n => '$' + (Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const fmtAr = n => '$' + (Number(n)||0).toLocaleString('es-AR',{maximumFractionDigits:0});
       const deudaColor = (c.deuda_vencida||0) > 0 ? 'danger' : (c.deuda_total||0) > 0 ? 'warn' : 'ok';
       return `
-      <div style="margin-top:22px;font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🛒 Compras y pagos</div>
+      <div style="margin-top:22px;font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Compras y pagos</div>
       <div class="kpi-row">
-        <div class="kpi-card" style="border-color:rgba(99,102,241,.4)">
-          <div class="kpi-label">🛒 Compras del mes</div>
+        <div class="kpi-card">
+          <div class="kpi-label">Compras del mes</div>
           <div class="kpi-value white">${c.ocs_total||0}</div>
           <div class="kpi-trend">${c.ocs_pendientes||0} pend. · ${c.ocs_aprobadas||0} aprob. · ${c.ocs_recibidas||0} recibidas</div>
         </div>
-        <div class="kpi-card" style="border-color:rgba(6,182,212,.4)">
-          <div class="kpi-label">🧾 Facturado (mes, c/IVA)</div>
-          <div class="kpi-value" style="color:#06b6d4">${fmtAr(c.facturado_mes)}</div>
+        <div class="kpi-card">
+          <div class="kpi-label">Facturado (mes, c/IVA)</div>
+          <div class="kpi-value">${fmtAr(c.facturado_mes)}</div>
           <div class="kpi-trend">${c.facturas_mes||0} facturas cargadas</div>
         </div>
         <div class="kpi-card ok">
-          <div class="kpi-label">✅ Pagado en el mes</div>
+          <div class="kpi-label">Pagado en el mes</div>
           <div class="kpi-value ok">${fmtAr(c.pagado_mes)}</div>
           <div class="kpi-trend">${c.pagos_mes||0} pagos registrados</div>
         </div>
         <div class="kpi-card ${deudaColor}">
-          <div class="kpi-label">📌 Deuda pendiente</div>
+          <div class="kpi-label">Deuda pendiente</div>
           <div class="kpi-value ${deudaColor}">${fmtAr(c.deuda_total)}</div>
           <div class="kpi-trend">${(c.deuda_vencida||0)>0 ? '⚠ '+fmtAr(c.deuda_vencida)+' vencido ('+(c.facturas_vencidas||0)+')' : 'sin deuda vencida'}${(c.deuda_por_vencer||0)>0 ? ' · '+fmtAr(c.deuda_por_vencer)+' por vencer' : ''}</div>
         </div>
@@ -186,7 +186,7 @@ async function renderAuditorResumen(el) {
         if (!cats.length) return '';
         const totalCat = cats.reduce((s,x)=>s+(x.monto||0),0);
         return `
-          <div style="margin-top:18px;font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📦 Compras del mes por categoría</div>
+          <div style="margin-top:18px;font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Compras del mes por categoría</div>
           <div class="card" style="padding:0"><div class="table-wrap"><table>
             <thead><tr><th>Categoría</th><th style="text-align:center">OCs</th><th style="text-align:right">Monto</th><th style="text-align:right">% del total</th></tr></thead>
             <tbody>${cats.map(x => {
@@ -206,7 +206,7 @@ async function renderAuditorVisual(el) {
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
       <div class="card">
-        <div class="card-title">⏱ Timeline de OTs por vehículo</div>
+        <div class="card-title">Timeline de OTs por vehículo</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
           <select class="form-select" id="vis-timeline-vehicle" style="max-width:260px;padding:6px 10px;font-size:12px" onchange="renderAuditorVisualTimeline()">
             <option value="">— Seleccioná un vehículo —</option>
@@ -219,7 +219,7 @@ async function renderAuditorVisual(el) {
         </div>
       </div>
       <div class="card">
-        <div class="card-title">🎯 Cumplimiento de mantenimiento</div>
+        <div class="card-title">Cumplimiento de mantenimiento</div>
         <div id="vis-gauge-wrap" style="display:flex;align-items:center;justify-content:center;min-height:220px">
           <div style="color:var(--text3);font-size:13px">Calculando...</div>
         </div>
@@ -227,7 +227,7 @@ async function renderAuditorVisual(el) {
     </div>
 
     <div class="card" style="margin-bottom:16px">
-      <div class="card-title">🗓 Heatmap de uso de flota — ${new Date().toLocaleString('es-AR',{month:'long',year:'numeric'})}</div>
+      <div class="card-title">Heatmap de uso de flota — ${new Date().toLocaleString('es-AR',{month:'long',year:'numeric'})}</div>
       <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
         Cada fila es un vehículo, cada columna un día del mes. El color indica nivel de actividad (checklists + cargas + OTs).
       </div>
@@ -237,7 +237,7 @@ async function renderAuditorVisual(el) {
     </div>
 
     <div class="card">
-      <div class="card-title">💸 Evolución mensual de costos por rubro</div>
+      <div class="card-title">Evolución mensual de costos por rubro</div>
       <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
         Stacked area de los últimos 6 meses — combustible (azul) vs mantenimiento (naranja).
       </div>
@@ -824,12 +824,12 @@ async function renderAuditorComparativo(el) {
                   ? `${f1(km / l)} km/L<div style="font-size:10px;color:var(--text3)">${f1(l / km * 100)} L/100km</div>`
                   : '—';
             const litrosBreak = (l > 0 && ((m.litros_cisterna || 0) > 0 || (m.litros_estacion || 0) > 0))
-              ? `<div style="font-size:10px;color:var(--text3)">cist. ${Math.round(m.litros_cisterna || 0).toLocaleString()} · est. ${Math.round(m.litros_estacion || 0).toLocaleString()}</div>`
+              ? `<div style="font-size:10px;color:var(--text3)">cist. ${Math.round(m.litros_cisterna || 0).toLocaleString('es-AR')} · est. ${Math.round(m.litros_estacion || 0).toLocaleString('es-AR')}</div>`
               : '';
             return `<tr>
               <td class="td-mono" style="font-weight:600">${m.label.toUpperCase()}</td>
               <td class="td-mono" style="color:#3b82f6">${m.costo_combustible>0?'$'+(m.costo_combustible).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#3b82f6">${m.litros>0?Math.round(m.litros).toLocaleString()+' L':'—'}${litrosBreak}</td>
+              <td class="td-mono" style="color:#3b82f6">${m.litros>0?Math.round(m.litros).toLocaleString('es-AR')+' L':'—'}${litrosBreak}</td>
               <td class="td-mono">${kmCell}</td>
               <td class="td-mono">${rendCell}</td>
               <td class="td-mono" style="color:#06b6d4">${m.costo_urea>0?'$'+(m.costo_urea).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
@@ -900,10 +900,10 @@ function renderKmGpsPorUnidad(gps) {
     <div class="card" style="padding:0">
       <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
-          <div class="card-title" style="margin:0">🛰 Km del GPS por unidad</div>
+          <div class="card-title" style="margin:0">Km del GPS por unidad</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px">El respaldo del km de arriba, unidad por unidad</div>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="exportKmGpsPDF()">📄 Descargar PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportKmGpsPDF()">Descargar PDF</button>
       </div>
       <div class="table-wrap" style="max-height:600px;overflow:auto">
         <table>
@@ -1014,7 +1014,7 @@ async function renderAuditorEficiencia(el) {
             ${_EFI_PERIODOS.map(([v,l]) => `<option value="${v}" ${v===_efi.meses?'selected':''}>${l}</option>`).join('')}
           </select>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="exportEficienciaPDF()">📄 Descargar PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportEficienciaPDF()">Descargar PDF</button>
       </div>
       <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.5">
         Rendimiento por unidad calculado con las cargas de combustible. Los km surgen de la diferencia de odómetro
@@ -1025,7 +1025,7 @@ async function renderAuditorEficiencia(el) {
         cada carga, no el fin de mes.
       </div>
     </div>
-    <div id="efi-result"><div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div></div>`;
+    <div id="efi-result"><div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div></div>`;
   await loadAuditorEficiencia();
 }
 
@@ -1033,7 +1033,7 @@ async function loadAuditorEficiencia() {
   const sel = document.getElementById('efi-periodo');
   _efi.meses = sel ? (parseInt(sel.value, 10) || 0) : _efi.meses;
   const wrap = document.getElementById('efi-result');
-  if (wrap) wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div>`;
+  if (wrap) wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div>`;
 
   const res = await apiFetch(`/api/auditor/eficiencia-unidades?meses=${_efi.meses}`);
   if (!res.ok) { if (wrap) wrap.innerHTML = `<div class="card" style="color:var(--danger)">Error al cargar rendimiento</div>`; return; }
@@ -1086,22 +1086,22 @@ function _renderEficienciaTable() {
   wrap.innerHTML = `
     <div class="kpi-row" style="margin-bottom:16px">
       <div class="kpi-card info">
-        <div class="kpi-label">🛣 Km recorridos (flota)</div>
+        <div class="kpi-label">Km recorridos (flota)</div>
         <div class="kpi-value white">${Math.round(r.km_total||0).toLocaleString('es-AR')}</div>
         <div class="kpi-trend">${r.unidades_con_km||0} unidades con km calculable</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(59,130,246,.4)">
-        <div class="kpi-label">⚡ Rendimiento promedio</div>
+        <div class="kpi-label">Rendimiento promedio</div>
         <div class="kpi-value" style="color:#3b82f6">${r.km_l!=null?f1(r.km_l)+' km/L':'—'}</div>
         <div class="kpi-trend">${r.l_100km!=null?f1(r.l_100km)+' L/100km':'—'}</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">💵 Costo por km (flota)</div>
+        <div class="kpi-label">Costo por km (flota)</div>
         <div class="kpi-value" style="color:#f59e0b">${r.costo_km!=null?fAr(r.costo_km):'—'}</div>
         <div class="kpi-trend">${fAr(r.costo_total)} en combustible</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(6,182,212,.4)">
-        <div class="kpi-label">⛽ Litros consumidos</div>
+        <div class="kpi-label">Litros consumidos</div>
         <div class="kpi-value" style="color:#06b6d4">${Math.round(r.litros_total||0).toLocaleString('es-AR')} L</div>
         <div class="kpi-trend">unidades con recorrido medible</div>
       </div>
@@ -1322,7 +1322,7 @@ async function loadAuditorHistorialUnidad(unidad) {
   if (sel && sel.value !== unidad) sel.value = unidad;
   const box = document.getElementById('aud-hist-detalle');
   if (!box) return;
-  box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">⏳ Cargando historial de ${escapeHtml(unidad)}...</div>`;
+  box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">Cargando historial de ${escapeHtml(unidad)}...</div>`;
   const res = await apiFetch(`/api/auditor/historial-cargas?unidad=${encodeURIComponent(unidad)}`);
   if (!res.ok) { box.innerHTML = `<div class="card" style="color:var(--danger)">Error al cargar ${escapeHtml(unidad)}</div>`; return; }
   const d = await res.json();
@@ -1353,7 +1353,7 @@ async function loadAuditorHistorialUnidad(unidad) {
     <div class="card" style="padding:0">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px 10px;border-bottom:1px solid var(--border2);flex-wrap:wrap">
         <div class="card-title" style="margin:0">${escapeHtml(unidad)} — ${cargas.length} cargas de gasoil (primera → última)</div>
-        <button class="btn btn-secondary btn-sm" onclick="exportHistorialPDF()">📄 Exportar PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportHistorialPDF()">Exportar PDF</button>
       </div>
       <div class="table-wrap">
         <table><thead><tr>
@@ -1484,7 +1484,7 @@ async function renderAuditorExcesos(el) {
         </select>
       </div>
     </div>
-    <div id="excesos-result"><div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div></div>`;
+    <div id="excesos-result"><div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div></div>`;
   await loadAuditorExcesos();
 }
 
@@ -1493,7 +1493,7 @@ async function loadAuditorExcesos() {
   if (sel) _excesosMes = sel.value;
   const el = document.getElementById('excesos-result');
   if (!el) return;
-  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div>`;
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div>`;
 
   let url = '/api/auditor/excesos-velocidad';
   if (_excesosMes) {
@@ -1522,17 +1522,17 @@ async function loadAuditorExcesos() {
   el.innerHTML = `
     <div class="kpi-row" style="margin-bottom:16px">
       <div class="kpi-card ${enCurso ? 'danger' : 'info'}">
-        <div class="kpi-label">🚨 Excesos registrados</div>
+        <div class="kpi-label">Excesos registrados</div>
         <div class="kpi-value ${enCurso ? 'danger' : 'white'}">${eventos.length}</div>
         <div class="kpi-trend">${enCurso ? enCurso + ' en curso ahora' : 'ninguno en curso'}</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(59,130,246,.4)">
-        <div class="kpi-label">🚛 Unidades involucradas</div>
+        <div class="kpi-label">Unidades involucradas</div>
         <div class="kpi-value" style="color:#3b82f6">${unidades}</div>
         <div class="kpi-trend">distintas</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">⏱ Velocidad máxima</div>
+        <div class="kpi-label">Velocidad máxima</div>
         <div class="kpi-value" style="color:#f59e0b">${Math.round(maxVel)} km/h</div>
         <div class="kpi-trend">pico registrado</div>
       </div>
@@ -1560,8 +1560,8 @@ async function loadAuditorExcesos() {
             <td class="td-mono" style="text-align:right">${_fmtDur(e.duration_seconds)}</td>
             <td class="td-mono" style="text-align:right;font-weight:700;color:var(--danger)">${kmh} km/h</td>
             <td class="td-mono" style="text-align:right;color:var(--text3)">${e.limit_kmh}</td>
-            <td>${e.en_curso ? '<span class="badge badge-warn">🔴 en curso</span>' : '<span class="badge badge-ok">finalizado</span>'}</td>
-            <td><button class="btn btn-secondary btn-sm" onclick="compartirExceso('${escapeHtml(e.vehicle_code || '')}',${kmh},'${e.started_at}')" title="Enviar aviso al chofer">📲 Enviar</button></td>
+            <td>${e.en_curso ? '<span class="badge badge-warn">en curso</span>' : '<span class="badge badge-ok">finalizado</span>'}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="compartirExceso('${escapeHtml(e.vehicle_code || '')}',${kmh},'${e.started_at}')" title="Enviar aviso al chofer">Enviar</button></td>
           </tr>`;
           }).join('')}</tbody>
         </table>
@@ -1656,7 +1656,7 @@ async function renderAuditorRalenti(el) {
         </select>
       </div>
     </div>
-    <div id="ralenti-result"><div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div></div>`;
+    <div id="ralenti-result"><div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div></div>`;
   await loadAuditorRalenti();
 }
 
@@ -1665,7 +1665,7 @@ async function loadAuditorRalenti() {
   if (sel) _ralentiMes = sel.value;
   const wrap = document.getElementById('ralenti-result');
   if (!wrap) return;
-  wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando…</div>`;
+  wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">Cargando…</div>`;
 
   const res = await apiFetch(`/api/auditor/ralenti?mes=${encodeURIComponent(_ralentiMes)}`);
   if (!res.ok) { wrap.innerHTML = `<div class="card" style="color:var(--danger)">Error al cargar ralentí</div>`; return; }
@@ -1688,17 +1688,17 @@ async function loadAuditorRalenti() {
   wrap.innerHTML = `
     <div class="kpi-row" style="margin-bottom:16px">
       <div class="kpi-card info">
-        <div class="kpi-label">🕒 Tiempo total en ralentí</div>
+        <div class="kpi-label">Tiempo total en ralentí</div>
         <div class="kpi-value white">${_fmtDur(r.total_seconds)}</div>
         <div class="kpi-trend">${r.episodios || 0} episodios · ${r.unidades || 0} unidades</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(239,68,68,.4)">
-        <div class="kpi-label">⛽ Gasoil desperdiciado (est.)</div>
+        <div class="kpi-label">Gasoil desperdiciado (est.)</div>
         <div class="kpi-value" style="color:var(--danger)">${(Number(r.litros_estimados) || 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} L</div>
         <div class="kpi-trend">según el consumo de ralentí de cada modelo</div>
       </div>
       <div class="kpi-card" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">💸 Costo estimado</div>
+        <div class="kpi-label">Costo estimado</div>
         <div class="kpi-value" style="color:#f59e0b">${fAr(r.costo_estimado)}</div>
         <div class="kpi-trend">${r.precio_litro ? '~' + fAr(r.precio_litro) + '/L' : 'sin precio de referencia'}</div>
       </div>
@@ -1745,7 +1745,7 @@ async function loadAuditorRalenti() {
             <td style="color:var(--text3)">${escapeHtml(e.base || '—')}</td>
             <td class="td-mono">${new Date(e.started_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
             <td class="td-mono" style="text-align:right;font-weight:700">${_fmtDur(e.duration_seconds)}</td>
-            <td>${e.en_curso ? '<span class="badge badge-warn">🟡 en curso</span>' : '<span class="badge badge-ok">finalizado</span>'}</td>
+            <td>${e.en_curso ? '<span class="badge badge-warn">en curso</span>' : '<span class="badge badge-ok">finalizado</span>'}</td>
           </tr>`).join('')}</tbody>
         </table>
       </div>
@@ -1759,7 +1759,7 @@ let _auditLog = { rows: [], offset: 0, pageSize: 100, allLoaded: false, el: null
 
 async function renderAuditorLog(el) {
   _auditLog = { rows: [], offset: 0, pageSize: 100, allLoaded: false, el, nota: null, error: false };
-  el.innerHTML = `<div class="card" style="padding:24px;text-align:center;color:var(--text3)">⏳ Cargando…</div>`;
+  el.innerHTML = `<div class="card" style="padding:24px;text-align:center;color:var(--text3)">Cargando…</div>`;
   await _auditLogFetch();
   _auditLogRender();
 }
@@ -1848,7 +1848,7 @@ function _auditLogRender() {
 
 // ── Asistente IA del auditor ──────────────────────────────
 function openAuditorIA() {
-  openModal('🤖 Asistente IA — Auditoría', `
+  openModal('Asistente IA — Auditoría', `
     <div style="background:rgba(37,99,235,.08);border:1px solid rgba(37,99,235,.2);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--text3)">
       Consultá al asistente sobre cualquier aspecto de la operación. Tiene acceso a todos los datos del sistema.
     </div>
@@ -1875,7 +1875,7 @@ async function sendAuditorIA() {
   chat.scrollTop = chat.scrollHeight;
 
   // Indicador de carga
-  chat.innerHTML += `<div id="ia-loading" style="align-self:flex-start;background:var(--bg3);padding:8px 12px;border-radius:12px 12px 12px 2px;font-size:13px;color:var(--text3)">⏳ Analizando...</div>`;
+  chat.innerHTML += `<div id="ia-loading" style="align-self:flex-start;background:var(--bg3);padding:8px 12px;border-radius:12px 12px 12px 2px;font-size:13px;color:var(--text3)">Analizando...</div>`;
   chat.scrollTop = chat.scrollHeight;
 
   try {

@@ -13,14 +13,14 @@ function dashboard(plans) {
     return nodes.get(id);
   };
   const context = vm.createContext({
-    App: { currentUser:{id:'user-1', role:'auditor'}, data:{
+    App: { currentUser:{id:'user-1', role:'auditor', roleData:{modules:['all']}}, data:{
       vehicles:[{code:'TEST-1', km:14900, status:'ok', tech_spec:{maint_interval_km:15000}}],
       documents:[], workOrders:[], stock:[], purchaseOrders:[], fuelLogs:[], maintPlanes:plans,
     } },
     document: { getElementById:node, createElement:() => ({ addEventListener() {} }), addEventListener() {} },
     console, setTimeout,
     escapeHtml: s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),
-    _dashQuickAccess: () => '', _renderDailyActivityInto: () => {},
+    _dashQuickAccess: () => '', _ocEstadoBadge: () => '', fechaCorta: s => String(s), _renderDailyActivityInto: () => {},
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js/ui-shell.js'),'utf8'), context);
   const source = fs.readFileSync(path.join(__dirname,'../public/js/app.js'),'utf8');
@@ -57,4 +57,23 @@ test('actualizar un plan compartido actualiza las alertas del panel', async () =
   d.context.App.data.maintPlanes[0].estado = 'ok';
   await d.render();
   assert.doesNotMatch(d.nodes.get('dash-alerts').innerHTML,/TEST-2/);
+});
+
+test('el total de pendientes coincide con la suma de los renglones visibles', async () => {
+  const d = dashboard([{unidad:'TEST-2', nombre:'Aceite', estado:'vencido', restante:-25, unidad_medida:'km'}]);
+  d.context.App.data.stock = [{qty_current:0, qty_min:2}, {qty_current:1, qty_min:2}];
+  d.context.App.data.purchaseOrders = [{status:'en_cotizacion', code:'OC-1'}];
+  const panel = () => {
+    const html = d.nodes.get('page-dashboard').innerHTML;
+    return {
+      total: Number(html.match(/<p>(\d+) pendientes? en tus secciones/)[1]),
+      filas: [...html.matchAll(/attention-row.*?<strong>(\d+) /g)].map(m => Number(m[1])),
+    };
+  };
+  await d.render();
+  assert.deepEqual(panel(), { total: 4, filas: [1, 2, 1] });
+  // Un rol sin Stock ni Compras no ve esos renglones ni los suma.
+  d.context.App.currentUser.roleData.modules = ['dashboard', 'maintenance'];
+  await d.render();
+  assert.deepEqual(panel(), { total: 1, filas: [1] });
 });

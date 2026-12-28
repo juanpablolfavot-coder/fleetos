@@ -57,7 +57,7 @@ window.verRankingProveedores = async function () {
           <div style="font-size:13px;color:var(--text3);margin-top:4px">De mayor a menor · ordenado por facturado (c/IVA) · ${(ranking || []).length} proveedores con actividad</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
-          <button onclick="imprimirRankingProveedores()" class="btn btn-secondary btn-sm">🖨 Imprimir</button>
+          <button onclick="imprimirRankingProveedores()" class="btn btn-secondary btn-sm">Imprimir</button>
           <button onclick="this.closest('.modal-ranking-overlay').remove()" style="background:transparent;border:none;color:var(--text3);font-size:28px;cursor:pointer;line-height:1">×</button>
         </div>
       </div>
