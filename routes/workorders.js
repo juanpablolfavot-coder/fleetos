@@ -475,11 +475,13 @@ router.put('/:id', authenticate, requireRole('dueno','gerencia','jefe_mantenimie
       return res.status(409).json({ error: 'No se puede editar una OT cerrada. Solo el dueño puede modificarla.' });
     }
     const newPartsCost = (parts_cost !== undefined && parts_cost !== null && parts_cost !== '') ? parseFloat(parts_cost) : null;
+    // $1 lleva ::text porque se usa como valor y en comparaciones: sin el tipo
+    // explícito Postgres rechaza la consulta ("inconsistent types deduced").
     const result = await query(
-      `UPDATE work_orders SET status=$1, mechanic_id=$2, description=$3, labor_cost=0, priority=$4,
+      `UPDATE work_orders SET status=$1::text, mechanic_id=$2, description=$3, labor_cost=0, priority=$4,
          parts_cost = COALESCE($6, parts_cost),
-         started_at = COALESCE(started_at, CASE WHEN $1 = 'En proceso' THEN NOW() END),
-         closed_at = CASE WHEN $1 = 'Cerrada' AND status IS DISTINCT FROM 'Cerrada' THEN NOW() ELSE closed_at END
+         started_at = COALESCE(started_at, CASE WHEN $1::text = 'En proceso' THEN NOW() END),
+         closed_at = CASE WHEN $1::text = 'Cerrada' AND status IS DISTINCT FROM 'Cerrada' THEN NOW() ELSE closed_at END
        WHERE id = $5 RETURNING *, parts_cost AS total_cost`,
       [status, mechanic_id||null, description, normPrioridad(priority), req.params.id, newPartsCost]
     );
