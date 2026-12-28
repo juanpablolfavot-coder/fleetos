@@ -135,6 +135,11 @@ window.escapeJsArg = function (value) {
     isoAR,
   };
 
+  // Mes "AAAA-MM" de una fecha tal como la manda el servidor (texto, hora
+  // argentina). Sin pasar por Date: "2026-12-28 14:12:00-03" no lo interpretan
+  // todos los navegadores, y ese registro quedaba afuera de los totales.
+  window.mesDe = (value) => String(value ?? '').slice(0, 7);
+
   // Fecha corta para MOSTRAR: "2026-12-28" o "2026-12-28 10:30" → "28/12/2026".
   // Es solo texto, sin pasar por Date: así una fecha sin hora no se corre un día.
   // Con conHora=true conserva la hora si el dato la trae.

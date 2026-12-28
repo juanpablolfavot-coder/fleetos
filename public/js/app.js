@@ -550,14 +550,8 @@ function renderDashboard() {
   const unidadesAlDia = v.filter(x => !unidadesDocVencida.has(x.code) && !unidadesMantVencido.has(x.code)).length;
 
   // ═══ MÉTRICAS DEL MES ═══
-  const ahora = new Date();
-  const yr = ahora.getFullYear();
-  const mo = ahora.getMonth();
-  const enMesActual = (fecha) => {
-    if (!fecha) return false;
-    const d = new Date(fecha);
-    return d.getFullYear() === yr && d.getMonth() === mo;
-  };
+  const mesActual = todayISO().slice(0, 7);
+  const enMesActual = (fecha) => mesDe(fecha) === mesActual;
 
   const fuelMes = (App.data.fuelLogs||[]).filter(f => enMesActual(f.date));
   const litrosMes = fuelMes.reduce((a,b) => a + (parseFloat(b.liters)||0), 0);
@@ -718,7 +712,7 @@ function renderDashboard() {
 
     <!-- BLOQUE 3: NÚMEROS DEL MES -->
     <div class="card" style="margin-bottom:16px">
-      <div class="card-title">Números del mes · ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][mo]} ${yr}</div>
+      <div class="card-title">Números del mes · ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][Number(mesActual.slice(5)) - 1]} ${mesActual.slice(0, 4)}</div>
       <div class="month-metrics">
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
           <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Combustible</div>
@@ -4008,7 +4002,8 @@ function getCostDetail(vehicleCode, mesStr) {
     mo   = now.getMonth() + 1;
   }
 
-  const inMes = d => { const x = new Date(d); return x.getFullYear()===yr && x.getMonth()+1===mo; };
+  const mesBuscado = `${yr}-${String(mo).padStart(2, '0')}`;
+  const inMes = d => mesDe(d) === mesBuscado;
 
   // ── Combustible real (gasoil/nafta) SEPARADO de urea/AdBlue ──
   const esUrea = f => String(f.fuel_type || '').toLowerCase() === 'urea';
@@ -4307,7 +4302,15 @@ function exportCostCSV() { exportCostPDF(); }
 
 // Trae TODAS las páginas de cargas de combustible (no solo las primeras 100 del
 // arranque). Necesario para que los km y costos del mes se sumen completos.
-async function _ensureAllFuelLoaded() {
+// Una sola descarga a la vez: Combustible y Costos la piden cada uno por su
+// lado, y dos en paralelo traían las mismas páginas y duplicaban litros.
+function _ensureAllFuelLoaded() {
+  if (!window._fuelAllPromise) {
+    window._fuelAllPromise = _fuelFetchAllPages().finally(() => { window._fuelAllPromise = null; });
+  }
+  return window._fuelAllPromise;
+}
+async function _fuelFetchAllPages() {
   let guard = 0;
   while (!window._fuelAllLoaded && guard++ < 50) {
     const before = (App.data.fuelLogs || []).length;
@@ -4315,6 +4318,27 @@ async function _ensureAllFuelLoaded() {
     if ((App.data.fuelLogs || []).length === before) break; // no avanzó → cortar
   }
 }
+
+// Trae las OTs de un mes completo (Costos mira hasta 12 meses atrás y al entrar
+// solo están las últimas 100 más las del mes en curso).
+async function _ensureOtsDelMes(mes) {
+  App._otsMeses = App._otsMeses || new Set();
+  if (App._otsMeses.has(mes)) return;
+  App._otsMeses.add(mes); // se marca antes de pedir: no repetir en cada redibujo
+  try {
+    const res = await apiFetch(`/api/workorders?mes=${mes}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const recibidas = (await res.json()).map(_mapWorkOrder);
+    const tengo = new Set(App.data.workOrders.map(o => o._uuid));
+    const nuevas = recibidas.filter(o => !tengo.has(o._uuid));
+    if (!nuevas.length) return;
+    App.data.workOrders = App.data.workOrders.concat(nuevas);
+    if (App.currentPage === 'costs') renderCosts();
+  } catch (_) {
+    showToast('warn', 'No se pudieron traer todas las órdenes de ese mes: el costo de mantenimiento puede estar incompleto.');
+  }
+}
+
 function renderCosts() {
   // Asegurar que estén TODAS las cargas antes de calcular. Al entrar solo se
   // trajeron las últimas 100; si un mes tiene más, los km/costos salían cortos.
@@ -4332,6 +4356,7 @@ function renderCosts() {
     window._costsMes = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
   }
   const mesStr = window._costsMes;
+  _ensureOtsDelMes(mesStr);
   const [yr, mo] = mesStr.split('-').map(Number);
   const mesLabel = new Date(yr, mo-1, 1).toLocaleString('es-AR', { month:'long', year:'numeric' });
 
@@ -4394,13 +4419,8 @@ function renderCosts() {
     : '—';
 
   // ═══ TOTALES DEL MES (de Panel contable) ═══
-  const fuelMes = (App.data.fuelLogs||[]).filter(f => {
-    const d = new Date(f.date); return d.getFullYear()===yr && d.getMonth()+1===mo;
-  });
-  const otsMes = (App.data.workOrders||[]).filter(o => {
-    if (o.status !== 'Cerrada') return false;
-    const d = new Date(o.closed_at || o.date); return d.getFullYear()===yr && d.getMonth()+1===mo;
-  });
+  const fuelMes = (App.data.fuelLogs||[]).filter(f => mesDe(f.date) === mesStr);
+  const otsMes = (App.data.workOrders||[]).filter(o => o.status === 'Cerrada' && mesDe(o.closed_at) === mesStr);
   const totalCombustible = fuelMes.reduce((a,f) => a + (f.liters * f.ppu), 0);
   const totalLitros      = fuelMes.reduce((a,f) => a + f.liters, 0);
   const totalMano        = otsMes.reduce((a,o) => a + (o.labor_cost||0), 0);

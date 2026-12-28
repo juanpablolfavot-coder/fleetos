@@ -20,7 +20,7 @@ function dashboard(plans) {
     document: { getElementById:node, createElement:() => ({ addEventListener() {} }), addEventListener() {} },
     console, setTimeout,
     escapeHtml: s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),
-    _dashQuickAccess: () => '', _ocEstadoBadge: () => '', fechaCorta: s => String(s), _renderDailyActivityInto: () => {},
+    _dashQuickAccess: () => '', _ocEstadoBadge: () => '', fechaCorta: s => String(s), mesDe: s => String(s ?? '').slice(0, 7), todayISO: () => '2026-12-28', _renderDailyActivityInto: () => {},
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js/ui-shell.js'),'utf8'), context);
   const source = fs.readFileSync(path.join(__dirname,'../public/js/app.js'),'utf8');

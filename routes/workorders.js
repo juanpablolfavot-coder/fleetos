@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { query } = require('../db/pool');
 const { authenticate, requireRole, auditAction } = require('../middleware/auth');
 const { validateUUID, sensitiveLimiter } = require('../middleware/security');
+const { mesValido, condicionMes } = require('../services/filtro-mes');
 
 // Auto-migrate: agregar campos ot_tipo, asset_id, y crear tabla work_order_labor
 // El bloque de DDL que corría acá al arrancar se sacó: 4 ALTER y 3 CREATE INDEX
@@ -180,7 +181,8 @@ async function _woVehicleBelongsToSucursal(client, vehicleId, sucursal) {
 // GET /api/workorders
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { status, vehicle_id, asset_id, ot_tipo, priority, limit = 50, offset = 0 } = req.query;
+    const { status, vehicle_id, asset_id, ot_tipo, priority, mes, limit = 50, offset = 0 } = req.query;
+    if (mes !== undefined && !mesValido(mes)) return res.status(400).json({ error: 'Mes inválido (formato AAAA-MM)' });
     let sql = `
       SELECT wo.*,
              v.code AS vehicle_code, v.plate, v.brand, v.model,
@@ -215,8 +217,15 @@ router.get('/', authenticate, async (req, res) => {
     if (ot_tipo)    { params.push(ot_tipo);    sql += ` AND wo.ot_tipo = $${params.length}`; }
     if (priority)   { params.push(priority);   sql += ` AND wo.priority = $${params.length}`; }
 
+    // Mes completo por fecha de cierre (o de apertura si sigue abierta), que es
+    // como se imputan los costos. Con abiertas=1 suma todas las no cerradas.
+    if (mes) {
+      const delMes = condicionMes('COALESCE(wo.closed_at, wo.opened_at)', mes, params);
+      sql += req.query.abiertas === '1' ? ` AND (${delMes} OR wo.status IS DISTINCT FROM 'Cerrada')` : ` AND ${delMes}`;
+    }
+
     sql += ` ORDER BY wo.opened_at DESC LIMIT $${params.length+1} OFFSET $${params.length+2}`;
-    params.push(parseInt(limit), parseInt(offset));
+    params.push(mes ? null : parseInt(limit), mes ? 0 : parseInt(offset)); // LIMIT NULL = sin tope
 
     const result = await query(sql, params);
     res.json(result.rows);

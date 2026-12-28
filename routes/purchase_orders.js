@@ -21,6 +21,7 @@ const router   = require('express').Router();
 const { pool, query } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { mailEnabled, sendMail } = require('../services/mailer');
+const { mesValido, condicionMes } = require('../services/filtro-mes');
 const { buildOCPdf } = require('../services/oc-pdf');
 
 // ─────────────────────────────────────────────────────────────
@@ -501,7 +502,8 @@ router.get('/', authenticate, async (req, res) => {
     // El archivo se trae solo al abrir el detalle de una OC.
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-    const { status } = req.query;
+    const { status, mes } = req.query;
+    if (mes !== undefined && !mesValido(mes)) return res.status(400).json({ error: 'Mes inválido (formato AAAA-MM)' });
     const requestedLimit = parseInt(req.query.limit || '100', 10);
     const safeLimit = Math.min(Math.max(Number.isFinite(requestedLimit) ? requestedLimit : 100, 20), 200);
     const role = req.user.role;
@@ -548,11 +550,17 @@ router.get('/', authenticate, async (req, res) => {
       where.push(`(po.code ILIKE $${params.length} OR po.proveedor ILIKE $${params.length})`);
     }
 
-    params.push(safeLimit);
+    // Mes completo por fecha de creación. Con abiertas=1 suma las que siguen en curso.
+    if (mes) {
+      const delMes = condicionMes('po.created_at', mes, params);
+      where.push(req.query.abiertas === '1' ? `(${delMes} OR po.status NOT IN ('cerrada','rechazada'))` : delMes);
+    }
+
+    params.push(mes ? null : safeLimit); // LIMIT NULL = sin tope
     const limitParam = `$${params.length}`;
     const requestedOffset = parseInt(req.query.offset || '0', 10);
     const safeOffset = Math.max(Number.isFinite(requestedOffset) ? requestedOffset : 0, 0);
-    params.push(safeOffset);
+    params.push(mes ? 0 : safeOffset);
     const offsetParam = `$${params.length}`;
 
     const sql = `
