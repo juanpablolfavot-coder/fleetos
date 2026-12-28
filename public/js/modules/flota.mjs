@@ -28,10 +28,10 @@ let _evento = null;
 let _ampliado = false;   // ya se intentó ensanchar el período buscando _evento
 
 const SITUACION = {
-  ruta:         { punto: '🟢', label: 'En ruta' },
-  ralenti:      { punto: '🟡', label: 'Ralentí' },
-  detenida:     { punto: '⚫', label: 'Detenida' },
-  sin_reportar: { punto: '🔴', label: 'Sin reportar' },
+  ruta:         { punto: '<span class="dot dot-ruta"></span>', label: 'En ruta' },
+  ralenti:      { punto: '<span class="dot dot-ralenti"></span>', label: 'Ralentí' },
+  detenida:     { punto: '<span class="dot dot-detenida"></span>', label: 'Detenida' },
+  sin_reportar: { punto: '<span class="dot dot-sin_reportar"></span>', label: 'Sin reportar' },
 };
 
 // "hace 3 min" / "hace 2 h 10 min" — sin librerías.
@@ -121,7 +121,7 @@ function tarjetaResumen(r) {
   return `
     <div class="card" style="margin-bottom:18px;border-left:3px solid var(--accent)">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <div style="font-size:14px;font-weight:700;color:var(--text)">🚛 Resumen de las ${escapeHtml(r.hora || '')}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text)">Resumen de las ${escapeHtml(r.hora || '')}</div>
         <div style="font-size:11px;color:var(--text3)">${hace(r.minutos_atras)}</div>
       </div>
       ${filas.length
@@ -161,7 +161,7 @@ function filaUnidad(u) {
 
   const mapa = (u.lat && u.lng)
     ? `<a href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener"
-          style="color:var(--accent);text-decoration:none" title="Ver en el mapa">📍</a>`
+          style="color:var(--accent);text-decoration:none" title="Ver en el mapa" aria-label="Ver en el mapa">${window.uiIcon('pin')}</a>`
     : '';
 
   return `
@@ -214,7 +214,7 @@ async function renderAhora(cont) {
       ['En ruta',      d.resumen.en_ruta,      'var(--ok)'],
       ['Ralentí',      d.resumen.en_ralenti,   'var(--warn)'],
       ['Detenidas',    d.resumen.detenidas,    'var(--text3)'],
-      ['Sin reportar', d.resumen.sin_reportar, 'var(--danger)'],
+      ['Sin reportar', d.resumen.sin_reportar, d.resumen.sin_reportar ? 'var(--danger)' : 'var(--text)'],
     ])}
     <div class="card" style="padding:0;overflow:hidden">
       ${d.unidades.length
@@ -475,12 +475,11 @@ async function renderFlotaAhora() {
   root.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px">
       <div>
-        <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">🛰️ Control en vivo</h2>
-        <p style="font-size:13px;color:var(--text3);margin:4px 0 0" id="flota-sub"></p>
+        <p style="font-size:13px;color:var(--text3);margin:0" id="flota-sub"></p>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${tabBtn('ahora', '📍 Ahora')}${tabBtn('feed', '📋 Lo que pasó')}${tabBtn('preguntar', '💬 Preguntar')}
-        <button class="btn btn-secondary btn-sm" onclick="renderFlotaAhora()">↻</button>
+        ${tabBtn('ahora', 'Ahora')}${tabBtn('feed', 'Lo que pasó')}${tabBtn('preguntar', 'Preguntar')}
+        <button class="btn btn-secondary btn-sm" onclick="renderFlotaAhora()" aria-label="Actualizar posiciones">↻</button>
       </div>
     </div>
     <div id="flota-cont">${mensaje('Cargando…')}</div>`;

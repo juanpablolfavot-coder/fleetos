@@ -41,8 +41,8 @@ function _exportContadorPDF(mesStr) {
   const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const mesNombre = meses[mo - 1];
 
-  const fuelMes = (App.data.fuelLogs || []).filter(f => { const d = new Date(f.date); return d.getFullYear() === yr && d.getMonth() + 1 === mo; });
-  const otsMes = (App.data.workOrders || []).filter(o => { if (o.status !== 'Cerrada') return false; const d = new Date(o.closed_at || o.date); return d.getFullYear() === yr && d.getMonth() + 1 === mo; });
+  const fuelMes = (App.data.fuelLogs || []).filter(f => window.mesDe(f.date) === mesStr);
+  const otsMes = (App.data.workOrders || []).filter(o => o.status === 'Cerrada' && window.mesDe(o.closed_at) === mesStr);
 
   const byVeh = {};
   fuelMes.forEach(f => {

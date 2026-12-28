@@ -70,7 +70,7 @@
 .btn-login {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #2563eb, #1946c8);
+  background: var(--accent);
   color: white;
   border: none;
   border-radius: 8px;

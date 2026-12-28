@@ -31,10 +31,9 @@
     "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "nodemailer": "^9.0.1",
+    "nodemailer": "^11.4.1",
     "pdfkit": "^0.19.1",
     "pg": "^8.11.3",
-    "uuid": "^9.0.1",
     "web-push": "^3.6.7"
   },
   "engines": {

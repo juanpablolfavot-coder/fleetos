@@ -79,8 +79,8 @@ window.renderProveedorPanelInline = async function() {
           <td style="text-align:center"><span class="badge ${badgeClass(entrega)}">${entrega}</span></td>
           <td style="text-align:center"><span class="badge ${badgeClass(pago)}">${pago}</span></td>
           <td style="text-align:center;white-space:nowrap">
-            <button class="btn btn-secondary btn-sm" onclick="openPODetail('${o.id}')">👁 Ver OC</button>
-            <button class="btn btn-primary btn-sm" onclick="abrirModalFacturas('${o.id}')" style="margin-left:4px">${o.status === 'cerrada' ? '📄 Ver facturas' : '📄 Cargar factura'}</button>
+            <button class="btn btn-secondary btn-sm" onclick="openPODetail('${o.id}')">Ver OC</button>
+            <button class="btn btn-primary btn-sm" onclick="abrirModalFacturas('${o.id}')" style="margin-left:4px">${o.status === 'cerrada' ? 'Ver facturas' : 'Cargar factura'}</button>
           </td>
         </tr>
       `;}).join('');
@@ -88,7 +88,7 @@ window.renderProveedorPanelInline = async function() {
 
     page.innerHTML = `
       <div class="card" style="padding:14px;margin-bottom:12px">
-        <input id="proveedor-search" class="form-input" placeholder="🔍 Buscar por código de OC o proveedor..." oninput="document.getElementById('proveedor-tbody').innerHTML = window._renderRowsProveedor(this.value)">
+        <input id="proveedor-search" class="form-input" placeholder="Buscar por código de OC o proveedor..." oninput="document.getElementById('proveedor-tbody').innerHTML = window._renderRowsProveedor(this.value)">
       </div>
 
       <div class="card">

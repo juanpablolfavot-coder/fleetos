@@ -137,7 +137,7 @@ async function renderChoferPanel() {
               <div style="font-size:11px;color:var(--text3)">litros</div>
             </div>
             <div>
-              <div style="font-size:28px;font-weight:700;color:var(--text)">${(lastFuel.km||0).toLocaleString()}</div>
+              <div style="font-size:28px;font-weight:700;color:var(--text)">${(lastFuel.km||0).toLocaleString('es-AR')}</div>
               <div style="font-size:11px;color:var(--text3)">km</div>
             </div>
             <div>
@@ -251,7 +251,7 @@ function openChoferChecklistModal() {
     { id:'perdidas',  label:'Sin pérdidas de fluidos visibles',              critical:true },
   ];
 
-  openModal('✅ Checklist de salida', `
+  openModal('Checklist de salida', `
     <div style="font-size:13px;color:var(--text3);margin-bottom:12px">
       ${myVehicle ? escapeHtml(myVehicle.code)+' — '+escapeHtml(myVehicle.plate) : 'Completá el checklist antes de salir'}
     </div>
@@ -266,7 +266,7 @@ function openChoferChecklistModal() {
     `).join('')}
     <div style="margin-top:14px">
       <label class="form-label">Km actuales del vehículo</label>
-      <input class="form-input" type="number" id="chk-km" placeholder="${(myVehicle?.km||0).toLocaleString()}">
+      <input class="form-input" type="number" id="chk-km" placeholder="${(myVehicle?.km||0).toLocaleString('es-AR')}">
     </div>
     <div style="margin-top:8px">
       <label class="form-label">Observaciones <span style="color:var(--text3);font-weight:400">(opcional)</span></label>

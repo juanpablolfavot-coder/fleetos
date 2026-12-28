@@ -136,7 +136,7 @@ function _renderStockCatalog() {
     <div class="kpi-row kpi-row-3" style="margin-bottom:20px">
       <div class="kpi-card ${criticos ? 'danger' : 'ok'}"><div class="kpi-label">Críticos</div><div class="kpi-value ${criticos ? 'danger' : 'ok'}">${criticos}</div><div class="kpi-trend">debajo del mínimo</div></div>
       <div class="kpi-card info"><div class="kpi-label">Artículos</div><div class="kpi-value white">${items.length}</div><div class="kpi-trend">en el catálogo</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Valorización</div><div class="kpi-value ok">$${Math.round(valor).toLocaleString('es-AR')}</div><div class="kpi-trend">al costo actual</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Valorización</div><div class="kpi-value">$${Math.round(valor).toLocaleString('es-AR')}</div><div class="kpi-trend">al costo actual</div></div>
     </div>
     <div class="section-header">
       <div><div class="section-title">${view === 'sucursal' ? 'Stock por sucursal' : 'Catálogo de artículos'}</div><div class="section-sub">${view === 'sucursal' ? 'Cada sucursal con su stock' : (locActive ? 'Mostrando solo: ' + escapeHtml(scopeLabel) : 'Un artículo = un código único · saldo por sucursal/área')}</div></div>
@@ -144,7 +144,7 @@ function _renderStockCatalog() {
         ${toggle}
         ${view === 'catalogo' ? `${sucSelect}${areaSelect}<select class="form-select" style="width:200px" onchange="App.stockCatFilter.cat=this.value;_renderStockCatalog()">${catOpts}</select>
         <input class="form-input" style="max-width:240px" placeholder="Buscar código, artículo…" value="${escapeHtml(f.q || '')}" oninput="App.stockCatFilter.q=this.value;_renderStockCatalog()">` : ''}
-        ${_stockCanSend() ? '<button class="btn btn-secondary btn-sm" onclick="openDispatchNew()">🚚 Despachar</button>' : ''}
+        ${_stockCanSend() ? '<button class="btn btn-secondary btn-sm" onclick="openDispatchNew()">Despachar</button>' : ''}
         ${canManage ? '<button class="btn btn-primary btn-sm" onclick="openNewCatalogItem()">+ Nuevo artículo</button>' : ''}
       </div>
     </div>
@@ -177,7 +177,7 @@ function _renderStockPorSucursal(all, num) {
     const totalVal = rows.reduce((s, r) => s + r.qty * r.unit_cost, 0);
     return `<div class="card" style="padding:0;margin-bottom:16px">
       <div style="padding:12px 16px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center">
-        <div class="section-title" style="font-size:15px;margin:0">🏢 ${escapeHtml(suc)}</div>
+        <div class="section-title" style="font-size:15px;margin:0">${escapeHtml(suc)}</div>
         <div style="font-size:12px;color:var(--text3)">${rows.length} artículo${rows.length === 1 ? '' : 's'} · $${Math.round(totalVal).toLocaleString('es-AR')}</div>
       </div>
       <div class="table-wrap"><table>
@@ -199,13 +199,13 @@ function _stockInlinePanels() {
   return `<div class="stock-panels" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:20px">
     <div class="card" style="padding:14px 16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div class="section-title" style="font-size:15px">🚚 Despachos entre sucursales</div>
+        <div class="section-title" style="font-size:15px">Despachos entre sucursales</div>
         ${_stockCanSend() ? '<button class="btn btn-secondary btn-sm" onclick="openDispatchNew()">+ Nuevo</button>' : ''}
       </div>
       <div id="stock-disp-inline">${_renderDispatchesInline(App.data.stockDispatches || [])}</div>
     </div>
     <div class="card" style="padding:14px 16px">
-      <div class="section-title" style="font-size:15px;margin-bottom:10px">🕑 Movimientos recientes</div>
+      <div class="section-title" style="font-size:15px;margin-bottom:10px">Movimientos recientes</div>
       <div id="stock-mov-section">${_renderMovementsSection()}</div>
     </div>
   </div>`;
@@ -247,7 +247,7 @@ function _renderDispatchesInline(list) {
   const canSend = _stockCanSend();
   const sideColor = (st) => st === 'en_transito' ? 'warn' : st === 'recibido' ? 'ok' : 'danger';
   const card = (d) => {
-    const badge = d.status === 'en_transito' ? '<span class="badge badge-warn">🚚 En tránsito</span>'
+    const badge = d.status === 'en_transito' ? '<span class="badge badge-warn">En tránsito</span>'
       : d.status === 'recibido' ? '<span class="badge badge-ok">✓ Recibido</span>'
       : '<span class="badge badge-danger">Cancelado</span>';
     // Los botones de acción cortan la propagación para que su click no abra el
@@ -283,7 +283,7 @@ function _findDispatch(id) {
 
 // Etiqueta legible del estado de un despacho.
 function _dispatchStatusInfo(status) {
-  if (status === 'en_transito') return { color: 'warn', label: '🚚 En tránsito', plain: 'En tránsito' };
+  if (status === 'en_transito') return { color: 'warn', label: 'En tránsito', plain: 'En tránsito' };
   if (status === 'recibido') return { color: 'ok', label: '✓ Recibido', plain: 'Recibido' };
   return { color: 'danger', label: 'Cancelado', plain: 'Cancelado' };
 }
@@ -322,7 +322,7 @@ function openDispatchDetail(id) {
       ${d.receive_notes ? row('Nota de recepción', escapeHtml(d.receive_notes)) : ''}
     </div>`;
   openModal('Detalle del despacho', body, [
-    { label: '🖨 Imprimir', cls: 'btn-primary', fn: () => printDispatch(id) },
+    { label: 'Imprimir', cls: 'btn-primary', fn: () => printDispatch(id) },
     { label: 'Cerrar', cls: 'btn-secondary', fn: () => closeModal() },
   ]);
 }
@@ -467,7 +467,7 @@ function openMovementDetail(id) {
       ${row('Fecha y hora', fechaHora(m.created_at))}
     </div>`;
   openModal('Detalle del movimiento', body, [
-    { label: '🖨 Imprimir', cls: 'btn-primary', fn: () => printStockMovement(id) },
+    { label: 'Imprimir', cls: 'btn-primary', fn: () => printStockMovement(id) },
     { label: 'Cerrar', cls: 'btn-secondary', fn: () => closeModal() },
   ]);
 }
@@ -569,7 +569,7 @@ function _catDetailHtml(a) {
           <button class="btn btn-secondary btn-sm" onclick="openCatalogMov('${a.id}','Ingreso','${escapeJsArg(b.base_location)}','${escapeJsArg(b.area)}')">+ Ingreso</button>
           <button class="btn btn-secondary btn-sm" onclick="openCatalogMov('${a.id}','Egreso','${escapeJsArg(b.base_location)}','${escapeJsArg(b.area)}')">− Egreso</button>
           <button class="btn btn-secondary btn-sm" onclick="openCatalogMov('${a.id}','Ajuste','${escapeJsArg(b.base_location)}','${escapeJsArg(b.area)}')">± Ajuste</button>
-          ${canSend && num(b.qty_current) > 0 ? `<button class="btn btn-secondary btn-sm" onclick="openDispatchModal('${a.id}','${escapeJsArg(b.base_location)}','${escapeJsArg(b.area)}',${num(b.qty_current)})">🚚 Despachar</button>` : ''}
+          ${canSend && num(b.qty_current) > 0 ? `<button class="btn btn-secondary btn-sm" onclick="openDispatchModal('${a.id}','${escapeJsArg(b.base_location)}','${escapeJsArg(b.area)}',${num(b.qty_current)})">Despachar</button>` : ''}
         </td>` : '<td></td>'}</tr>`).join('')
     : '<tr><td colspan="4" style="color:var(--text3);padding:8px">Sin stock en ninguna ubicación.</td></tr>';
   return `<div style="padding:10px 14px;background:var(--bg3);border-radius:var(--radius)">
@@ -730,7 +730,7 @@ function _stockCanReceive() { return userHasRole('dueno', 'gerencia', 'gerente_s
 function openDispatchModal(catalogId, fromLoc, fromArea, available) {
   const a = (App.data.stockCatalog || []).find((x) => String(x.id) === String(catalogId));
   if (!a) return;
-  openModal(`🚚 Despachar — ${escapeHtml(a.code)} ${escapeHtml(a.name)}`, `
+  openModal(`Despachar — ${escapeHtml(a.code)} ${escapeHtml(a.name)}`, `
     <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Origen: <b>${escapeHtml(fromLoc)} / ${escapeHtml(fromArea)}</b> · Disponible: <b>${available} ${escapeHtml(a.unit)}</b></div>
     <div class="form-group"><label class="form-label">Cantidad a despachar *</label><input class="form-input" id="disp-qty" type="number" min="0" step="any" placeholder="0"></div>
     <div style="font-size:12px;color:var(--text3);margin:8px 0 4px">Destino</div>
@@ -764,7 +764,7 @@ function openDispatchNew() {
   const arts = (App.data.stockCatalog || []).filter((a) => (a.balances || []).some((b) => parseFloat(b.qty_current) > 0));
   if (!arts.length) { showToast('info', 'No hay artículos con stock para despachar'); return; }
   const artOpts = arts.map((a) => `<option value="${a.id}">${escapeHtml(a.code)} — ${escapeHtml(a.name)}</option>`).join('');
-  openModal('🚚 Nuevo despacho', `
+  openModal('Nuevo despacho', `
     <div class="form-group"><label class="form-label">Artículo *</label>
       <select class="form-select" id="dn-article" onchange="_dispatchNewArticleChanged()">${artOpts}</select></div>
     <div class="form-group"><label class="form-label">Origen — de dónde sale *</label>

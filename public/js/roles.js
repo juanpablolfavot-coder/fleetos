@@ -733,6 +733,20 @@ function _mapDocument(d) {
   };
 }
 
+// Une dos listados del servidor sin repetir registros, del más nuevo al más
+// viejo según `campo`. Se usa para sumar el mes completo a los últimos 100.
+function _unirPorId(a, b, campo) {
+  const vistos = new Set();
+  return [...a, ...b]
+    .filter(x => {
+      if (x.id === undefined) return true;
+      if (vistos.has(x.id)) return false;
+      vistos.add(x.id);
+      return true;
+    })
+    .sort((x, y) => String(y[campo] || '').localeCompare(String(x[campo] || ''))); // texto AAAA-MM-DD…
+}
+
 // ── CARGAR DATOS DESDE LA API ──
 async function loadInitialData() {
   try {
@@ -756,6 +770,17 @@ async function loadInitialData() {
     const modulosRol = App.currentUser?.roleData?.modules || [];
     const canLoadMant = ['maintenance', 'dashboard'].some((m) => modulosRol.includes(m));
     const mantFetch = canLoadMant ? apiFetch('/api/mantenimiento/planes').catch(() => null) : Promise.resolve(null);
+
+    // Los listados traen los últimos 100. Para que los totales del mes y los
+    // pendientes sean exactos se pide aparte el mes en curso ENTERO, más todo lo
+    // que sigue abierto. null = no se pudo traer (se avisa más abajo).
+    const mesActual = todayISO().slice(0, 7);
+    const delMes = (url) => apiFetch(url).then(r => (r?.ok ? r.json() : null)).catch(() => null);
+    const mesFetch = Promise.all([
+      delMes(`/api/workorders?mes=${mesActual}&abiertas=1`),
+      delMes(`/api/fuel?mes=${mesActual}`),
+      delMes(`/api/purchase-orders?mes=${mesActual}&abiertas=1`),
+    ]);
 
     const [vehiclesRes, workordersRes, fuelRes, stockRes, docsRes, configRes, tanksRes, usersRes, tiresRes, tireHistoryRes, suppliersRes, assetsRes, stockHistRes, tankEntriesRes, dispatchesRes, purchaseOrdersRes, mantRes] = await Promise.all([
       apiFetch('/api/vehicles'),
@@ -851,6 +876,17 @@ async function loadInitialData() {
       App.config.stock_categories = Array.isArray(cfg.stock_categories) ? cfg.stock_categories : [];
       App.config.sla_plazos    = cfg.sla_plazos && typeof cfg.sla_plazos === 'object' ? cfg.sla_plazos : {};
     }
+
+    const [otsMes, cargasMes, ocsMes] = await mesFetch;
+    if (workordersRes?.ok && otsMes) App.data.workOrders = _unirPorId(App.data.workOrders, otsMes, 'opened_at');
+    if (fuelRes?.ok && cargasMes) App.data.fuelLogs = _unirPorId(App.data.fuelLogs, cargasMes, 'logged_at');
+    if (purchaseOrdersRes?.ok && ocsMes) App.data.purchaseOrders = _unirPorId(App.data.purchaseOrders, ocsMes, 'created_at');
+    App.data.fuel = App.data.fuelLogs;
+    // Si faltó algo, decirlo: un total corto parece correcto y no lo es.
+    if ((workordersRes?.ok && !otsMes) || (fuelRes?.ok && !cargasMes) || (purchaseOrdersRes?.ok && !ocsMes)) {
+      showToast('warn', 'No se pudo traer el mes completo: los totales pueden estar incompletos. Tocá Actualizar.');
+    }
+    App._otsMeses = new Set(otsMes ? [mesActual] : []); // meses de OT ya completos (Costos)
 
     // Inicializar arrays si alguna API falló
     if (!App.data.vehicles)    App.data.vehicles    = [];

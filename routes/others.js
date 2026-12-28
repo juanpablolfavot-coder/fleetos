@@ -11,6 +11,7 @@ const { authenticate, requireRole, requireOwner, auditAction } = require('../mid
 const { auditChange } = require('../middleware/audit');
 const { validateUUID, sensitiveLimiter } = require('../middleware/security');
 const bcrypt     = require('bcryptjs');
+const { mesValido, condicionMes } = require('../services/filtro-mes');
 
 const AR_TZ = 'America/Argentina/Buenos_Aires';
 const AR_TS_FMT = 'YYYY-MM-DD"T"HH24:MI:SS';
@@ -240,7 +241,8 @@ async function ensureFuelDriverCol() {
 fuelRouter.get('/', authenticate, async (req, res) => {
   try {
     await ensureFuelDriverCol();
-    const { vehicle_id } = req.query;
+    const { vehicle_id, mes } = req.query;
+    if (mes !== undefined && !mesValido(mes)) return res.status(400).json({ error: 'Mes inválido (formato AAAA-MM)' });
     const limit  = Math.min(Math.max(parseInt(req.query.limit  || '50', 10) || 50, 1), 200);
     const offset = Math.max(parseInt(req.query.offset || '0', 10) || 0, 0);
     let sql = `SELECT fl.*, COALESCE(v.code, 'Unidad no identificada') AS vehicle_code, v.plate,
@@ -264,8 +266,9 @@ fuelRouter.get('/', authenticate, async (req, res) => {
     if (req.user.role === 'chofer') { params.push(req.user.id); ref.value += ` AND fl.driver_id=$${params.length}`; }
     _addVehicleBranchFilter(req, params, ref, 'v');
     if (vehicle_id) { params.push(vehicle_id); ref.value += ` AND fl.vehicle_id=$${params.length}`; }
-    ref.value += ` ORDER BY fl.logged_at DESC LIMIT $${params.length+1} OFFSET $${params.length+2}`;
-    params.push(limit, offset);
+    if (mes) ref.value += ` AND ${condicionMes('fl.logged_at', mes, params)}`;
+    ref.value += ` ORDER BY fl.logged_at DESC, fl.id DESC LIMIT $${params.length+1} OFFSET $${params.length+2}`;
+    params.push(mes ? null : limit, mes ? 0 : offset); // LIMIT NULL = sin tope
     res.json((await query(ref.value, params)).rows);
   } catch (err) { console.error('[fuel GET]', err.message); res.status(500).json({ error: 'Error combustible' }); }
 });

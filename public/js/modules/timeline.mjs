@@ -131,7 +131,7 @@
 
           ${recepciones.length ? `
           <div style="margin-bottom:12px">
-            <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📦 Recepciones (${recepciones.length})</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Recepciones (${recepciones.length})</div>
             ${recepciones.map(r => `
               <div style="display:flex;align-items:start;gap:10px;padding:6px 0;border-left:2px solid var(--ok);padding-left:10px;margin-bottom:6px">
                 <div style="flex:1;min-width:0">
@@ -146,7 +146,7 @@
 
           ${facturas.length ? `
           <div style="margin-bottom:8px">
-            <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📄 Facturas (${facturas.length})</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Facturas (${facturas.length})</div>
             ${facturas.map(f => {
               const pagos = pagosByFactura[f.id] || [];
               const venc = f.vencimiento ? new Date(f.vencimiento).toLocaleDateString('es-AR') : '—';

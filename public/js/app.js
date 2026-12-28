@@ -202,7 +202,7 @@ async function afterSave(options) {
 async function manualRefresh(btn) {
   const el = btn || document.getElementById('btn-refresh');
   const prev = el ? el.innerHTML : null;
-  if (el) { el.disabled = true; el.innerHTML = '⏳ Actualizando…'; }
+  if (el) { el.disabled = true; el.innerHTML = 'Actualizando…'; }
   try {
     if (typeof loadInitialData === 'function') await loadInitialData();
     if (typeof renderPage === 'function') renderPage(App.currentPage);
@@ -211,7 +211,7 @@ async function manualRefresh(btn) {
     console.warn('[manualRefresh] falló:', e?.message);
     showToast?.('error', 'No se pudo actualizar. Reintentá.');
   } finally {
-    if (el) { el.disabled = false; el.innerHTML = prev || '🔄 Actualizar'; }
+    if (el) { el.disabled = false; el.innerHTML = prev || 'Actualizar'; }
   }
 }
 
@@ -300,11 +300,11 @@ function maintCuanto(p) {
 }
 
 function getPageTitle(p) {
-  const t = { home:'Inicio', dashboard:'Panel ejecutivo', fleet:'Flota y vehículos', flota:'Control en vivo', workorders:'Órdenes de trabajo', fuel:'Combustible y urea', tires:'Cubiertas y neumáticos', stock:'Stock y Depósito', documents:'Documentación', costs:'Costos operativos', maintenance:'Mantenimiento', chofer_panel:'Mi panel', encargado_panel:'Operativo del día', contador_panel:'Panel contable', auditor_panel:'Panel de auditoría', assets:'Activos patrimoniales', proveedor_panel:'Mis Órdenes de Compra', tesoreria_panel:'Pagos / Tesorería', tiempos_panel:'Tiempos de respuesta' };
+  const t = { home:'Inicio', dashboard:'Panel ejecutivo', fleet:'Flota y vehículos', flota:'Control en vivo', workorders:'Órdenes de trabajo', fuel:'Combustible y urea', tires:'Cubiertas y neumáticos', stock:'Stock y Depósito', documents:'Documentación', costs:'Costos operativos', maintenance:'Mantenimiento', chofer_panel:'Mi panel', encargado_panel:'Operativo del día', contador_panel:'Panel contable', auditor_panel:'Panel de auditoría', assets:'Activos patrimoniales', proveedor_panel:'Mis Órdenes de Compra', tesoreria_panel:'Pagos / Tesorería', tiempos_panel:'Tiempos de respuesta', purchase_orders:'Órdenes de compra', suppliers:'Proveedores', users:'Usuarios', config:'Configuración' };
   return t[p] || 'FleetOS';
 }
 function getPageSub(p) {
-  const s = { home:'', dashboard:`Vista ejecutiva · Flota ${(App.data.vehicles||[]).length} unidades`, fleet:'Administración y ficha técnica de activos', flota:'Dónde está cada unidad, ahora mismo', workorders:'Gestión de intervenciones técnicas', fuel:'Control de cisternas y consumo', tires:'Mapa por eje · trazabilidad', stock:'Stock por sucursal y área · pañoles propios', documents:'Vencimientos y cumplimiento', costs:'Análisis financiero por unidad', maintenance:'Preventivo · predictivo · correctivo', chofer_panel:'Novedades y cargas', encargado_panel:'Checklists · novedades · combustible', contador_panel:'Costos · reportes · KPIs', auditor_panel:'Anomalías · trazabilidad · log de acciones', assets:'Edificios · herramientas · equipos · informática', proveedor_panel:'OCs aprobadas · Cargá las facturas correspondientes', tesoreria_panel:'Facturas pendientes de pago · Vencimientos', tiempos_panel:'Cuánto tarda cada área · plazos objetivo · pendientes' };
+  const s = { home:'', dashboard:`Vista ejecutiva · Flota ${(App.data.vehicles||[]).length} unidades`, fleet:'Administración y ficha técnica de activos', flota:'', workorders:'Gestión de intervenciones técnicas', fuel:'Control de cisternas y consumo', tires:'Mapa por eje · trazabilidad', stock:'Stock por sucursal y área · pañoles propios', documents:'Vencimientos y cumplimiento', costs:'Análisis financiero por unidad', maintenance:'Preventivo · predictivo · correctivo', chofer_panel:'Novedades y cargas', encargado_panel:'Checklists · novedades · combustible', contador_panel:'Costos · reportes · KPIs', auditor_panel:'Anomalías · trazabilidad · log de acciones', assets:'Edificios · herramientas · equipos · informática', proveedor_panel:'OCs aprobadas · Cargá las facturas correspondientes', tesoreria_panel:'Facturas pendientes de pago · Vencimientos', tiempos_panel:'Cuánto tarda cada área · plazos objetivo · pendientes', purchase_orders:'De la cotización al pago', users:'Accesos al sistema', config:'Bases, tipos, tarifas y plazos' };
   return s[p] || '';
 }
 
@@ -357,7 +357,7 @@ function _homePendientes(modulos) {
   }
   if (tiene('purchase_orders')) {
     const oc = (App.data.purchaseOrders || []).filter(p => p.status === 'pendiente_cotizacion' || p.status === 'en_cotizacion').length;
-    push('purchase_orders', '🛒', oc, `orden${oc === 1 ? '' : 'es'} de compra por cotizar`, 'warn', 'purchase_orders');
+    push('purchase_orders', '🛒', oc, `${oc === 1 ? 'orden' : 'órdenes'} de compra por cotizar`, 'warn', 'purchase_orders');
   }
   if (tiene('fuel')) {
     const obs = (App.data.fuelLogs || []).filter(f => f.ticket_estado === 'observado').length;
@@ -477,7 +477,7 @@ async function enableSpeedAlerts() {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _urlBase64ToUint8Array(publicKey) });
     const r = await apiFetch('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub }) });
     if (!r.ok) { const e = await r.json().catch(() => ({})); showToast('error', e.error || 'No se pudo activar'); return; }
-    showToast('ok', '🔔 Alertas de velocidad activadas en este dispositivo');
+    showToast('ok', 'Alertas de velocidad activadas en este dispositivo');
     _refreshSpeedAlertBtn();
   } catch (e) { showToast('error', 'No se pudo activar: ' + (e.message || e)); }
 }
@@ -550,14 +550,8 @@ function renderDashboard() {
   const unidadesAlDia = v.filter(x => !unidadesDocVencida.has(x.code) && !unidadesMantVencido.has(x.code)).length;
 
   // ═══ MÉTRICAS DEL MES ═══
-  const ahora = new Date();
-  const yr = ahora.getFullYear();
-  const mo = ahora.getMonth();
-  const enMesActual = (fecha) => {
-    if (!fecha) return false;
-    const d = new Date(fecha);
-    return d.getFullYear() === yr && d.getMonth() === mo;
-  };
+  const mesActual = todayISO().slice(0, 7);
+  const enMesActual = (fecha) => mesDe(fecha) === mesActual;
 
   const fuelMes = (App.data.fuelLogs||[]).filter(f => enMesActual(f.date));
   const litrosMes = fuelMes.reduce((a,b) => a + (parseFloat(b.liters)||0), 0);
@@ -571,8 +565,18 @@ function renderDashboard() {
   const ocsMes = (App.data.purchaseOrders||[]).filter(p => enMesActual(p.created_at));
   const ocsMesTotal = ocsMes.reduce((a,p) => a + (parseFloat(p.factura_monto) || parseFloat(p.total_estimado) || 0), 0);
 
-  // Total pendientes críticos
-  const totalPendientes = dangerDocs.length + otsUrgentes.length + stockBajo.length + ocsRevision.length + maintVencidos.length;
+  // Pendientes: el total se calcula sumando ESTOS renglones, así el número del
+  // encabezado siempre coincide con lo que se ve debajo. Solo entran las
+  // secciones que el rol puede abrir.
+  const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const pendientes = [
+    { n: maintVencidos.length, icon: 'maintenance', page: 'maintenance', titulo: pl(maintVencidos.length, 'plan vencido', 'planes vencidos'), detalle: `${pl(maintProximos.length, 'próximo', 'próximos')} · ${mant.sinBase.length} sin último service registrado`, accion: 'Revisar planes' },
+    { n: dangerDocs.length, icon: 'documents', page: 'documents', titulo: pl(dangerDocs.length, 'documento vencido', 'documentos vencidos'), detalle: `${warnDocs.length} por vencer. Revisá la documentación antes de la salida.`, accion: 'Ver documentos' },
+    { n: otsUrgentes.length, icon: 'workorders', page: 'workorders', titulo: pl(otsUrgentes.length, 'orden urgente', 'órdenes urgentes'), detalle: pl(otsAbiertas.length, 'orden de trabajo abierta', 'órdenes de trabajo abiertas'), accion: 'Ver órdenes' },
+    { n: stockBajo.length, icon: 'stock', page: 'stock', titulo: `${pl(stockBajo.length, 'artículo', 'artículos')} bajo el mínimo`, detalle: 'Necesitan reposición', accion: 'Ver stock' },
+    { n: ocsRevision.length, icon: 'purchase_orders', page: 'purchase_orders', titulo: `${pl(ocsRevision.length, 'compra', 'compras')} por cotizar`, detalle: `${ocsAprobadas.length} en curso`, accion: 'Ver compras' },
+  ].filter(p => p.n > 0 && uiAllowed(p.page));
+  const totalPendientes = pendientes.reduce((a, p) => a + p.n, 0);
 
   // ═══ ACTIVIDAD RECIENTE ═══
   const actividad = [];
@@ -653,19 +657,19 @@ function renderDashboard() {
          y service" es otra. Antes el 100 % de disponibilidad convivía con
          documentación vencida en la misma fila y no se entendía cuál creer. -->
     <div class="kpi-row" style="margin-bottom:16px">
-      <div class="kpi-card ${ok>=v.length?'ok':'warn'}">
+      <div class="kpi-card">
         <div class="kpi-label">Unidades operativas</div>
-        <div class="kpi-value ${ok>=v.length?'ok':'warn'}">${ok}</div>
+        <div class="kpi-value">${ok}</div>
         <div class="kpi-trend">de ${v.length} · pueden salir hoy</div>
       </div>
       <div class="kpi-card ${taller+detenida===0?'ok':'warn'}">
         <div class="kpi-label">En taller / detenidas</div>
-        <div class="kpi-value ${taller+detenida===0?'ok':'danger'}">${taller+detenida}</div>
+        <div class="kpi-value ${taller+detenida===0?'ok':'warn'}">${taller+detenida}</div>
         <div class="kpi-trend">${taller} en taller · ${detenida} detenida${detenida===1?'':'s'}</div>
       </div>
       <div class="kpi-card ${parseFloat(doRate)>=92?'ok':'warn'}">
         <div class="kpi-label">Disponibilidad operativa</div>
-        <div class="kpi-value ${parseFloat(doRate)>=92?'ok':'warn'}">${doRate}%</div>
+        <div class="kpi-value ${parseFloat(doRate)>=92?'ok':'warn'}">${doRate.replace('.', ',')}%</div>
         <div class="kpi-trend ${parseFloat(doRate)>=92?'up':'down'}">Meta 92% · solo estado mecánico, no incluye papeles ni service</div>
       </div>
       <!-- Sin los planes de mantenimiento no se sabe quién está al día: el
@@ -679,10 +683,9 @@ function renderDashboard() {
     </div>
 
     <section class="attention-panel" aria-label="Requiere atención">
-      <h2>Requiere atención</h2><p>${totalPendientes} pendientes críticos en las secciones operativas.</p>
-      ${uiAttentionRow('maintenance', !mant.disponible ? 'Mantenimiento no disponible' : maintVencidos.length + ' planes vencidos', !mant.disponible ? 'No se pudo consultar el estado. Reintentá desde Mantenimiento.' : maintProximos.length + ' próximos · ' + mant.sinBase.length + ' sin último service registrado', 'maintenance', 'Revisar planes')}
-      ${uiAttentionRow('documents', dangerDocs.length + ' documentos vencidos', warnDocs.length + ' por vencer. Revisá la documentación antes de la salida.', 'documents', 'Ver documentos')}
-      ${uiAttentionRow('workorders', otsUrgentes.length + ' órdenes urgentes', otsAbiertas.length + ' órdenes de trabajo abiertas', 'workorders', 'Ver órdenes')}
+      <h2>Requiere atención</h2><p>${totalPendientes ? pl(totalPendientes, 'pendiente', 'pendientes') + ' en tus secciones.' : (mant.disponible ? 'No hay pendientes en tus secciones.' : 'Falta confirmar mantenimiento.')}</p>
+      ${!mant.disponible ? uiAttentionRow('maintenance', 'Mantenimiento no disponible', 'No se pudo consultar el estado. Reintentá desde Mantenimiento.', 'maintenance', 'Revisar planes') : ''}
+      ${pendientes.map(p => uiAttentionRow(p.icon, p.titulo, p.detalle, p.page, p.accion)).join('')}
     </section>
     <details class="command-summary"><summary>Compras, stock y pagos · ver indicadores</summary><div class="command-tiles">
         ${tiles.map(x => cmdTile({ ...x.t, tone: x.tone })).join('')}
@@ -709,26 +712,26 @@ function renderDashboard() {
 
     <!-- BLOQUE 3: NÚMEROS DEL MES -->
     <div class="card" style="margin-bottom:16px">
-      <div class="card-title">📈 Números del mes · ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][mo]} ${yr}</div>
+      <div class="card-title">Números del mes · ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][Number(mesActual.slice(5)) - 1]} ${mesActual.slice(0, 4)}</div>
       <div class="month-metrics">
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">⛽ Combustible</div>
-          <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--mono)">$${(combustibleMesCosto).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Combustible</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--font)" title="$${(combustibleMesCosto).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(combustibleMesCosto).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
           <div style="font-size:10px;color:var(--text3);margin-top:2px">${Math.round(litrosMes).toLocaleString('es-AR')} L · ${fuelMes.length} cargas</div>
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔧 OTs cerradas</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">OTs cerradas</div>
           <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--mono)">${otsCerradasMes.length}</div>
           <div style="font-size:10px;color:var(--text3);margin-top:2px">Costo: $${(costoOTsMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🛒 OCs del mes</div>
-          <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--mono)">$${(ocsMesTotal).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">OCs del mes</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--font)" title="$${(ocsMesTotal).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(ocsMesTotal).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
           <div style="font-size:10px;color:var(--text3);margin-top:2px">${ocsMes.length} órdenes</div>
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">💰 Total gastado</div>
-          <div style="font-size:20px;font-weight:700;color:var(--accent);font-family:var(--mono)">$${(combustibleMesCosto + costoOTsMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total gastado</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--font)" title="$${(combustibleMesCosto + costoOTsMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(combustibleMesCosto + costoOTsMes).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
           <div style="font-size:10px;color:var(--text3);margin-top:2px">combustible + mantenimiento</div>
         </div>
       </div>
@@ -763,7 +766,7 @@ function renderDashboard() {
       </div>
       <div class="card">
         <div class="section-header">
-          <div><div class="section-title">📋 Actividad reciente</div></div>
+          <div><div class="section-title">Actividad reciente</div></div>
         </div>
         <div id="dash-activity"></div>
       </div>
@@ -796,7 +799,7 @@ function renderDashboard() {
     html += `<div class="alert-row danger"><span>⚠</span><span class="alert-text"><b>${escapeHtml(veh.code)}</b> — Unidad detenida en base.</span></div>`;
   });
   dangerDocs.forEach(d => {
-    html += `<div class="alert-row danger"><span>⚠</span><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vencido (${d.expiry})</span></div>`;
+    html += `<div class="alert-row danger"><span>⚠</span><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vencido (${fechaCorta(d.expiry)})</span></div>`;
   });
   maintVencidos.forEach(m => {
     html += `<div class="alert-row danger" onclick="navigate('maintenance')" style="cursor:pointer"><span>🔧</span><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} vencido — ${escapeHtml(maintCuanto(m))}</span></div>`;
@@ -979,7 +982,7 @@ function renderFleet() {
         <input type="text" class="form-input" placeholder="Buscar por código, patente, marca..." id="fleet-search" style="width:280px" value="${vehicleFilter}" oninput="filterFleetTable(this.value)">
         <button class="btn btn-primary" onclick="openNewVehicleModal()">+ Nueva unidad</button>
         <button class="btn btn-secondary" onclick="syncGPSNow(this)" id="btn-gps-sync" style="margin-left:8px">
-          <span>⚡ Sync GPS</span>
+          <span>Sync GPS</span>
         </button>
         <span id="gps-sync-status" style="font-size:12px;color:var(--text3);margin-left:8px"></span>
       </div>
@@ -1034,7 +1037,7 @@ function renderFleetTable(data) {
       <td class="td-mono">${formatVehicleMeasure(v)}</td>
       <td>${escapeHtml(v.base)}</td>
       <td>${escapeHtml(v.driver)}</td>
-      <td class="td-mono" style="color:var(--${cpkm_color})">${ckReal>0?'$'+ckReal.toFixed(3):'—'}</td>
+      <td class="td-mono" style="color:var(--${cpkm_color})">${ckReal>0?'$'+ckReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
       <td><span class="badge ${st}">${stLbl}</span></td>
       <td>
         ${v.gps_updated ? `<span style="font-size:11px;color:var(--${v.gps_status==='moving'?'ok':'text3'})" title="Actualizado: ${v.gps_updated ? new Date(v.gps_updated).toLocaleString('es-AR') : '-'}">
@@ -1367,7 +1370,7 @@ function showVehicleFicha(id, tab) {
       <div style="text-align:right">
         <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">${(Number(v.km)||0).toLocaleString('es-AR')}</div>
         <div style="font-size:11px;color:var(--text3)">${vehicleMeasureLabel(v, true)}</div>
-        <div style="font-size:13px;font-family:var(--mono);color:var(--text3);margin-top:4px">${(()=>{const _d=getCostDetail(v.code);return _d&&_d.costKmReal>0?'$'+_d.costKmReal.toFixed(3)+(isAutoelevador(v)?'/h':'/km'):'Sin datos ' + vehicleCostLabel(v).toLowerCase();})()}</div>
+        <div style="font-size:13px;font-family:var(--mono);color:var(--text3);margin-top:4px">${(()=>{const _d=getCostDetail(v.code);return _d&&_d.costKmReal>0?'$'+_d.costKmReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+(isAutoelevador(v)?'/h':'/km'):'Sin datos ' + vehicleCostLabel(v).toLowerCase();})()}</div>
       </div>
     </div>`;
 
@@ -1388,7 +1391,7 @@ function showVehicleFicha(id, tab) {
           ['Centro de costo', v.cost_center||'Sin asignar'],
           [vehicleOperatorLabel(v), v.driver],
           [vehicleMeasureLabel(v),  formatVehicleMeasure(v)],
-          [vehicleCostLabel(v),     (()=>{const _d=getCostDetail(v.code);return _d&&_d.costKmReal>0?'$'+_d.costKmReal.toFixed(3)+' (mes actual)':'Sin datos suficientes';})()],
+          [vehicleCostLabel(v),     (()=>{const _d=getCostDetail(v.code);return _d&&_d.costKmReal>0?'$'+_d.costKmReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' (mes actual)':'Sin datos suficientes';})()],
           ['Combustible',  spec.fuel_cap],
         ].map(([l,val])=>`
           <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 12px;border:1px solid var(--border)">
@@ -1423,7 +1426,7 @@ function showVehicleFicha(id, tab) {
     content = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
         <div style="font-size:12px;color:var(--text3)">${hasCustom ? '✏️ Ficha con datos personalizados guardados.' : 'Datos del fabricante. Podés editarlos para este vehículo.'}</div>
-        <button class="btn btn-secondary btn-sm" onclick="openEditTechSpecModal('${id}')">✏️ Editar ficha técnica</button>
+        <button class="btn btn-secondary btn-sm" onclick="openEditTechSpecModal('${id}')">Editar ficha técnica</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         ${fields.map(f => {
@@ -1495,7 +1498,7 @@ function showVehicleFicha(id, tab) {
                 <td class="td-mono">${o.id}</td>
                 <td style="color:var(--text2)">${escapeHtml(o.desc)}</td>
                 <td><span class="badge ${o.status==='Cerrada'?'badge-ok':'badge-info'}">${o.status}</span></td>
-                <td class="td-mono" style="font-size:11px">${o.opened.split(' ')[0]}</td>
+                <td class="td-mono" style="font-size:11px">${fechaCorta(o.opened)}</td>
               </tr>`).join('')}
           </tbody></table>`
         : `<div style="color:var(--text3);font-size:13px;padding:16px 0">Sin órdenes de mantenimiento preventivo registradas para esta unidad.</div>`}`;
@@ -1511,8 +1514,8 @@ function showVehicleFicha(id, tab) {
             <td>${o.mechanic}</td>
             <td><span class="badge ${o.status==='Cerrada'?'badge-ok':o.status==='En proceso'?'badge-info':'badge-warn'}">${o.status}</span></td>
             <td class="td-mono">${(o.parts_cost)>0?'$'+(o.parts_cost).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-            <td class="td-mono" style="font-size:11px">${o.opened.split(' ')[0]}</td>
-            <td><button class="btn btn-secondary btn-sm" onclick="printOT('${o.id}')">🖨</button></td>
+            <td class="td-mono" style="font-size:11px">${fechaCorta(o.opened)}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="printOT('${o.id}')">${uiIcon('print')}</button></td>
           </tr>`).join('')}</tbody></table>`
       : `<div style="color:var(--text3);font-size:13px;padding:24px 0;text-align:center">Sin órdenes de trabajo registradas para esta unidad.</div>`;
   }
@@ -1524,7 +1527,7 @@ function showVehicleFicha(id, tab) {
             const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
             return `<tr>
               <td class="td-main">${d.type}</td>
-              <td class="td-mono">${d.expiry}</td>
+              <td class="td-mono">${fechaCorta(d.expiry)}</td>
               <td class="td-mono" style="color:var(--${d.status==='danger'?'danger':d.status==='warn'?'warn':'ok'})">${days<0?'Vencido hace '+Math.abs(days)+'d':days+'d'}</td>
               <td style="color:var(--text3);font-size:12px">${d.ref||'—'}</td>
               <td><span class="badge ${d.status==='ok'?'badge-ok':d.status==='warn'?'badge-warn':'badge-danger'}">${d.status==='ok'?'Vigente':d.status==='warn'?'Por vencer':'Vencido'}</span></td>
@@ -1537,7 +1540,7 @@ function showVehicleFicha(id, tab) {
       ? `<div style="margin-bottom:12px;font-size:12px;color:var(--text3)">Últimas ${vFuel.length} cargas registradas para esta unidad.</div>
          <table><thead><tr><th>Fecha</th><th>Litros</th><th>${isAutoelevador(v)?'Horas':'Odómetro'}</th><th title="Km (u horas) desde la carga anterior y rendimiento del tramo (solo gasoil)">Rendimiento</th><th>Precio/L</th><th>Total</th><th>Lugar</th></tr></thead>
           <tbody>${vFuel.map(f=>`<tr>
-            <td class="td-mono" style="font-size:11px">${f.date}</td>
+            <td class="td-mono" style="font-size:11px">${fechaCorta(f.date, true)}</td>
             <td class="td-mono">${f.liters} L</td>
             <td class="td-mono">${(Number(f.km)||0).toLocaleString('es-AR')} ${vehicleMeasureUnit(v)}</td>
             <td class="td-mono">${(() => {
@@ -1549,8 +1552,8 @@ function showVehicleFicha(id, tab) {
               const color = kml >= 3 ? 'var(--ok)' : (kml >= 2 ? 'var(--warn)' : 'var(--danger)');
               return `<span style="font-weight:600;color:${color}">${kml.toFixed(1)} km/L</span><div style="font-size:10px;color:var(--text3)">${f.km_tramo.toLocaleString('es-AR')} km · ${(f.liters / f.km_tramo * 100).toFixed(1)} L/100km</div>`;
             })()}</td>
-            <td class="td-mono">$${f.ppu.toLocaleString()}</td>
-            <td class="td-mono">$${f.total.toLocaleString()}</td>
+            <td class="td-mono">$${f.ppu.toLocaleString('es-AR')}</td>
+            <td class="td-mono">$${f.total.toLocaleString('es-AR')}</td>
             <td style="color:var(--text3)">${f.place}</td>
           </tr>`).join('')}</tbody></table>`
       : `<div style="color:var(--text3);font-size:13px;padding:24px 0;text-align:center">Sin cargas de combustible registradas para esta unidad.</div>`;
@@ -1563,7 +1566,7 @@ function showVehicleFicha(id, tab) {
   ];
   // Solo el dueño puede dar de baja una unidad
   if (App.currentUser?.role === 'dueno') {
-    actions.splice(2, 0, { label:'🗑 Dar de baja', cls:'btn-danger', fn: () => confirmBajaVehiculo(id, v.code) });
+    actions.splice(2, 0, { label:'Dar de baja', cls:'btn-danger', fn: () => confirmBajaVehiculo(id, v.code) });
   }
   openModal(`${escapeHtml(v.code)} — ${escapeHtml(v.brand)} ${escapeHtml(v.model)}`, header + tabBar + `<div id="ficha-tab-content">${content}</div>`, actions);
 }
@@ -1784,7 +1787,7 @@ function openEditOTModal(id) {
 
   openModal(`Editar OT — ${id}`, `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--text3);font-family:var(--mono)">
-      Abierta: ${ot.opened} &nbsp;·&nbsp; Vehículo: ${ot.vehicle} &nbsp;·&nbsp; Reportó: ${escapeHtml(ot.reporter || '—')}
+      Abierta: ${fechaCorta(ot.opened, true)} &nbsp;·&nbsp; Vehículo: ${ot.vehicle} &nbsp;·&nbsp; Reportó: ${escapeHtml(ot.reporter || '—')}
     </div>
     ${otClosed ? `<div style="background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.35);color:var(--ok);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;font-weight:600">✓ OT cerrada: queda en modo consulta. No permite agregar mano de obra ni repuestos.</div>` : ''}
     <div class="form-row">
@@ -1832,7 +1835,7 @@ function openEditOTModal(id) {
         ${otClosed ? `<span style="font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:999px;padding:6px 10px">Solo lectura</span>` : `<button type="button" class="btn btn-secondary btn-sm" onclick="_labAddRow()">+ Agregar parte</button>`}
       </div>
       <div id="eo-labor-list" style="margin-bottom:8px">
-        <div style="text-align:center;padding:12px;color:var(--text3);font-size:12px">⏳ Cargando partes...</div>
+        <div style="text-align:center;padding:12px;color:var(--text3);font-size:12px">Cargando partes...</div>
       </div>
       <div id="eo-labor-total" style="text-align:right;font-size:13px;padding:6px 10px;background:var(--bg3);border-radius:var(--radius);display:none">
         Total horas registradas: <strong id="eo-labor-total-hours" style="color:var(--accent)">0</strong> h
@@ -1867,7 +1870,7 @@ function openEditOTModal(id) {
         ${otClosed ? `<span style="font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:999px;padding:6px 10px">Solo lectura</span>` : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" onclick="_partsAddRow()">+ Agregar repuesto</button><button type="button" class="btn btn-secondary btn-sm" onclick="_partsAddExternalLabor()">+ Tercerizar MO</button></div>`}
       </div>
       <div id="eo-parts-list" style="margin-bottom:8px">
-        <div style="text-align:center;padding:12px;color:var(--text3);font-size:12px">⏳ Cargando repuestos...</div>
+        <div style="text-align:center;padding:12px;color:var(--text3);font-size:12px">Cargando repuestos...</div>
       </div>
       <div id="eo-parts-total" style="text-align:right;font-size:13px;padding:6px 10px;background:var(--bg3);border-radius:var(--radius);display:none">
         Total repuestos: <strong id="eo-parts-total-val" style="color:var(--accent)">$0</strong>
@@ -1941,7 +1944,7 @@ function openCloseOTModal(id) {
           <td style="padding:5px 6px;color:var(--text)">${escapeHtml(p.name)}</td>
           <td style="padding:5px 6px;text-align:center;font-family:var(--mono)">${p.qty||1} ${escapeHtml(p.unit||'')}</td>
           <td style="padding:5px 6px"><span class="badge ${p.origin==='stock'?'badge-info':'badge-purple'}">${p.origin==='stock'?'Pañol':'Compra'}</span></td>
-          <td style="padding:5px 6px;text-align:right;font-family:var(--mono)">$${((p.cost||0)*(p.qty||1)).toLocaleString()}</td>
+          <td style="padding:5px 6px;text-align:right;font-family:var(--mono)">$${((p.cost||0)*(p.qty||1)).toLocaleString('es-AR')}</td>
         </tr>`).join('')}</tbody>
        </table>`
     : '';
@@ -2003,7 +2006,7 @@ function openCloseOTModal(id) {
       <div style="display:none">
       <div class="form-group">
         <label class="form-label">Total repuestos (acumulado)</label>
-        <input class="form-input" id="cl-parts-total" readonly style="background:var(--bg4);color:var(--text3)" value="$${((ot.parts||[]).reduce((a,b)=>a+(b.cost||0)*(b.qty||1),0)).toLocaleString()}">
+        <input class="form-input" id="cl-parts-total" readonly style="background:var(--bg4);color:var(--text3)" value="$${((ot.parts||[]).reduce((a,b)=>a+(b.cost||0)*(b.qty||1),0)).toLocaleString('es-AR')}">
       </div>
     </div>
     <div style="background:var(--ok-bg);border:1px solid rgba(34,197,94,.25);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--ok)">
@@ -2049,7 +2052,7 @@ async function _loadComprasEnStock(otUUID) {
     </div>`;
   }).join('');
   wrap.innerHTML = `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:12px;margin-bottom:14px">
-    <div style="font-size:11px;color:#1e40af;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📦 Repuestos comprados para esta OT (en stock)</div>
+    <div style="font-size:11px;color:#1e40af;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Repuestos comprados para esta OT (en stock)</div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Al cerrar se descuenta del stock lo que usaste. Lo que no uses queda en stock.</div>
     ${rows}
   </div>`;
@@ -2122,7 +2125,7 @@ function renderCloseOTPartsList(otId) {
         <td style="padding:5px 6px;color:var(--text)">${escapeHtml(p.name)}</td>
         <td style="padding:5px 6px;text-align:center;font-family:var(--mono)">${p.qty||1}</td>
         <td style="padding:5px 6px"><span class="badge ${p.origin==='stock'?'badge-info':'badge-purple'}">${p.origin==='stock'?'Pañol':'OC Compras'}</span></td>
-        <td style="padding:5px 6px;text-align:right;font-family:var(--mono)">${p.origin==='stock' ? '$'+((p.cost||0)*(p.qty||1)).toLocaleString() : 'A cotizar'}</td>
+        <td style="padding:5px 6px;text-align:right;font-family:var(--mono)">${p.origin==='stock' ? '$'+((p.cost||0)*(p.qty||1)).toLocaleString('es-AR') : 'A cotizar'}</td>
         <td style="padding:5px 4px;text-align:center">
           <button onclick="removeCloseOTPart('${otId}',${i})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;line-height:1">✕</button>
         </td>
@@ -2132,7 +2135,7 @@ function renderCloseOTPartsList(otId) {
   // Actualizar total acumulado
   const existing = (ot.parts||[]).reduce((a,b)=>a+(b.cost||0)*(b.qty||1),0);
   const closing  = parts.reduce((a,b)=>a+(b.cost||0)*(b.qty||1),0);
-  if (totalEl) totalEl.value = '$' + (existing+closing).toLocaleString();
+  if (totalEl) totalEl.value = '$' + (existing+closing).toLocaleString('es-AR');
 }
 
 function removeCloseOTPart(otId, i) {
@@ -2324,8 +2327,8 @@ async function printOT(id) {
       </div>
       <div style="text-align:right">
         <div class="ot-id">ORDEN DE TRABAJO ${ot.id}</div>
-        <div class="ot-date">Apertura: ${ot.opened}</div>
-        ${ot.closed ? `<div class="ot-date">Cierre: ${ot.closed}</div>` : ''}
+        <div class="ot-date">Apertura: ${fechaCorta(ot.opened, true)}</div>
+        ${ot.closed ? `<div class="ot-date">Cierre: ${fechaCorta(ot.closed, true)}</div>` : ''}
         <div style="margin-top:6px">
           <span class="status-${ot.status==='Cerrada'?'cerrada':ot.status==='En proceso'?'proceso':ot.status==='Pendiente'?'pendiente':'other'}">${ot.status}</span>
         </div>
@@ -2600,9 +2603,9 @@ function renderFuel() {
 
   document.getElementById('page-fuel').innerHTML = `
     <div class="kpi-row" style="margin-bottom:20px">
-      <div class="kpi-card ${gasoilClass}"><div class="kpi-label">${fuelTitlePrefix} gasoil</div><div class="kpi-value ${gasoilClass}">${tankLevel.toLocaleString()} L</div><div class="kpi-trend">${gasoilPct}% de capacidad (${tankCap.toLocaleString()} L)${tankLevel<10000?' · ⚠ Pedir gasoil / cotizar compra':gasoilPct<20?' · ⚠ Solicitar reposición':''}</div></div>
-      <div class="kpi-card ${ureaClass}"><div class="kpi-label">${fuelTitlePrefix} urea</div><div class="kpi-value ${ureaClass}">${ureaLevel.toLocaleString()} L</div><div class="kpi-trend">${ureaPct}% de capacidad (${ureaCap.toLocaleString()} L)${ureaPct<20?' · ⚠ Solicitar reposición':''}</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Litros cargados hoy</div><div class="kpi-value ok">${litrosHoy.toLocaleString()}</div><div class="kpi-trend">en ${logsHoy.length} cargas · ${App.data.fuelLogs.length} total historial</div></div>
+      <div class="kpi-card ${gasoilClass}"><div class="kpi-label">${fuelTitlePrefix} gasoil</div><div class="kpi-value ${gasoilClass}">${tankLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${gasoilPct}% de capacidad (${tankCap.toLocaleString('es-AR')} L)${tankLevel<10000?' · ⚠ Pedir gasoil / cotizar compra':gasoilPct<20?' · ⚠ Solicitar reposición':''}</div></div>
+      <div class="kpi-card ${ureaClass}"><div class="kpi-label">${fuelTitlePrefix} urea</div><div class="kpi-value ${ureaClass}">${ureaLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${ureaPct}% de capacidad (${ureaCap.toLocaleString('es-AR')} L)${ureaPct<20?' · ⚠ Solicitar reposición':''}</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Litros cargados hoy</div><div class="kpi-value ok">${litrosHoy.toLocaleString('es-AR')}</div><div class="kpi-trend">en ${logsHoy.length} cargas · ${App.data.fuelLogs.length} total historial</div></div>
       ${(() => {
         // Mientras falta traer el historial completo, el promedio saldría de una
         // porción de las cargas y "bailaría" al completarse (p. ej. 7.2 → 5.2).
@@ -2615,23 +2618,23 @@ function renderFuel() {
       <div class="card">
         <div class="card-title">${levelTitle}</div>
         <div style="margin-bottom:14px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>Gasoil</span><span class="td-mono">${tankLevel.toLocaleString()} / ${tankCap.toLocaleString()} L</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>Gasoil</span><span class="td-mono">${tankLevel.toLocaleString('es-AR')} / ${tankCap.toLocaleString('es-AR')} L</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:${gasoilPct}%;background:${gasoilPct<20?'var(--warn)':'var(--ok)'}"></div></div>
         </div>
         <div style="margin-bottom:14px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span ${ureaPct<20?'style="color:var(--warn)"':''}>Urea / AdBlue</span><span class="td-mono" ${ureaPct<20?'style="color:var(--warn)"':''}>${ureaLevel.toLocaleString()} / ${ureaCap.toLocaleString()} L ${ureaPct<20?'⚠':''}</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span ${ureaPct<20?'style="color:var(--warn)"':''}>Urea / AdBlue</span><span class="td-mono" ${ureaPct<20?'style="color:var(--warn)"':''}>${ureaLevel.toLocaleString('es-AR')} / ${ureaCap.toLocaleString('es-AR')} L ${ureaPct<20?'⚠':''}</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:${ureaPct}%;background:${ureaPct<20?'var(--warn)':'var(--ok)'}"></div></div>
         </div>
         <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
-          ${_fuelPuedeGestionarCisterna(App.currentUser?.role) ? `<button class="btn btn-primary" onclick="openFuelEntryModal()">+ Registrar ingreso a cisterna</button><button class="btn btn-secondary" onclick="openEditTankCapacityModal()">⚙ Editar capacidad</button>` : ''}
-          ${_fuelPuedeEditarTickets(App.currentUser?.role) && !esGerenteSucursal ? `<button class="btn btn-secondary" onclick="openFuelRepriceModal()" title="Aplicar el precio correcto a cargas ya registradas desde cisterna">💲 Corregir precios de cargas</button>` : ''}
-          ${_fuelPuedeGestionarDespachos(App.currentUser?.role) ? `<button class="btn btn-secondary" onclick="openFuelDispatchModal()">🚚 Despacho interno</button>` : ''}
-          ${esGerenteSucursal ? `<button class="btn btn-primary" onclick="openFuelLoadModal()">⛽ Cargar desde tanque de sucursal</button>` : ''}
-          ${_fuelPuedeVerificarTickets(App.currentUser?.role) ? `<button class="btn btn-warn" onclick="openVerificacionTickets()" style="background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:var(--warn)">🧾 Verificar tickets</button>` : ''}
+          ${_fuelPuedeGestionarCisterna(App.currentUser?.role) ? `<button class="btn btn-primary" onclick="openFuelEntryModal()">+ Registrar ingreso a cisterna</button><button class="btn btn-secondary" onclick="openEditTankCapacityModal()">Editar capacidad</button>` : ''}
+          ${_fuelPuedeEditarTickets(App.currentUser?.role) && !esGerenteSucursal ? `<button class="btn btn-secondary" onclick="openFuelRepriceModal()" title="Aplicar el precio correcto a cargas ya registradas desde cisterna">Corregir precios de cargas</button>` : ''}
+          ${_fuelPuedeGestionarDespachos(App.currentUser?.role) ? `<button class="btn btn-secondary" onclick="openFuelDispatchModal()">Despacho interno</button>` : ''}
+          ${esGerenteSucursal ? `<button class="btn btn-primary" onclick="openFuelLoadModal()">Cargar desde tanque de sucursal</button>` : ''}
+          ${_fuelPuedeVerificarTickets(App.currentUser?.role) ? `<button class="btn btn-warn" onclick="openVerificacionTickets()" style="background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:var(--warn)">Verificar tickets</button>` : ''}
         </div>
         <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <div style="font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">🧾 Últimos tickets de ingreso</div>
+            <div style="font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Últimos tickets de ingreso</div>
             ${tankEntries.length ? `<span style="font-size:10px;color:var(--text3)">${tankEntries.length} registrados</span>` : ''}
           </div>
           ${tankEntries.length === 0 ? `
@@ -2658,7 +2661,7 @@ function renderFuel() {
     <div class="card" style="margin-bottom:20px;padding:0;overflow:hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap">
         <div>
-          <div class="card-title" style="margin:0">🚚 Despachos internos a sucursales / bidones</div>
+          <div class="card-title" style="margin:0">Despachos internos a sucursales / bidones</div>
           <div style="font-size:11px;color:var(--text3);margin-top:3px">${dispatchHelp}</div>
         </div>
         ${_fuelPuedeGestionarDespachos(App.currentUser?.role) ? `<button class="btn btn-primary btn-sm" onclick="openFuelDispatchModal()">+ Nuevo despacho</button>` : ''}
@@ -2674,15 +2677,15 @@ function renderFuel() {
             <tbody>
               ${fuelDispatches.slice(0,8).map(d => `
                 <tr>
-                  <td class="td-mono" style="font-size:11px">${d.date || '—'}</td>
+                  <td class="td-mono" style="font-size:11px">${fechaCorta(d.date, true)}</td>
                   <td><b>${d.destination || '—'}</b>${d.destination_detail ? `<div style="font-size:11px;color:var(--text3)">${d.destination_detail}</div>` : ''}</td>
-                  <td><span class="badge ${d.type==='urea'?'badge-info':'badge-ok'}">${d.type==='urea'?'🔵 Urea':'🟡 Gasoil'}</span></td>
+                  <td><span class="badge ${d.type==='urea'?'badge-info':'badge-ok'}">${d.type==='urea'?'Urea':'Gasoil'}</span></td>
                   <td class="td-mono">${Math.round(d.liters||0).toLocaleString('es-AR')} L</td>
                   <td>${escapeHtml(d.responsible || d.created_by_name || '—')}</td>
                   <td><span class="badge ${d.status==='recibido'?'badge-ok':'badge-warn'}">${d.status==='recibido'?'Recibido':'Despachado'}</span></td>
                   <td>
                     <div style="display:flex;gap:4px;flex-wrap:wrap">
-                      <button class="btn btn-secondary btn-sm" onclick="openFuelDispatchTicket('${d.id}')">🧾 Remito</button>
+                      <button class="btn btn-secondary btn-sm" onclick="openFuelDispatchTicket('${d.id}')">Remito</button>
                       ${d.status !== 'recibido' && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? `<button class="btn btn-primary btn-sm" onclick="openFuelDispatchReceiveModal('${d.id}')">✓ Recibir</button>` : ''}
                       ${d.status === 'recibido' && !d.destination_stock_applied && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? `<button class="btn btn-primary btn-sm" onclick="applyFuelDispatchToBranchTank('${d.id}')">↪ Sumar al tanque</button>` : ''}
                     </div>
@@ -2698,15 +2701,15 @@ function renderFuel() {
     <div class="section-header">
       <div><div class="section-title">Registro de cargas</div></div>
       <div style="display:flex;gap:8px;align-items:center">
-        <input class="form-input" id="fuel-search" placeholder="🔍 Buscar por unidad, chofer, fecha..."
+        <input class="form-input" id="fuel-search" placeholder="Buscar por unidad, chofer, fecha..."
           oninput="_filterFuelLogs()" style="width:260px;font-size:13px">
         <select class="form-select" id="fuel-type-filter" onchange="_filterFuelLogs()" style="width:130px;font-size:13px">
           <option value="all">Todos los tipos</option>
-          <option value="diesel">🟡 Gasoil</option>
-          <option value="urea">🔵 Urea</option>
+          <option value="diesel">Gasoil</option>
+          <option value="urea">Urea</option>
         </select>
-        <button class="btn btn-secondary btn-sm" onclick="exportFuelPDF()">📄 Exportar PDF</button>
-        ${_fuelPuedeRegistrarCarga(App.currentUser?.role) ? `<button class="btn btn-primary" onclick="openFuelLoadModal()">${esGerenteSucursal ? '⛽ Cargar desde tanque' : '+ Registrar carga'}</button>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="exportFuelPDF()">Exportar PDF</button>
+        ${_fuelPuedeRegistrarCarga(App.currentUser?.role) ? `<button class="btn btn-primary" onclick="openFuelLoadModal()">${esGerenteSucursal ? 'Cargar desde tanque' : '+ Registrar carga'}</button>` : ''}
       </div>
     </div>
     <div class="card" style="padding:0">
@@ -2738,12 +2741,12 @@ function renderFuel() {
     <div class="card" style="margin-top:20px;padding:0;overflow:hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap">
         <div>
-          <div class="card-title" style="margin:0">📏 Km / horas por unidad en el mes</div>
+          <div class="card-title" style="margin:0">Km / horas por unidad en el mes</div>
           <div style="font-size:11px;color:var(--text3);margin-top:3px">Recorrido del mes según el odómetro (o horómetro, en autoelevadoras) de las cargas de combustible.</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <select class="form-select" id="fuel-km-month" onchange="App.fuelKmMonth=this.value;_renderFuelKmTable()" style="width:170px;font-size:13px">${kmMonthOpts}</select>
-          <button class="btn btn-secondary btn-sm" onclick="exportFuelKmPDF()">📄 PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportFuelKmPDF()">PDF</button>
         </div>
       </div>
       <div id="fuel-km-body"></div>
@@ -2772,7 +2775,7 @@ function renderFuel() {
     window._fuelChart = new Chart(ctx, {
       type:'bar',
       data:{ labels: sorted.map(e=>e[0]), datasets:[{ label:'Litros 30 días', data: sorted.map(e=>Math.round(e[1])), backgroundColor:'rgba(59,130,246,.7)', borderRadius:4, borderColor:'transparent' }] },
-      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ctx.parsed.y.toLocaleString()+' L' } }}, scales:{ x:{ticks:{color:'#9ba3be',font:{size:11}}}, y:{ticks:{color:'#9ba3be',font:{size:11}, callback: v => v.toLocaleString()+' L'}} } }
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ctx.parsed.y.toLocaleString('es-AR')+' L' } }}, scales:{ x:{ticks:{color:'#9ba3be',font:{size:11}}}, y:{ticks:{color:'#9ba3be',font:{size:11}, callback: v => v.toLocaleString('es-AR')+' L'}} } }
     });
   }, 100);
 }
@@ -2794,8 +2797,8 @@ function openFuelLoadModal() {
       </div>
       <div class="form-group"><label class="form-label">Tipo de carga</label>
         <select class="form-select" id="fl-type" onchange="updateFuelPlaceOpts()">
-          <option value="diesel">🟡 Gasoil / Diesel</option>
-          <option value="urea">🔵 Urea / AdBlue</option>
+          <option value="diesel">Gasoil / Diesel</option>
+          <option value="urea">Urea / AdBlue</option>
         </select>
       </div>
     </div>
@@ -3087,8 +3090,8 @@ function openFuelEntryModal() {
   const tanks = App.data.tanks || [];
   const gasoilTank = tanks.find(t => t.type === 'fuel' || t.type === 'gasoil');
   const ureaTank   = tanks.find(t => t.type === 'urea');
-  const gasoilNivel = gasoilTank ? `${Math.round(gasoilTank.current_l).toLocaleString()} / ${Math.round(gasoilTank.capacity_l).toLocaleString()} L` : 'Sin datos';
-  const ureaNivel   = ureaTank   ? `${Math.round(ureaTank.current_l).toLocaleString()} / ${Math.round(ureaTank.capacity_l).toLocaleString()} L` : 'Sin datos';
+  const gasoilNivel = gasoilTank ? `${Math.round(gasoilTank.current_l).toLocaleString('es-AR')} / ${Math.round(gasoilTank.capacity_l).toLocaleString('es-AR')} L` : 'Sin datos';
+  const ureaNivel   = ureaTank   ? `${Math.round(ureaTank.current_l).toLocaleString('es-AR')} / ${Math.round(ureaTank.capacity_l).toLocaleString('es-AR')} L` : 'Sin datos';
   openModal('Ingreso a cisterna', `
     <div class="form-row">
       <div class="form-group"><label class="form-label">Tipo</label>
@@ -3144,7 +3147,7 @@ async function saveFuelEntry() {
   const nuevoNivel  = nivelActual + liters;
 
   if (nuevoNivel > capacidad) {
-    showToast('error', `Excede la capacidad (${capacidad.toLocaleString()} L). Nivel actual: ${Math.round(nivelActual).toLocaleString()} L`);
+    showToast('error', `Excede la capacidad (${capacidad.toLocaleString('es-AR')} L). Nivel actual: ${Math.round(nivelActual).toLocaleString('es-AR')} L`);
     return;
   }
 
@@ -3202,7 +3205,7 @@ async function saveFuelEntry() {
   }
 
   closeModal();
-  showToast('ok', `✅ ${liters.toLocaleString()} L de ${_fuelTankTypeLabel(type)} ingresados a cisterna — ticket generado`);
+  showToast('ok', `${liters.toLocaleString('es-AR')} L de ${_fuelTankTypeLabel(type)} ingresados a cisterna — ticket generado`);
 
   try { await loadInitialData(); } catch(e) {}
   renderFuel();
@@ -3227,7 +3230,7 @@ function openFuelTankEntryTicket(entryOrId) {
     : '—';
   const fecha = fleetDateTimeAR(entry.created_at_ar || entry.created_at || entry.date);
 
-  openModal(`🧾 Ticket ${ticketCode}`, `
+  openModal(`Ticket ${ticketCode}`, `
     <div id="fuel-tank-ticket-print" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px">
       <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px">
         <div>
@@ -3257,8 +3260,8 @@ function openFuelTankEntryTicket(entryOrId) {
       </div>
     </div>
   `, [
-    ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'✏️ Editar', cls:'btn-secondary', fn: () => openEditFuelTankEntry(entry.id) }] : []),
-    { label:'🖨 Imprimir ticket', cls:'btn-primary', fn: () => printFuelTankEntryTicket(entry.id) },
+    ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'Editar', cls:'btn-secondary', fn: () => openEditFuelTankEntry(entry.id) }] : []),
+    { label:'Imprimir ticket', cls:'btn-primary', fn: () => printFuelTankEntryTicket(entry.id) },
     { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
   ]);
 }
@@ -3274,7 +3277,7 @@ function openEditFuelTankEntry(entryId) {
   const e = (App.data.tankEntries || []).find(x => x.id === entryId);
   if (!e) { showToast('error', 'No se encontró el ticket de cisterna'); return; }
   const val = v => escapeHtml(v === null || v === undefined ? '' : String(v));
-  openModal(`✏️ Editar ticket ${_fuelTankEntryCode(e)}`, `
+  openModal(`Editar ticket ${_fuelTankEntryCode(e)}`, `
     <div class="form-row">
       <div class="form-group"><label class="form-label">Litros ingresados</label><input class="form-input" type="number" id="fee-liters" min="1" value="${val(e.liters)}"></div>
       <div class="form-group"><label class="form-label">Precio por litro ($)</label><input class="form-input" type="number" id="fee-ppu" step="0.01" value="${val(e.price_per_l)}"></div>
@@ -3382,15 +3385,15 @@ function openFuelDispatchModal() {
     if (!t) return 'Sin cisterna configurada';
     return `${escapeHtml(t.location || 'Cisterna')} · ${Math.round(parseFloat(t.current_l)||0).toLocaleString('es-AR')} L disponibles`;
   };
-  openModal('🚚 Despacho interno de combustible', `
+  openModal('Despacho interno de combustible', `
     <div style="background:rgba(59,130,246,.10);border:1px solid rgba(59,130,246,.25);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--text2);line-height:1.45;margin-bottom:12px">
       Esto es para enviar gasoil/urea a <b>sucursales, bidones o tanques chicos</b>. No se carga a ningún vehículo y no afecta el rendimiento de unidades.
     </div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Producto</label>
         <select class="form-select" id="fd-type" onchange="updateFuelDispatchTankInfo()">
-          <option value="gasoil">🟡 Gasoil</option>
-          <option value="urea">🔵 Urea / AdBlue</option>
+          <option value="gasoil">Gasoil</option>
+          <option value="urea">Urea / AdBlue</option>
         </select>
       </div>
       <div class="form-group"><label class="form-label">Litros a despachar *</label><input class="form-input" type="number" id="fd-liters" min="1" placeholder="Ej: 500"></div>
@@ -3557,7 +3560,7 @@ function openFuelDispatchTicket(dispatchId) {
   const code = _fuelDispatchCode(d);
   const fecha = fleetDateTimeAR(d.created_at_ar || d.created_at || d.date);
   const recibido = d.status === 'recibido';
-  openModal(`🧾 Remito ${code}`, `
+  openModal(`Remito ${code}`, `
     <div id="fuel-dispatch-ticket-print" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px">
       <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px">
         <div>
@@ -3596,7 +3599,7 @@ function openFuelDispatchTicket(dispatchId) {
       </div>
     </div>
   `, [
-    { label:'🖨 Imprimir', cls:'btn-primary', fn: () => printFuelDispatchTicket(dispatchId) },
+    { label:'Imprimir', cls:'btn-primary', fn: () => printFuelDispatchTicket(dispatchId) },
     ...(d.status !== 'recibido' && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? [{ label:'✓ Marcar recibido', cls:'btn-secondary', fn: () => openFuelDispatchReceiveModal(dispatchId) }] : []),
     ...(d.status === 'recibido' && !d.destination_stock_applied && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? [{ label:'↪ Sumar al tanque', cls:'btn-primary', fn: () => applyFuelDispatchToBranchTank(dispatchId) }] : []),
     { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
@@ -3703,8 +3706,8 @@ async function openEditTankCapacityModal() {
   const tanks = App.data.tanks || [];
   const gasoilTank = tanks.find(t => t.type === 'fuel' || t.type === 'gasoil');
   const ureaTank   = tanks.find(t => t.type === 'urea');
-  openModal('⚙ Editar cisternas', `
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;text-transform:uppercase">🟡 Cisterna Gasoil</div>
+  openModal('Editar cisternas', `
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;text-transform:uppercase">Cisterna Gasoil</div>
     <div class="form-row">
       <div class='form-group'>
         <label class='form-label'>Capacidad (L)</label>
@@ -3718,7 +3721,7 @@ async function openEditTankCapacityModal() {
         </div>
       ` : ''}
     </div>
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin:12px 0 10px;text-transform:uppercase">🔵 Cisterna Urea</div>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin:12px 0 10px;text-transform:uppercase">Cisterna Urea</div>
     <div class="form-row">
       <div class='form-group'>
         <label class='form-label'>Capacidad (L)</label>
@@ -3779,7 +3782,7 @@ function openFuelRepriceModal(tankId, price) {
   const sel = tanks.find(t => t.id === tankId) || tanks.find(t => t.type === 'fuel' || t.type === 'gasoil') || tanks[0];
   const opts = tanks.map(t => `<option value="${t.id}" ${t.id === sel.id ? 'selected' : ''}>${escapeHtml(t.location || 'Cisterna')} (${_fuelTankTypeLabel(t.type)})</option>`).join('');
   const precioInicial = price || (sel.price_per_l ? parseFloat(sel.price_per_l) : '');
-  openModal('💲 Corregir precios de cargas', `
+  openModal('Corregir precios de cargas', `
     <div style="font-size:12px;color:var(--text3);background:var(--bg3);border-radius:var(--radius);padding:10px;margin-bottom:12px">
       Aplica el precio por litro indicado a <b>todas las cargas registradas desde la cisterna elegida</b> en el rango de fechas.
       Los totales de esas cargas se recalculan. Dejá las fechas vacías para tomar todas las cargas de esa cisterna.
@@ -3820,7 +3823,7 @@ async function saveFuelReprice() {
   try { data = await res.json(); } catch(_) {}
   if (!res.ok) { showToast('error', data.error || 'Error al corregir precios'); return; }
   closeModal();
-  showToast('ok', `✅ ${data.updated} carga(s) actualizadas con $${ppu.toLocaleString('es-AR')}/L${data.tank_price_updated ? ' · precio de cisterna actualizado' : ''}`);
+  showToast('ok', `${data.updated} carga(s) actualizadas con $${ppu.toLocaleString('es-AR')}/L${data.tank_price_updated ? ' · precio de cisterna actualizado' : ''}`);
   window._fuelAllLoaded = false;
   try { await loadInitialData(); } catch(_) {}
   renderFuel();
@@ -3999,7 +4002,8 @@ function getCostDetail(vehicleCode, mesStr) {
     mo   = now.getMonth() + 1;
   }
 
-  const inMes = d => { const x = new Date(d); return x.getFullYear()===yr && x.getMonth()+1===mo; };
+  const mesBuscado = `${yr}-${String(mo).padStart(2, '0')}`;
+  const inMes = d => mesDe(d) === mesBuscado;
 
   // ── Combustible real (gasoil/nafta) SEPARADO de urea/AdBlue ──
   const esUrea = f => String(f.fuel_type || '').toLowerCase() === 'urea';
@@ -4038,13 +4042,13 @@ function getCostDetail(vehicleCode, mesStr) {
     fecha:   (o.opened||'').split(' ')[0],
     desc:    o.desc || o.description || '—',
     monto:   Math.round((o.labor_cost||0) + (o.parts_cost||0)),
-    detalle: `Repuestos: $${Math.round(o.parts_cost||0).toLocaleString()} · M.O.: $${Math.round(o.labor_cost||0).toLocaleString()} · ${o.id}`,
+    detalle: `Repuestos: $${Math.round(o.parts_cost||0).toLocaleString('es-AR')} · M.O.: $${Math.round(o.labor_cost||0).toLocaleString('es-AR')} · ${o.id}`,
   }));
   const corrItems = corrOTs.map(o => ({
     fecha:   (o.opened||'').split(' ')[0],
     desc:    o.desc || o.description || '—',
     monto:   Math.round((o.labor_cost||0) + (o.parts_cost||0)),
-    detalle: `Repuestos: $${Math.round(o.parts_cost||0).toLocaleString()} · M.O.: $${Math.round(o.labor_cost||0).toLocaleString()} · ${o.id}`,
+    detalle: `Repuestos: $${Math.round(o.parts_cost||0).toLocaleString('es-AR')} · M.O.: $${Math.round(o.labor_cost||0).toLocaleString('es-AR')} · ${o.id}`,
   }));
 
   // ── Km reales del mes (GPS) ──
@@ -4157,7 +4161,7 @@ function exportCostPDF() {
       '$'+prev.toLocaleString('es-AR'),
       '$'+corr.toLocaleString('es-AR'),
       '$'+(d.totalMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}),
-      d.costKmReal>0 ? '$'+d.costKmReal.toFixed(3) : '—',
+      d.costKmReal>0 ? '$'+d.costKmReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—',
     ];
     // Autoelevadores: se miden por hora (d.kmMes son horas, d.costKmReal es $/hora).
     // Van en su propia tabla y NO entran en el promedio $/km de la flota.
@@ -4227,7 +4231,7 @@ function exportCostPDF() {
     doc.setFont('helvetica','normal');
     doc.setTextColor(100, 105, 120);
     // Promedio de camiones (excluye autoelevadores, que se miden por hora).
-    doc.text(`Costo promedio de la flota (camiones): $${((totalGeneral-forkTotalGeneral)/totalKm).toFixed(3)} / km`, 40, finalY + 82);
+    doc.text(`Costo promedio de la flota (camiones): $${((totalGeneral-forkTotalGeneral)/totalKm).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})} / km`, 40, finalY + 82);
   }
 
   // ── Tabla aparte para autoelevadores (costo por hora) ──
@@ -4258,7 +4262,7 @@ function exportCostPDF() {
       doc.setFontSize(9);
       doc.setFont('helvetica','normal');
       doc.setTextColor(100, 105, 120);
-      doc.text(`Costo promedio de autoelevadores: $${(forkTotalGeneral/forkTotalHoras).toFixed(3)} / hora`, 40, fy + 20);
+      doc.text(`Costo promedio de autoelevadores: $${(forkTotalGeneral/forkTotalHoras).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})} / hora`, 40, fy + 20);
     }
   }
 
@@ -4298,7 +4302,15 @@ function exportCostCSV() { exportCostPDF(); }
 
 // Trae TODAS las páginas de cargas de combustible (no solo las primeras 100 del
 // arranque). Necesario para que los km y costos del mes se sumen completos.
-async function _ensureAllFuelLoaded() {
+// Una sola descarga a la vez: Combustible y Costos la piden cada uno por su
+// lado, y dos en paralelo traían las mismas páginas y duplicaban litros.
+function _ensureAllFuelLoaded() {
+  if (!window._fuelAllPromise) {
+    window._fuelAllPromise = _fuelFetchAllPages().finally(() => { window._fuelAllPromise = null; });
+  }
+  return window._fuelAllPromise;
+}
+async function _fuelFetchAllPages() {
   let guard = 0;
   while (!window._fuelAllLoaded && guard++ < 50) {
     const before = (App.data.fuelLogs || []).length;
@@ -4306,6 +4318,27 @@ async function _ensureAllFuelLoaded() {
     if ((App.data.fuelLogs || []).length === before) break; // no avanzó → cortar
   }
 }
+
+// Trae las OTs de un mes completo (Costos mira hasta 12 meses atrás y al entrar
+// solo están las últimas 100 más las del mes en curso).
+async function _ensureOtsDelMes(mes) {
+  App._otsMeses = App._otsMeses || new Set();
+  if (App._otsMeses.has(mes)) return;
+  App._otsMeses.add(mes); // se marca antes de pedir: no repetir en cada redibujo
+  try {
+    const res = await apiFetch(`/api/workorders?mes=${mes}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const recibidas = (await res.json()).map(_mapWorkOrder);
+    const tengo = new Set(App.data.workOrders.map(o => o._uuid));
+    const nuevas = recibidas.filter(o => !tengo.has(o._uuid));
+    if (!nuevas.length) return;
+    App.data.workOrders = App.data.workOrders.concat(nuevas);
+    if (App.currentPage === 'costs') renderCosts();
+  } catch (_) {
+    showToast('warn', 'No se pudieron traer todas las órdenes de ese mes: el costo de mantenimiento puede estar incompleto.');
+  }
+}
+
 function renderCosts() {
   // Asegurar que estén TODAS las cargas antes de calcular. Al entrar solo se
   // trajeron las últimas 100; si un mes tiene más, los km/costos salían cortos.
@@ -4323,6 +4356,7 @@ function renderCosts() {
     window._costsMes = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
   }
   const mesStr = window._costsMes;
+  _ensureOtsDelMes(mesStr);
   const [yr, mo] = mesStr.split('-').map(Number);
   const mesLabel = new Date(yr, mo-1, 1).toLocaleString('es-AR', { month:'long', year:'numeric' });
 
@@ -4385,13 +4419,8 @@ function renderCosts() {
     : '—';
 
   // ═══ TOTALES DEL MES (de Panel contable) ═══
-  const fuelMes = (App.data.fuelLogs||[]).filter(f => {
-    const d = new Date(f.date); return d.getFullYear()===yr && d.getMonth()+1===mo;
-  });
-  const otsMes = (App.data.workOrders||[]).filter(o => {
-    if (o.status !== 'Cerrada') return false;
-    const d = new Date(o.closed_at || o.date); return d.getFullYear()===yr && d.getMonth()+1===mo;
-  });
+  const fuelMes = (App.data.fuelLogs||[]).filter(f => mesDe(f.date) === mesStr);
+  const otsMes = (App.data.workOrders||[]).filter(o => o.status === 'Cerrada' && mesDe(o.closed_at) === mesStr);
   const totalCombustible = fuelMes.reduce((a,f) => a + (f.liters * f.ppu), 0);
   const totalLitros      = fuelMes.reduce((a,f) => a + f.liters, 0);
   const totalMano        = otsMes.reduce((a,o) => a + (o.labor_cost||0), 0);
@@ -4409,39 +4438,39 @@ function renderCosts() {
   document.getElementById('page-costs').innerHTML = `
     <!-- Header con selector de mes -->
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-      <div class="section-title" style="margin:0">💰 Costos operativos — ${mesLabel.charAt(0).toUpperCase()+mesLabel.slice(1)}</div>
+      <div class="section-title" style="margin:0">${mesLabel.charAt(0).toUpperCase()+mesLabel.slice(1)}</div>
       <div style="display:flex;gap:8px;align-items:center">
         <select class="form-select" style="width:220px" onchange="window._costsMes=this.value;renderCosts()">${mesOpts.join('')}</select>
-        <button class="btn btn-secondary btn-sm" onclick="exportCostPDF()">📄 PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportCostPDF()">PDF</button>
       </div>
     </div>
 
     <!-- KPIs del mes -->
     <div class="kpi-row" style="margin-bottom:20px">
       <div class="kpi-card info">
-        <div class="kpi-label">💰 Costo total del mes</div>
-        <div class="kpi-value white">$${(totalGeneral).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+        <div class="kpi-label">Costo total del mes</div>
+        <div class="kpi-value white" title="$${(totalGeneral).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(totalGeneral).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
         <div class="kpi-trend">combustible + mantenimiento</div>
       </div>
-      <div class="kpi-card" style="border-color:rgba(59,130,246,.4)">
-        <div class="kpi-label">⛽ Combustible</div>
-        <div class="kpi-value" style="color:#3b82f6">$${(totalCombustible).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
-        <div class="kpi-trend">${Math.round(totalLitros).toLocaleString()} L · ${fuelMes.length} cargas</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Combustible</div>
+        <div class="kpi-value white" title="$${(totalCombustible).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(totalCombustible).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
+        <div class="kpi-trend">${Math.round(totalLitros).toLocaleString('es-AR')} L · ${fuelMes.length} cargas</div>
       </div>
-      <div class="kpi-card" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">🔧 Mantenimiento</div>
-        <div class="kpi-value" style="color:#f59e0b">$${(totalOTs).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
-        <div class="kpi-trend">mano $${Math.round(totalMano).toLocaleString()} · rep $${Math.round(totalRepuestos).toLocaleString()}</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Mantenimiento</div>
+        <div class="kpi-value white" title="$${(totalOTs).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(totalOTs).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
+        <div class="kpi-trend">mano $${Math.round(totalMano).toLocaleString('es-AR')} · rep $${Math.round(totalRepuestos).toLocaleString('es-AR')}</div>
       </div>
       <div class="kpi-card info">
-        <div class="kpi-label">📐 Costo/km promedio</div>
+        <div class="kpi-label">Costo/km promedio</div>
         <div class="kpi-value white">$${avg}</div>
         <div class="kpi-trend">${conDatos.length} camiones con movimiento · ${otsMes.length} OTs cerradas</div>
       </div>
     </div>
 
     <!-- Gráfico ranking + detalle lateral -->
-    <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:20px">
+    <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:20px" class="split">
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div class="card-title" style="margin:0">Ranking costo/km — hacé clic en una barra o fila</div>
@@ -4479,7 +4508,7 @@ function renderCosts() {
         <table id="costs-table">
           <thead><tr>
             <th>Código</th><th>Marca / Modelo</th><th>Km</th><th>Litros</th>
-            <th style="color:#3b82f6">Combustible</th><th style="color:#06b6d4">Urea</th><th style="color:#22c55e">Preventivo</th><th style="color:#ef4444">Correctivo</th>
+            <th>Combustible</th><th>Urea</th><th>Preventivo</th><th>Correctivo</th>
             <th>Total</th><th>$/km</th><th>% mes</th><th>Eval.</th><th></th>
           </tr></thead>
           <tbody>${sortedTrucks.filter(v => v._totalMes > 0).slice(0,30).map(v=>{
@@ -4494,17 +4523,17 @@ function renderCosts() {
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
               <td class="td-mono td-main">${escapeHtml(v.code)}</td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
-              <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString() : '—'}</td>
-              <td class="td-mono" style="color:#3b82f6">${litros > 0 ? Math.round(litros).toLocaleString()+' L' : '—'}</td>
-              <td class="td-mono" style="color:#3b82f6">${d.rubros[0].total>0?'$'+(d.rubros[0].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#06b6d4">${d.rubros[3]&&d.rubros[3].total>0?'$'+(d.rubros[3].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#22c55e">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#ef4444">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+              <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString('es-AR') : '—'}</td>
+              <td class="td-mono">${litros > 0 ? Math.round(litros).toLocaleString('es-AR')+' L' : '—'}</td>
+              <td class="td-mono">${d.rubros[0].total>0?'$'+(d.rubros[0].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[3]&&d.rubros[3].total>0?'$'+(d.rubros[3].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{maximumFractionDigits:0})}</td>
               <td class="td-mono" style="font-weight:700;color:var(--${ev[0]})">${ck>0?'$'+ck.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:var(--text3)">${pctMes}%</td>
+              <td class="td-mono" style="color:var(--text3)">${String(pctMes).replace('.', ',')}%</td>
               <td><span class="badge badge-${ev[0]}">${ev[1]}</span></td>
-              <td><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
+              <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
             </tr>`;
           }).join('')}
           ${sortedTrucks.filter(v => v._totalMes > 0).length === 0 ? '<tr><td colspan="12" style="padding:32px;text-align:center;color:var(--text3)">Sin camiones con movimientos en este mes</td></tr>' : ''}
@@ -4517,14 +4546,14 @@ function renderCosts() {
     <!-- ═══ Autoelevadores: se miden por HORA, no por km — sección y promedio aparte ═══ -->
     <div class="kpi-row" style="margin:24px 0 16px">
       <div class="kpi-card info" style="border-color:rgba(245,158,11,.4)">
-        <div class="kpi-label">⏱ Costo/hora promedio — Autoelevadores</div>
+        <div class="kpi-label">Costo/hora promedio — Autoelevadores</div>
         <div class="kpi-value white">$${avgFork}</div>
         <div class="kpi-trend">${conDatosFork.length} con dato confiable · promedio entre autoelevadores (por hora)</div>
       </div>
     </div>
     <div class="section-header">
       <div>
-        <div class="section-title">⏱ Autoelevadores — costo por hora</div>
+        <div class="section-title">Autoelevadores — costo por hora</div>
         <div style="font-size:12px;color:var(--text3)">Se evalúan entre ellos (no contra el costo/km de los camiones), porque trabajan por hora.</div>
       </div>
     </div>
@@ -4533,7 +4562,7 @@ function renderCosts() {
         <table id="costs-table-fork">
           <thead><tr>
             <th>Código</th><th>Marca / Modelo</th><th>Horas</th><th>Litros</th>
-            <th style="color:#3b82f6">Combustible</th><th style="color:#06b6d4">Urea</th><th style="color:#22c55e">Preventivo</th><th style="color:#ef4444">Correctivo</th>
+            <th>Combustible</th><th>Urea</th><th>Preventivo</th><th>Correctivo</th>
             <th>Total</th><th>$/h</th><th>% mes</th><th>Eval.</th><th></th>
           </tr></thead>
           <tbody>${sortedForks.filter(v => v._totalMes > 0).slice(0,30).map(v=>{
@@ -4561,17 +4590,17 @@ function renderCosts() {
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
               <td class="td-mono td-main">${escapeHtml(v.code)}</td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
-              <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString()+' h' : '—'}</td>
-              <td class="td-mono" style="color:#3b82f6">${litros > 0 ? Math.round(litros).toLocaleString()+' L' : '—'}</td>
-              <td class="td-mono" style="color:#3b82f6">${d.rubros[0].total>0?'$'+(d.rubros[0].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#06b6d4">${d.rubros[3]&&d.rubros[3].total>0?'$'+(d.rubros[3].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#22c55e">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#ef4444">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+              <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString('es-AR')+' h' : '—'}</td>
+              <td class="td-mono">${litros > 0 ? Math.round(litros).toLocaleString('es-AR')+' L' : '—'}</td>
+              <td class="td-mono">${d.rubros[0].total>0?'$'+(d.rubros[0].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[3]&&d.rubros[3].total>0?'$'+(d.rubros[3].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{maximumFractionDigits:0})}</td>
               <td class="td-mono">${ckCell}</td>
-              <td class="td-mono" style="color:var(--text3)">${pctMes}%</td>
+              <td class="td-mono" style="color:var(--text3)">${String(pctMes).replace('.', ',')}%</td>
               <td>${evalCell}</td>
-              <td><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
+              <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
             </tr>`;
           }).join('')}
           </tbody>
@@ -4584,7 +4613,7 @@ function renderCosts() {
     <!-- ═══ Remolcados (semirremolque / acoplado): sin motor, solo mantenimiento ═══ -->
     <div class="section-header" style="margin-top:24px">
       <div>
-        <div class="section-title">🚛 Remolcados — solo mantenimiento</div>
+        <div class="section-title">Remolcados — solo mantenimiento</div>
         <div style="font-size:12px;color:var(--text3)">Semirremolques y acoplados no tienen motor ni km propios. Se ordenan por costo total de mantenimiento del mes (no aplica $/km).</div>
       </div>
     </div>
@@ -4593,7 +4622,7 @@ function renderCosts() {
         <table id="costs-table-remolque">
           <thead><tr>
             <th>Código</th><th>Marca / Modelo</th>
-            <th style="color:#22c55e">Preventivo</th><th style="color:#ef4444">Correctivo</th>
+            <th>Preventivo</th><th>Correctivo</th>
             <th>Total mes</th><th>% mes</th><th></th>
           </tr></thead>
           <tbody>${sortedRemolcados.filter(v => v._totalMes > 0).slice(0,30).map(v=>{
@@ -4603,11 +4632,11 @@ function renderCosts() {
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
               <td class="td-mono td-main">${escapeHtml(v.code)}</td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
-              <td class="td-mono" style="color:#22c55e">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="color:#ef4444">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
-              <td class="td-mono" style="color:var(--text3)">${pctMes}%</td>
-              <td><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
+              <td class="td-mono">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
+              <td class="td-mono" style="font-weight:600">$${(d.totalMes).toLocaleString('es-AR',{maximumFractionDigits:0})}</td>
+              <td class="td-mono" style="color:var(--text3)">${String(pctMes).replace('.', ',')}%</td>
+              <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">Ver</button></td>
             </tr>`;
           }).join('')}
           </tbody>
@@ -4688,7 +4717,7 @@ function openCostDrillDown(vehicleCode) {
     <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)">
       <div>
         <div style="font-size:16px;font-weight:600">${escapeHtml(d.v.brand)} ${escapeHtml(d.v.model)} · ${d.v.year}</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:2px">${escapeHtml(d.v.driver)} · Base ${escapeHtml(d.v.base)} · ${d.kmMes.toLocaleString()} km este mes</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">${escapeHtml(d.v.driver)} · Base ${escapeHtml(d.v.base)} · ${d.kmMes.toLocaleString('es-AR')} km este mes</div>
       </div>
       <div style="margin-left:auto;text-align:right">
         <div style="font-size:28px;font-weight:700;font-family:var(--mono);color:var(--${d.costKmReal>0.25?'danger':d.costKmReal>0.20?'warn':'ok'})">${d.costKmReal>0?'$'+d.costKmReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'Sin datos'}</div>
@@ -4741,7 +4770,7 @@ function openCostDrillDown(vehicleCode) {
       </div>
     </div>
   `, [
-    { label:'📋 Ver historial del vehículo', cls:'btn-primary', fn:()=>{ closeModal(); openVehicleHistoryModal(vehicleCode); } },
+    { label:'Ver historial del vehículo', cls:'btn-primary', fn:()=>{ closeModal(); openVehicleHistoryModal(vehicleCode); } },
     { label:'Cerrar',                cls:'btn-secondary', fn: closeModal },
   ]);
 
@@ -4759,7 +4788,7 @@ function openCostDrillDown(vehicleCode) {
         responsive:true, maintainAspectRatio:false, cutout:'55%',
         plugins:{
           legend:{ display:true, position:'right', labels:{ color:'#9ba3be', font:{size:11}, boxWidth:10, padding:10 } },
-          tooltip:{ callbacks:{ label: ctx => `  $${ctx.parsed.toLocaleString()} (${Math.round(ctx.parsed/d.totalMes*100)}%)` } }
+          tooltip:{ callbacks:{ label: ctx => `  $${ctx.parsed.toLocaleString('es-AR')} (${Math.round(ctx.parsed/d.totalMes*100)}%)` } }
         }
       }
     });
@@ -4788,7 +4817,7 @@ function toggleCostRubro(vehicleCode, rubroId) {
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div style="width:10px;height:10px;border-radius:50%;background:${rubro.color};flex-shrink:0"></div>
         <div style="font-size:13px;font-weight:600;color:var(--text)">${rubro.label}</div>
-        <div style="margin-left:auto;font-family:var(--mono);font-weight:700;color:var(--text)">$${rubro.total.toLocaleString()} · ${rubro.pct}% del costo total</div>
+        <div style="margin-left:auto;font-family:var(--mono);font-weight:700;color:var(--text)">$${rubro.total.toLocaleString('es-AR')} · ${rubro.pct}% del costo total</div>
       </div>
       <table style="width:100%;font-size:12px">
         <thead><tr>
@@ -4801,10 +4830,10 @@ function toggleCostRubro(vehicleCode, rubroId) {
         <tbody>
           ${rubro.items.map(item=>`
             <tr>
-              <td style="padding:7px 8px;color:var(--text3);font-family:var(--mono);white-space:nowrap">${item.fecha}</td>
+              <td style="padding:7px 8px;color:var(--text3);font-family:var(--mono);white-space:nowrap">${fechaCorta(item.fecha, true)}</td>
               <td style="padding:7px 8px;color:var(--text);font-weight:500">${escapeHtml(item.desc)}</td>
               <td style="padding:7px 8px;color:var(--text3);font-size:11px;max-width:200px">${escapeHtml(item.detalle)}</td>
-              <td style="padding:7px 8px;text-align:right;font-family:var(--mono);font-weight:600;color:${rubro.color}">$${item.monto.toLocaleString()}</td>
+              <td style="padding:7px 8px;text-align:right;font-family:var(--mono);font-weight:600;color:${rubro.color}">$${item.monto.toLocaleString('es-AR')}</td>
               <td style="padding:7px 8px;text-align:right;font-family:var(--mono);color:var(--text3)">
                 ${rubro.total>0?Math.round(item.monto/rubro.total*100):0}%
                 <div style="height:3px;background:var(--bg4);border-radius:2px;margin-top:3px;overflow:hidden">
@@ -4816,7 +4845,7 @@ function toggleCostRubro(vehicleCode, rubroId) {
         <tfoot>
           <tr style="border-top:2px solid var(--border2)">
             <td colspan="3" style="padding:8px 8px;font-weight:600;color:var(--text)">Total ${rubro.label}</td>
-            <td style="padding:8px 8px;text-align:right;font-family:var(--mono);font-weight:700;color:${rubro.color}">$${rubro.total.toLocaleString()}</td>
+            <td style="padding:8px 8px;text-align:right;font-family:var(--mono);font-weight:700;color:${rubro.color}">$${rubro.total.toLocaleString('es-AR')}</td>
             <td style="padding:8px 8px;text-align:right;font-family:var(--mono);color:var(--text3)">100%</td>
           </tr>
         </tfoot>
@@ -4893,15 +4922,15 @@ const ROLES_LIST = [
 //  Los 6 estados, sus labels, colores, íconos y transiciones
 // ═══════════════════════════════════════════════════════════
 const OC_ESTADOS = {
-  pendiente_cotizacion: { label: 'Pendiente cotización', icon: '📝', bg: 'rgba(251,191,36,.15)', fg: '#f59e0b', border: 'rgba(251,191,36,.4)' },
-  en_cotizacion:        { label: 'En cotización',        icon: '🔎', bg: 'rgba(139,92,246,.15)', fg: '#a78bfa', border: 'rgba(139,92,246,.4)' },
-  aprobada_compras:     { label: 'Aprobada por compras', icon: '✅', bg: 'rgba(14,165,233,.15)', fg: '#38bdf8', border: 'rgba(14,165,233,.4)' },
-  enviada_proveedor:    { label: 'Enviada al proveedor', icon: '📤', bg: 'rgba(99,102,241,.15)', fg: '#818cf8', border: 'rgba(99,102,241,.4)' },
-  pagada:               { label: 'Pagada',               icon: '💰', bg: 'rgba(34,197,94,.15)',  fg: '#4ade80', border: 'rgba(34,197,94,.4)' },
-  recibida:             { label: 'Recibida',             icon: '📦', bg: 'rgba(16,185,129,.2)',  fg: '#10b981', border: 'rgba(16,185,129,.5)' },
-  cerrada:              { label: 'Cerrada',              icon: '🔒', bg: 'rgba(100,116,139,.18)', fg: '#94a3b8', border: 'rgba(100,116,139,.45)' },
-  rechazada:            { label: 'Rechazada',            icon: '❌', bg: 'rgba(239,68,68,.15)',  fg: '#f87171', border: 'rgba(239,68,68,.4)' },
-  dividida:             { label: 'Dividida por proveedor', icon: '🔀', bg: 'rgba(168,85,247,.15)', fg: '#c084fc', border: 'rgba(168,85,247,.4)' }
+  pendiente_cotizacion: { label: 'Pendiente cotización', icon: '📝', bg: 'rgba(251,191,36,.15)', fg: '#92600a', border: 'rgba(251,191,36,.4)' },
+  en_cotizacion:        { label: 'En cotización',        icon: '🔎', bg: 'rgba(139,92,246,.15)', fg: '#6d28d9', border: 'rgba(139,92,246,.4)' },
+  aprobada_compras:     { label: 'Aprobada por compras', icon: '✅', bg: 'rgba(14,165,233,.15)', fg: '#0369a1', border: 'rgba(14,165,233,.4)' },
+  enviada_proveedor:    { label: 'Enviada al proveedor', icon: '📤', bg: 'rgba(99,102,241,.15)', fg: '#4338ca', border: 'rgba(99,102,241,.4)' },
+  pagada:               { label: 'Pagada',               icon: '💰', bg: 'rgba(34,197,94,.15)',  fg: '#15803d', border: 'rgba(34,197,94,.4)' },
+  recibida:             { label: 'Recibida',             icon: '📦', bg: 'rgba(16,185,129,.2)',  fg: '#0f766e', border: 'rgba(16,185,129,.5)' },
+  cerrada:              { label: 'Cerrada',              icon: '🔒', bg: 'rgba(100,116,139,.18)', fg: '#475569', border: 'rgba(100,116,139,.45)' },
+  rechazada:            { label: 'Rechazada',            icon: '❌', bg: 'rgba(239,68,68,.15)',  fg: '#b91c1c', border: 'rgba(239,68,68,.4)' },
+  dividida:             { label: 'Dividida por proveedor', icon: '🔀', bg: 'rgba(168,85,247,.15)', fg: '#7e22ce', border: 'rgba(168,85,247,.4)' }
 };
 
 // Genera el badge HTML del estado (usa el ícono + label + color)
@@ -4921,14 +4950,14 @@ function _ocEstadoBadge(statusOrPo) {
   }
 
   return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:${e.bg};color:${e.fg};border:1px solid ${e.border};font-size:11px;font-weight:600;white-space:nowrap">
-    <span>${e.icon}</span><span>${label}</span>
+    <span>${label}</span>
   </span>` + _ocParcialChips(po, status);
 }
 
 // Chips secundarios de avance parcial (entrega/pago). SOLO visual: no cambian el
 // estado real de la OC, solo lo hacen más legible de un vistazo.
 function _ocParcialChips(po, status) {
-  if (!po || ['cerrada','rechazada','recibida'].includes(status)) return '';
+  if (!po || ['cerrada','rechazada'].includes(status)) return '';
   const chip = (txt) => `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;background:rgba(245,158,11,.13);color:#f59e0b;border:1px solid rgba(245,158,11,.35);font-size:9px;font-weight:700;margin-left:4px;white-space:nowrap">${txt}</span>`;
   let out = '';
   if (String(po.delivery_status || '').toLowerCase() === 'parcial') out += chip('📦 entrega parcial');
@@ -5072,7 +5101,7 @@ function _renderGasoilLowBannerForCompras() {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-primary btn-sm" onclick="openNewPOModal()">🛒 Crear OC / cotizar</button>
+        <button class="btn btn-primary btn-sm" onclick="openNewPOModal()">Crear OC / cotizar</button>
         <button class="btn btn-secondary btn-sm" onclick="navigate('fuel')">Ver cisterna</button>
       </div>
     </div>`;
@@ -5108,8 +5137,8 @@ function checkGasoilLowForCompras(force) {
       Mínimo configurado: <b>10.000 L</b>. Este aviso vuelve a aparecer al ingresar al sistema mientras el stock siga bajo ese límite.
     </div>
   `, [
-    { label:'🛒 Crear OC / cotizar', cls:'btn-primary', fn: () => { closeModal(); navigate('purchase_orders'); setTimeout(() => { if (typeof openNewPOModal === 'function') openNewPOModal(); }, 250); } },
-    { label:'⛽ Ver cisterna', cls:'btn-secondary', fn: () => { closeModal(); navigate('fuel'); } },
+    { label:'Crear OC / cotizar', cls:'btn-primary', fn: () => { closeModal(); navigate('purchase_orders'); setTimeout(() => { if (typeof openNewPOModal === 'function') openNewPOModal(); }, 250); } },
+    { label:'Ver cisterna', cls:'btn-secondary', fn: () => { closeModal(); navigate('fuel'); } },
     { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
   ]);
 }
@@ -5125,7 +5154,7 @@ async function renderUsers() {
         <h2 style="font-size:18px;font-weight:700;color:var(--text);margin:0">Gestión de usuarios</h2>
         <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Crear, administrar y aprobar accesos al sistema</p>
       </div>
-      ${userHasRole('dueno') ? `<button class="btn btn-secondary" onclick="downloadBackupDB()" style="margin-right:8px;background:rgba(59,130,246,.15);color:var(--accent);border:1px solid rgba(59,130,246,.3)" title="Descargar backup completo de la base de datos">🔒 Backup DB</button>` : ''}<button class="btn btn-primary" onclick="openNewUserModal()">+ Nuevo usuario</button>
+      ${userHasRole('dueno') ? `<button class="btn btn-secondary" onclick="downloadBackupDB()" style="margin-right:8px;background:rgba(59,130,246,.15);color:var(--accent);border:1px solid rgba(59,130,246,.3)" title="Descargar backup completo de la base de datos">Backup DB</button>` : ''}<button class="btn btn-primary" onclick="openNewUserModal()">+ Nuevo usuario</button>
     </div>
     <div id="pending-wrap"></div>
     <div id="users-table-wrap"><div style="text-align:center;padding:40px;color:var(--text3)">Cargando usuarios...</div></div>
@@ -5205,7 +5234,7 @@ async function renderUsers() {
                 <td style="padding:12px 16px;color:var(--text3);font-size:12px">${u.last_login ? new Date(u.last_login).toLocaleDateString('es-AR') : 'Nunca'}</td>
                 <td style="padding:12px 16px">
                   <button class="btn btn-secondary btn-sm" onclick="openEditUserModal('${u.id}')">Editar</button>
-                  ${userHasRole('dueno') && u.email !== 'admin@fleetos.com' ? `<button class="btn btn-sm" style="background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);margin-left:6px" onclick="confirmDeleteUser('${u.id}','${escapeJsArg(u.name)}')">🗑 Eliminar</button>` : ''}
+                  ${userHasRole('dueno') && u.email !== 'admin@fleetos.com' ? `<button class="btn btn-sm" style="background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);margin-left:6px" onclick="confirmDeleteUser('${u.id}','${escapeJsArg(u.name)}')">Eliminar</button>` : ''}
                 </td>
               </tr>
             `).join('')}
@@ -5492,6 +5521,13 @@ App.otTable = App.otTable || {
   sortDir: 'desc',
 };
 
+// OTs cerradas en el mes en curso, según la fecha de cierre en hora argentina
+// (o.closed ya viene como "AAAA-MM-DD HH:MM"). Sin fecha de cierre no se cuentan.
+function otsCerradasDelMes(ots) {
+  const mes = todayISO().slice(0, 7);
+  return ots.filter(o => o.status === 'Cerrada' && String(o.closed || '').startsWith(mes));
+}
+
 function renderWorkOrders() {
   const root = document.getElementById('page-workorders');
   if (!root) return;
@@ -5500,7 +5536,7 @@ function renderWorkOrders() {
   const open   = all.filter(o => o.status !== 'Cerrada');
   const inProc = open.filter(o => o.status === 'En proceso');
   const waiting= open.filter(o => (o.status||'').includes('Esperando'));
-  const closed = all.filter(o => o.status === 'Cerrada');
+  const closed = otsCerradasDelMes(all);
 
   // Filtros únicos para los dropdowns
   const allStatuses  = [...new Set(all.map(o => o.status).filter(Boolean))];
@@ -5509,9 +5545,9 @@ function renderWorkOrders() {
 
   root.innerHTML = `
     <div class="kpi-row kpi-row-4" style="margin-bottom:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
-      <div class="kpi-card ${open.length<5?'ok':'warn'}">
+      <div class="kpi-card">
         <div class="kpi-label">OT abiertas</div>
-        <div class="kpi-value ${open.length<5?'ok':'warn'}">${open.length}</div>
+        <div class="kpi-value">${open.length}</div>
         <div class="kpi-trend">requieren atención</div>
       </div>
       <div class="kpi-card info">
@@ -5519,9 +5555,9 @@ function renderWorkOrders() {
         <div class="kpi-value info">${inProc.length}</div>
         <div class="kpi-trend">en ejecución activa</div>
       </div>
-      <div class="kpi-card" style="border-color:rgba(217,119,6,.35)">
+      <div class="kpi-card">
         <div class="kpi-label">Esperando</div>
-        <div class="kpi-value" style="color:var(--warn)">${waiting.length}</div>
+        <div class="kpi-value ${waiting.length?'warn':''}">${waiting.length}</div>
         <div class="kpi-trend">repuesto / aprobación</div>
       </div>
       <div class="kpi-card ok">
@@ -5532,7 +5568,7 @@ function renderWorkOrders() {
     </div>
 
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input id="ot-search" type="text" placeholder="🔍 Buscar ID, vehículo, descripción..." value="${App.otTable.search}"
+      <input id="ot-search" type="text" placeholder="Buscar ID, vehículo, descripción..." value="${App.otTable.search}"
         oninput="App.otTable.search=this.value;_otRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
@@ -5560,14 +5596,14 @@ function renderWorkOrders() {
       </label>
 
       <div style="margin-left:auto;display:flex;gap:6px">
-        <button class="btn btn-secondary btn-sm" onclick="_otExportPDF()" title="Descargar PDF con las OTs visibles">📄 PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="_otExportPDF()" title="Descargar PDF con las OTs visibles">PDF</button>
         <button class="btn btn-primary" onclick="openNewOTModal()">+ Nueva OT</button>
       </div>
     </div>
 
     <div id="ot-table-wrap" class="card" style="padding:0;overflow:hidden">
       <div style="overflow-x:auto">
-        <table id="ot-table" style="width:100%;border-collapse:collapse;font-size:13px">
+        <table id="ot-table">
           <thead id="ot-thead"></thead>
           <tbody id="ot-tbody"></tbody>
         </table>
@@ -5621,28 +5657,21 @@ function _otRenderRows() {
     return 0;
   });
 
-  // Header con sort
+  // Encabezado. Cada columna agrupa datos afines, y cada dato conserva su orden
+  // propio: se toca "Fecha" o "OT" dentro de la misma columna.
   const cols = [
-    ['id',       'ID'],
-    ['vehicle',  'Vehículo'],
-    ['type',     'Tipo'],
-    ['desc',     'Descripción'],
-    ['reporter', 'Reportó'],
-    ['mechanic', 'Mecánico'],
-    ['status',   'Estado'],
-    ['priority', 'Prioridad'],
-    ['progress', 'Progreso', true],
-    ['cost',     'Costo'],
-    ['opened',   'Apertura'],
-    ['actions',  '', true],
+    [['id', 'OT'], ['opened', 'Fecha']],
+    [['vehicle', 'Vehículo']],
+    [['desc', 'Trabajo'], ['type', 'Tipo'], ['mechanic', 'Mecánico'], ['reporter', 'Reportó']],
+    [['status', 'Estado']],
+    [['priority', 'Prioridad']],
+    [['cost', 'Costo']],
+    [],
   ];
-  thead.innerHTML = `<tr style="background:var(--bg3);border-bottom:2px solid var(--border)">${cols.map(([k, label, noSort]) => {
-    const isSorted = !noSort && T.sortKey === k;
-    const arrow = isSorted ? (T.sortDir === 'asc' ? ' ↑' : ' ↓') : '';
-    const cls = isSorted ? 'color:var(--accent)' : 'color:var(--text3)';
-    const cursor = noSort ? 'default' : 'pointer';
-    return `<th onclick="${noSort?'':'_otSort(\''+k+'\')'}" style="text-align:left;padding:10px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;cursor:${cursor};white-space:nowrap;font-family:var(--mono);${cls}">${label}${arrow}</th>`;
-  }).join('')}</tr>`;
+  thead.innerHTML = `<tr>${cols.map(claves => `<th>${claves.map(([k, label]) => {
+    const activa = T.sortKey === k;
+    return `<button type="button" class="th-sort${activa ? ' activa' : ''}" onclick="_otSort('${k}')">${label}${activa ? (T.sortDir === 'asc' ? ' ↑' : ' ↓') : ''}</button>`;
+  }).join('<span class="th-sep">·</span>')}</th>`).join('')}</tr>`;
 
   // Body
   if (rows.length === 0) {
@@ -5679,7 +5708,7 @@ function _otRenderRow(o) {
   const priorityBar = {
     'Urgente':  'var(--danger)', 'Crítica':'var(--danger)',
     'Alta':     'var(--warn)',   'Media':  'var(--warn)',
-    'Normal':   'var(--accent)', 'Baja':   'var(--text3)',
+    'Normal':   'var(--border2)', 'Baja':   'var(--border2)',
   }[o.priority] || 'var(--border2)';
 
   const progress = _otProgress(o.status);
@@ -5691,77 +5720,52 @@ function _otRenderRow(o) {
   const isClosed = o.status === 'Cerrada';
 
   // Opciones de estados/prioridades para inline edit
-  const statusOpts = ['Pendiente','Asignada','En proceso','Esperando repuesto','Esperando tercerizado','Cerrada'];
-  const prioOpts   = ['Normal','Media','Urgente'];
+  // Si la OT trae un valor fuera de la lista (ej. "Alta") se agrega: si no, el
+  // desplegable mostraba la primera opción, o sea un dato que no era.
+  const conActual = (ops, v) => (!v || ops.includes(v)) ? ops : [v, ...ops];
+  const statusOpts = conActual(['Pendiente','Asignada','En proceso','Esperando repuesto','Esperando tercerizado','Cerrada'], o.status);
+  const prioOpts   = conActual(['Normal','Media','Urgente'], o.priority);
 
   const canEdit = !isClosed && ['dueno','gerencia','jefe_mantenimiento','mecanico'].includes(App.currentUser?.role);
 
-  return `<tr style="border-left:3px solid ${priorityBar};border-bottom:1px solid var(--border);transition:background .1s"
-    onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">
+  const id = escapeJsArg(o.id || o._id);
+  const desc = o.desc || '—';
+  const personas = [o.mechanic && o.mechanic !== '—' ? `Mecánico: ${escapeHtml(o.mechanic)}` : '', o.reporter && o.reporter !== '—' ? `Reportó: ${escapeHtml(o.reporter)}` : ''].filter(Boolean).join(' · ');
 
-    <td style="padding:10px 12px;font-family:var(--mono);font-weight:600;color:var(--accent)">${o.id||'—'}</td>
-
-    <td style="padding:10px 12px">
-      <div style="font-family:var(--mono);font-weight:700;font-size:13px;color:var(--text)">${o.vehicle||'—'}</div>
-      <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">${escapeHtml(o.plate||'—')}</div>
+  return `<tr style="--prio:${priorityBar}">
+    <td data-label="OT" class="ot-id"><b>${escapeHtml(o.id||'—')}</b><small>${fechaCorta(o.opened)}</small></td>
+    <td data-label="Vehículo" class="ot-veh"><b>${escapeHtml(o.vehicle||'—')}</b><small>${escapeHtml(o.plate||'—')}</small></td>
+    <td data-label="Trabajo" class="ot-trabajo">
+      <div>${escapeHtml(desc.substring(0,80))}${desc.length>80?'…':''}</div>
+      <small>${[escapeHtml(o.type||''), personas].filter(Boolean).join(' · ')}</small>
     </td>
-
-    <td style="padding:10px 12px">
-      <span class="badge ${o.type==='Preventivo'?'badge-ok':'badge-gray'}" style="font-size:10px">${o.type||'—'}</span>
-    </td>
-
-    <td style="padding:10px 12px;max-width:150px;color:var(--text2);font-size:12px;line-height:1.35">
-      ${(o.desc||'—').substring(0,80)}${(o.desc||'').length>80?'…':''}
-    </td>
-
-    <td style="padding:10px 12px;font-size:12px;color:var(--text2);font-weight:600">${escapeHtml(o.reporter||'—')}</td>
-
-    <td style="padding:10px 12px;font-size:12px;color:var(--text2)">${o.mechanic||'—'}</td>
-
-    <td style="padding:10px 12px">
+    <td data-label="Estado">
       ${canEdit ? `
-        <select onchange="_otInlineEdit('${o._uuid||o.id}','status',this.value)"
-          style="padding:3px 8px;border:1px solid var(--border2);border-radius:12px;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:10px;cursor:pointer">
+        <select aria-label="Estado de ${escapeHtml(o.id||'la OT')}" onchange="_otInlineEdit('${o._uuid||o.id}','status',this.value)">
           ${statusOpts.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
         </select>
-      ` : `<span class="badge ${isClosed?'badge-ok':(o.status||'').includes('Esperando')?'badge-warn':o.status==='En proceso'?'badge-info':'badge-gray'}" style="font-size:10px">${o.status||'—'}</span>`}
+      ` : `<span class="badge ${isClosed?'badge-ok':(o.status||'').includes('Esperando')?'badge-warn':o.status==='En proceso'?'badge-info':'badge-gray'}">${escapeHtml(o.status||'—')}</span>`}
+      <div class="ot-prog" title="Avance: ${progress}%"><div style="background:${progColor};width:${progress}%"></div></div>
     </td>
-
-    <td style="padding:10px 12px">
+    <td data-label="Prioridad">
       ${canEdit ? `
-        <select onchange="_otInlineEdit('${o._uuid||o.id}','priority',this.value)"
-          style="padding:3px 8px;border:1px solid var(--border2);border-radius:12px;background:var(--bg);color:${priorityBar};font-weight:600;font-family:var(--mono);font-size:10px;cursor:pointer">
+        <select aria-label="Prioridad de ${escapeHtml(o.id||'la OT')}" onchange="_otInlineEdit('${o._uuid||o.id}','priority',this.value)"
+          style="color:${o.priority==='Normal'||o.priority==='Baja'?'var(--text)':priorityBar}">
           ${prioOpts.map(p => `<option value="${p}" ${p===o.priority?'selected':''}>${p}</option>`).join('')}
         </select>
-      ` : `<span class="badge ${o.priority==='Urgente'?'badge-danger':o.priority==='Media'?'badge-warn':'badge-gray'}" style="font-size:10px">${o.priority||'—'}</span>`}
+      ` : `<span class="badge ${o.priority==='Urgente'?'badge-danger':o.priority==='Media'?'badge-warn':'badge-gray'}">${escapeHtml(o.priority||'—')}</span>`}
     </td>
-
-    <td style="padding:10px 12px;min-width:72px">
-      <div style="display:flex;align-items:center;gap:6px">
-        <div style="flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;min-width:34px;max-width:52px">
-          <div style="height:100%;background:${progColor};width:${progress}%;transition:width .3s"></div>
-        </div>
-        <span style="font-size:10px;font-family:var(--mono);color:var(--text3);min-width:30px">${progress}%</span>
-      </div>
-    </td>
-
-    <td style="padding:10px 12px;font-family:var(--mono);font-weight:600;font-size:12px;color:${totalCost>0?'var(--text)':'var(--text3)'}">
+    <td data-label="Costo" class="ot-costo">
       ${totalCost>0 ? '$'+(totalCost).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}
     </td>
-
-    <td style="padding:10px 12px;font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap">
-      ${(o.opened||'—').toString().split(' ')[0]}
-    </td>
-
-    <td style="padding:10px 12px;white-space:nowrap;text-align:right">
-      ${isClosed ? `
-        <button class="btn btn-secondary btn-sm" onclick="openEditOTModal('${o.id||o._id}')">Ver</button>
-      ` : `
-        <button class="btn btn-secondary btn-sm" onclick="openEditOTModal('${o.id||o._id}')">Editar</button>
-        ${['dueno','gerencia','jefe_mantenimiento','mecanico'].includes(App.currentUser?.role) ?
-          `<button class="btn btn-primary btn-sm" onclick="closeOT('${o.id||o._id}')" style="margin-left:4px">Cerrar</button>` : ''}
-      `}
-      <button class="btn btn-secondary btn-sm" onclick="printOT('${o.id||o._id}')" title="Imprimir" style="margin-left:4px">🖨</button>
+    <td class="ot-acciones">
+      ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="closeOT('${id}')">Cerrar</button>`
+                : `<button class="btn btn-secondary btn-sm" onclick="openEditOTModal('${id}')">Ver</button>`}
+      <button type="button" class="btn btn-secondary btn-sm" onclick="uiRowMenu(this)" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones de ${escapeHtml(o.id||'la OT')}">⋯</button>
+      <div class="row-menu" hidden>
+        <button type="button" onclick="openEditOTModal('${id}')">${isClosed ? 'Ver' : 'Editar'}</button>
+        <button type="button" onclick="printOT('${id}')">Imprimir</button>
+      </div>
     </td>
   </tr>`;
 }
@@ -5803,7 +5807,14 @@ async function _otInlineEdit(uuid, field, newValue) {
     });
     if (!res.ok) throw new Error('Error HTTP');
     showToast?.('ok', `${field==='status'?'Estado':'Prioridad'} actualizado: ${newValue}`);
-    _otRenderRows();
+    if (field === 'status') {
+      const { closed_at } = await res.json().catch(() => ({}));
+      ot.closed_at = closed_at || null;
+      ot.closed = closed_at ? FleetTime.displayAR(closed_at) : null;
+      renderWorkOrders(); // las tarjetas de arriba también cambian
+    } else {
+      _otRenderRows();
+    }
   } catch(err) {
     ot[field] = oldValue; // revertir
     showToast?.('error', 'No se pudo actualizar. Revisá permisos.');
@@ -5902,7 +5913,7 @@ async function _renderDailyActivityInto(containerId) {
     const tickRes = await apiFetch('/api/fuel/pendientes-verificacion');
     const tickPendientes = tickRes.ok ? await tickRes.json() : [];
     if (tickPendientes.length > 0) {
-      showToast('warn', `🧾 ${tickPendientes.length} ticket${tickPendientes.length>1?'s':''} de combustible pendiente${tickPendientes.length>1?'s':''} de verificación`);
+      showToast('warn', `${tickPendientes.length} ticket${tickPendientes.length>1?'s':''} de combustible pendiente${tickPendientes.length>1?'s':''} de verificación`);
     }
     const res = await apiFetch('/api/encargado/resumen');
     if (!res.ok) throw new Error('Error API');
@@ -5934,7 +5945,7 @@ async function _renderDailyActivityInto(containerId) {
         <div class="kpi-card info">
           <div class="kpi-label">Cargas combustible hoy</div>
           <div class="kpi-value info">${d.cargas_count}</div>
-          <div class="kpi-trend">${Math.round(d.litros_hoy).toLocaleString()} litros totales</div>
+          <div class="kpi-trend">${Math.round(d.litros_hoy).toLocaleString('es-AR')} litros totales</div>
         </div>
         <div class="kpi-card ${flotaTaller>0?'warn':'ok'}">
           <div class="kpi-label">Flota operativa</div>
@@ -5987,7 +5998,7 @@ async function _renderDailyActivityInto(containerId) {
 
       <!-- Checklists del día con detalle -->
       <div class="card" style="margin-bottom:20px">
-        <div class="card-title">📋 Checklists de hoy — detalle</div>
+        <div class="card-title">Checklists de hoy — detalle</div>
         ${d.checklists_count === 0
           ? '<div style="color:var(--text3);font-size:13px">No se realizaron checklists hoy.</div>'
           : `<div class="table-wrap"><table>
@@ -5996,7 +6007,7 @@ async function _renderDailyActivityInto(containerId) {
                 <td class="td-mono" style="font-size:11px">${c.created_at?.slice(11,16)||'—'}</td>
                 <td class="td-main">${c.vehicle_code||'—'}</td>
                 <td>${c.driver_name||'—'}</td>
-                <td class="td-mono">${c.km_at_check?.toLocaleString()||'—'}</td>
+                <td class="td-mono">${c.km_at_check?.toLocaleString('es-AR')||'—'}</td>
                 <td><span class="badge ${c.all_ok?'badge-ok':'badge-warn'}">${c.all_ok?'✓ OK':'⚠ Con prob.'}</span></td>
                 <td style="font-size:11px;color:var(--text3)">${escapeHtml(c.observations?c.observations.substring(0,40)+'...':'—')}</td>
               </tr>`).join('')}</tbody>
@@ -6006,7 +6017,7 @@ async function _renderDailyActivityInto(containerId) {
 
       <!-- Cargas del día -->
       <div class="card">
-        <div class="card-title">⛽ Cargas de combustible hoy</div>
+        <div class="card-title">Cargas de combustible hoy</div>
         ${d.cargas_count === 0
           ? '<div style="color:var(--text3);font-size:13px">Sin cargas registradas hoy.</div>'
           : `<div class="table-wrap"><table>
@@ -6136,7 +6147,7 @@ function openNewOTModal(preselectedVehicle) {
   // Cargar activos si no están cargados aún
   if (!App.data.assets) loadAssetsIntoData();
 
-  openModal('🛠️ Nueva orden de trabajo', `
+  openModal('Nueva orden de trabajo', `
     <style>
       .otv-step{margin-bottom:18px}
       .otv-sh{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -6154,12 +6165,12 @@ function openNewOTModal(preselectedVehicle) {
         <div id="ot-tipo-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
           ${[
             ['vehiculo',    '🚛 Vehículo'],
-            ['edilicio',    '🏢 Edificio'],
-            ['herramienta', '🧰 Herramienta'],
-            ['equipo',      '⚙️ Equipo'],
-            ['informatica', '💻 Informática'],
-            ['instalacion', '🔌 Instalación'],
-            ['otro',        '📌 Otro'],
+            ['edilicio',    'Edificio'],
+            ['herramienta', 'Herramienta'],
+            ['equipo',      'Equipo'],
+            ['informatica', 'Informática'],
+            ['instalacion', 'Instalación'],
+            ['otro',        'Otro'],
           ].map(([v,label]) => `
             <button type="button" class="ot-tipo-pill" data-tipo="${v}" onclick="_otSelectTipo('${v}')"
               style="padding:8px 15px;border:1.5px solid var(--border2);border-radius:20px;background:${v==='vehiculo'?'var(--accent)':'var(--bg)'};color:${v==='vehiculo'?'white':'var(--text2)'};cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s">
@@ -6188,16 +6199,16 @@ function openNewOTModal(preselectedVehicle) {
         <div class="form-row">
           <div class="form-group"><label class="form-label">Tipo de trabajo</label>
             <select class="form-select" id="ot-type">
-              <option value="Correctivo">🔧 Correctivo (se rompió)</option>
-              <option value="Preventivo">🗓️ Preventivo (mantenimiento)</option>
-              <option value="Predictivo">📊 Predictivo</option>
+              <option value="Correctivo">Correctivo (se rompió)</option>
+              <option value="Preventivo">Preventivo (mantenimiento)</option>
+              <option value="Predictivo">Predictivo</option>
             </select>
           </div>
           <div class="form-group"><label class="form-label">Prioridad</label>
             <select class="form-select" id="ot-priority">
               <option value="Normal">⚪ Normal — sin apuro</option>
-              <option value="Media">🟡 Media — esta semana</option>
-              <option value="Urgente">🔴 Urgente — ya</option>
+              <option value="Media">Media — esta semana</option>
+              <option value="Urgente">Urgente — ya</option>
             </select>
           </div>
         </div>
@@ -6355,8 +6366,8 @@ function addOTPart() {
     <select class="form-select" id="otp-origin-${idx}"
       onchange="changeOTPartOrigin(${idx}, this.value)"
       style="font-size:12px;padding:6px">
-      <option value="externo">🛒 Externo / genera OC</option>
-      <option value="stock">📦 Pañol</option>
+      <option value="externo">Externo / genera OC</option>
+      <option value="stock">Pañol</option>
     </select>
     <div style="position:relative">
       <input class="form-input" placeholder="Descripción del repuesto" id="otp-name-${idx}"
@@ -6564,7 +6575,7 @@ function updateOTTotal() {
 }
 
 async function syncGPSNow(btn) {
-  if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Sincronizando...'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = 'Sincronizando...'; }
   try {
     // Recargar vehículos con datos actualizados
     const res = await apiFetch('/api/vehicles');
@@ -6594,7 +6605,7 @@ async function syncGPSNow(btn) {
   } catch(e) {
     showToast('warn', 'Error al sincronizar');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '⚡ Sync GPS'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Sync GPS'; }
   }
 }
 
@@ -6634,7 +6645,7 @@ function openEditTechSpecModal(id) {
     </div>
   `, [
     { label: 'Guardar ficha', cls: 'btn-primary',   fn: () => saveTechSpec(id) },
-    { label: '⚙️ Ejes', cls: 'btn-secondary', fn: () => openAxleConfigModal(id) },
+    { label: 'Ejes', cls: 'btn-secondary', fn: () => openAxleConfigModal(id) },
     { label: 'Restaurar fábrica', cls: 'btn-secondary', fn: () => resetTechSpec(id) },
     { label: 'Cancelar',      cls: 'btn-secondary', fn: () => showVehicleFicha(id, 'tecnica') },
   ]);
@@ -6644,7 +6655,7 @@ function openAxleConfigModal(id) {
   const v = App.data.vehicles.find(x => x.id === id);
   if (!v) return;
   const currentAxles = v.tech_spec?.axles || getAxleConfig(v);
-  openModal(`⚙️ Configurar ejes — ${escapeHtml(v.code)}`, `
+  openModal(`Configurar ejes — ${escapeHtml(v.code)}`, `
     <div style="font-size:12px;color:var(--text3);margin-bottom:12px">
       Configurá la cantidad y tipo de ejes. Los cambios afectan el mapa de cubiertas.
     </div>
@@ -6657,7 +6668,7 @@ function openAxleConfigModal(id) {
             <option value="false" ${!axle.dual?'selected':''}>Simple (2 cub.)</option>
             <option value="true"  ${axle.dual?'selected':''}>Dual (4 cub.)</option>
           </select>
-          <button class="btn btn-secondary btn-sm" onclick="removeAxleRow(${i})">🗑</button>
+          <button class="btn btn-secondary btn-sm" onclick="removeAxleRow(${i})">${uiIcon('trash')}</button>
         </div>`).join('')}
     </div>
     <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="addAxleRow()">+ Agregar eje</button>
@@ -6683,7 +6694,7 @@ function addAxleRow() {
       <option value="false">Simple (2 cub.)</option>
       <option value="true" selected>Dual (4 cub.)</option>
     </select>
-    <button class="btn btn-secondary btn-sm" onclick="removeAxleRow(${count})">🗑</button>`;
+    <button class="btn btn-secondary btn-sm" onclick="removeAxleRow(${count})">${uiIcon('trash')}</button>`;
   container.appendChild(div);
 }
 
@@ -6777,7 +6788,7 @@ async function openVerificacionTickets() {
   const pendientes = await res.json();
 
   if (pendientes.length === 0) {
-    openModal('✅ Tickets verificados', `
+    openModal('Tickets verificados', `
       <div style="text-align:center;padding:24px">
         <div style="font-size:40px;margin-bottom:12px">✅</div>
         <div style="font-weight:600;font-size:15px">No hay tickets pendientes de verificación</div>
@@ -6806,7 +6817,7 @@ async function openVerificacionTickets() {
             <textarea class="form-textarea" id="tick-obs" placeholder="Ej: Precio no coincide, ticket ilegible..." rows="3"></textarea>
           </div>
           <div style="display:flex;gap:8px;margin-top:12px">
-            <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${t.id}','aprobar')">✅ Aprobar y conservar foto</button>
+            <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${t.id}','aprobar')">Aprobar y conservar foto</button>
             <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${t.id}','observar')">⚠ Observar</button>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:8px;text-align:center">
@@ -6821,7 +6832,7 @@ async function openVerificacionTickets() {
     window._ticketPendientes = pendientes;
   }
 
-  openModal(`🧾 Ticket 1 de ${pendientes.length}`, '', [
+  openModal(`Ticket 1 de ${pendientes.length}`, '', [
     { label:'Saltar', cls:'btn-secondary', fn: () => { idx++; renderTicket(); } },
     { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
   ]);
@@ -6843,11 +6854,11 @@ async function verificarTicket(id, accion) {
   window._ticketIdx = idx;
 
   const restantes = pendientes.length - idx;
-  showToast('ok', accion === 'aprobar' ? `✅ Aprobado · foto conservada · ${restantes} pendientes` : `⚠ Observado · ${restantes} pendientes`);
+  showToast('ok', accion === 'aprobar' ? `Aprobado · foto conservada · ${restantes} pendientes` : `⚠ Observado · ${restantes} pendientes`);
 
   if (idx >= pendientes.length) {
     closeModal();
-    showToast('ok', '✅ Todos los tickets revisados');
+    showToast('ok', 'Todos los tickets revisados');
     renderFuel();
   } else {
     // Continuar con el siguiente
@@ -6868,7 +6879,7 @@ async function verificarTicket(id, accion) {
             <textarea class="form-textarea" id="tick-obs" placeholder="Ej: Precio no coincide, ticket ilegible..." rows="3"></textarea>
           </div>
           <div style="display:flex;gap:8px;margin-top:12px">
-            <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${next.id}','aprobar')">✅ Aprobar y conservar foto</button>
+            <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${next.id}','aprobar')">Aprobar y conservar foto</button>
             <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${next.id}','observar')">⚠ Observar</button>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:8px;text-align:center">
@@ -6925,12 +6936,11 @@ async function renderPurchaseOrders() {
   root.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
       <div>
-        <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">📋 Órdenes de Compra</h2>
-        <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Proceso de compra: pendiente de cotizar → en cotización → aprobada → pagada → recibida</p>
+        <p style="font-size:13px;color:var(--text3);margin:0">Proceso de compra: pendiente de cotizar → en cotización → aprobada → pagada → recibida</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${userHasRole('dueno','gerencia') ? `<button class="btn btn-secondary btn-sm" onclick="openSucursalesConfigModal()">🏢 Sucursales</button><button class="btn btn-secondary btn-sm" onclick="openAreasConfigModal()">⚙ Áreas</button>` : ''}
-        <button class="btn btn-secondary btn-sm" onclick="_poExportPDF()" title="Descargar PDF con las OCs visibles">📄 PDF</button>
+        ${userHasRole('dueno','gerencia') ? `<button class="btn btn-secondary btn-sm" onclick="openSucursalesConfigModal()">Sucursales</button><button class="btn btn-secondary btn-sm" onclick="openAreasConfigModal()">Áreas</button>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="_poExportPDF()" title="Descargar PDF con las OCs visibles">PDF</button>
         ${canCreate ? `<button class="btn btn-primary" onclick="openNewPOModal()">+ Nueva OC</button>` : ''}
       </div>
     </div>
@@ -6938,16 +6948,16 @@ async function renderPurchaseOrders() {
     ${_renderGasoilLowBannerForCompras()}
 
     <div id="po-kpi-row" class="kpi-row" style="margin-bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
-      <div class="kpi-card"><div class="kpi-label">Pendientes de cotización</div><div class="kpi-value" style="color:#f59e0b" id="po-kpi-pend">—</div><div class="kpi-trend">📝 Compras debe solicitar cotización</div></div>
-      <div class="kpi-card"><div class="kpi-label">En cotización</div><div class="kpi-value" style="color:#38bdf8" id="po-kpi-curso">—</div><div class="kpi-trend">🔎 pendiente de aprobar</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Aprobadas / por recibir</div><div class="kpi-value ok" id="po-kpi-pag">—</div><div class="kpi-trend">📦 mercadería pendiente</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Recibidas</div><div class="kpi-value" style="color:#10b981" id="po-kpi-rec">—</div><div class="kpi-trend">📦 mercadería recibida</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pendientes de cotización</div><div class="kpi-value" id="po-kpi-pend">—</div><div class="kpi-trend">Compras debe solicitar cotización</div></div>
+      <div class="kpi-card"><div class="kpi-label">En cotización</div><div class="kpi-value" id="po-kpi-curso">—</div><div class="kpi-trend">pendiente de aprobar</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Aprobadas / por recibir</div><div class="kpi-value ok" id="po-kpi-pag">—</div><div class="kpi-trend">mercadería pendiente</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Recibidas</div><div class="kpi-value" id="po-kpi-rec">—</div><div class="kpi-trend">mercadería recibida</div></div>
     </div>
 
     <div id="po-status-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${_poStatusChipsHTML()}</div>
 
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input id="po-search" type="text" placeholder="🔍 Buscar código, proveedor, factura..." value="${App.poTable.search}"
+      <input id="po-search" type="text" placeholder="Buscar código, proveedor, factura..." value="${App.poTable.search}"
         oninput="App.poTable.search=this.value;_poRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
@@ -6966,7 +6976,7 @@ async function renderPurchaseOrders() {
       <div style="overflow-x:auto">
         <table id="po-table" class="table-cards" style="width:100%;border-collapse:collapse;font-size:13px">
           <thead id="po-thead"></thead>
-          <tbody id="po-tbody"><tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando...</td></tr></tbody>
+          <tbody id="po-tbody"><tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text3)">Cargando...</td></tr></tbody>
         </table>
       </div>
       <div id="po-footer" style="padding:10px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);display:flex;justify-content:space-between;align-items:center;background:var(--bg2)"></div>
@@ -7037,19 +7047,19 @@ function _poRenderKPIs() {
 function _poStatusChipsHTML() {
   const cur = App.poTable.status || 'all';
   const chips = [
-    ['all','Todos','📋'],
-    ['pendiente_cotizacion','Pendiente','📝'],
-    ['en_cotizacion','Cotizando','🔎'],
-    ['aprobada_compras','Aprobada','✅'],
-    ['enviada_proveedor','Enviada','📤'],
-    ['pagada','Pagada','💰'],
-    ['recibida','Recibida','📦'],
-    ['cerrada','Cerrada','🔒'],
-    ['rechazada','Rechazada','❌'],
+    ['all','Todos'],
+    ['pendiente_cotizacion','Pendiente'],
+    ['en_cotizacion','Cotizando'],
+    ['aprobada_compras','Aprobada'],
+    ['enviada_proveedor','Enviada'],
+    ['pagada','Pagada'],
+    ['recibida','Recibida'],
+    ['cerrada','Cerrada'],
+    ['rechazada','Rechazada'],
   ];
-  return chips.map(([val,label,icon]) => {
+  return chips.map(([val,label]) => {
     const a = cur === val;
-    return `<button onclick="_poSetStatus('${val}')" style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:16px;border:1px solid ${a?'var(--accent)':'var(--border2)'};background:${a?'var(--accent)':'var(--bg)'};color:${a?'#fff':'var(--text2)'};font-size:12px;font-weight:${a?'600':'500'};cursor:pointer;transition:all .12s;font-family:inherit;white-space:nowrap">${icon} ${label}</button>`;
+    return `<button onclick="_poSetStatus('${val}')" style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:16px;border:1px solid ${a?'var(--accent)':'var(--border2)'};background:${a?'var(--accent)':'var(--bg)'};color:${a?'#fff':'var(--text2)'};font-size:12px;font-weight:${a?'600':'500'};cursor:pointer;transition:all .12s;font-family:inherit;white-space:nowrap">${label}</button>`;
   }).join('');
 }
 function _poSetStatus(s) {
@@ -7153,9 +7163,9 @@ function _poSort(key) {
 
 function _ocPrioridadBadge(po) {
   const p = String(po.prioridad || 'Normal').trim().toLowerCase();
-  if (p === 'urgente' || p === 'critica' || p === 'crítica') return `<span title="Prioridad Urgente — indicada por el área solicitante" style="background:rgba(239,68,68,.18);color:#ef4444;border:1px solid rgba(239,68,68,.45);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">🔴 URGENTE</span>`;
-  if (p === 'media' || p === 'medio')   return `<span title="Prioridad Media" style="background:rgba(245,158,11,.18);color:#f59e0b;border:1px solid rgba(245,158,11,.4);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">🟡 MEDIA</span>`;
-  return `<span title="Prioridad Normal" style="background:var(--bg4);color:var(--text3);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;font-family:var(--mono);white-space:nowrap">NORMAL</span>`;
+  if (p === 'urgente' || p === 'critica' || p === 'crítica') return `<span title="Prioridad Urgente — indicada por el área solicitante" style="background:var(--danger-bg);color:var(--danger);border:1px solid rgba(239,68,68,.45);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">URGENTE</span>`;
+  if (p === 'media' || p === 'medio')   return `<span title="Prioridad Media" style="background:var(--warn-bg);color:var(--warn);border:1px solid rgba(245,158,11,.4);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">MEDIA</span>`;
+  return `<span title="Prioridad Normal" style="background:var(--bg4);color:var(--text2);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;font-family:var(--mono);white-space:nowrap">NORMAL</span>`;
 }
 
 function _poRenderRow(po) {
@@ -7199,14 +7209,14 @@ function _poRenderRow(po) {
   return `<tr style="border-left:3px solid ${sideColor};border-bottom:1px solid var(--border);transition:background .1s"
     onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">
 
-    <td data-label="Código" style="padding:10px 12px;font-family:var(--mono);font-weight:700;color:var(--accent);white-space:nowrap">${origenIcon}${escapeHtml(po.code||'—')}<div style="margin-top:4px">${_ocPrioridadBadge(po)}</div></td>
+    <td data-label="Código" style="padding:10px 12px;font-weight:700;color:var(--text);white-space:nowrap">${origenIcon}${escapeHtml(po.code||'—')}<div style="margin-top:4px">${_ocPrioridadBadge(po)}</div></td>
 
     <td data-label="Estado" style="padding:10px 12px">
       ${_ocEstadoBadge(po)}
     </td>
 
     <td data-label="Sucursal" style="padding:10px 12px;font-size:12px">
-      ${po.sucursal ? `<span style='background:rgba(37,99,235,.15);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;font-family:var(--mono)'>${escapeHtml(po.sucursal)}</span>` : '<span style="color:var(--text3)">—</span>'}
+      ${po.sucursal ? `<span style='background:var(--bg4);color:var(--text2);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;font-family:var(--mono)'>${escapeHtml(po.sucursal)}</span>` : '<span style="color:var(--text3)">—</span>'}
     </td>
 
     <td data-label="Área" style="padding:10px 12px;font-size:12px;color:var(--text3)">${escapeHtml(po.area||'—')}</td>
@@ -7240,7 +7250,7 @@ function _poRenderRow(po) {
 
     <td data-label="" style="padding:10px 12px;white-space:nowrap;text-align:right">
       <button class="btn btn-secondary btn-sm" onclick="openPODetail('${po.id}')">Ver</button>
-      <button class="btn btn-secondary btn-sm" onclick="printPO('${po.id}')" title="Imprimir" style="margin-left:4px">🖨</button>
+      <button class="btn btn-secondary btn-sm" onclick="printPO('${po.id}')" title="Imprimir" style="margin-left:4px">${uiIcon('print')}</button>
       ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="deletePO('${po.id}')" style="margin-left:4px">✕</button>` : ''}
     </td>
   </tr>`;
@@ -7382,7 +7392,7 @@ async function openNewPOModal() {
 
   var solicitante = App.currentUser?.name || App.currentUser?.email || '—';
 
-  openModal('📋 Nueva orden de compra', `
+  openModal('Nueva orden de compra', `
     <style>
       .ocv-step{margin-bottom:18px}
       .ocv-sh{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -7424,9 +7434,9 @@ async function openNewPOModal() {
           <div class="form-group" style="margin:0">
             <label class="form-label">Tipo de orden</label>
             <select class="form-select" id="po-tipo-select" onchange="setPOTipo(this.value)">
-              <option value="flota">🚛 Flota</option>
-              <option value="mantenimiento">🏢 Mantenimiento edilicio</option>
-              <option value="otro">📦 Otro</option>
+              <option value="flota">Flota</option>
+              <option value="mantenimiento">Mantenimiento edilicio</option>
+              <option value="otro">Otro</option>
             </select>
           </div>
           <div class="form-group" style="margin:0" id="po-vehicle-field">
@@ -7441,8 +7451,8 @@ async function openNewPOModal() {
           <label class="form-label">Prioridad / Urgencia</label>
           <select class="form-select" id="po-prioridad">
             <option value="Normal">⚪ Normal — sin apuro</option>
-            <option value="Media">🟡 Media — esta semana</option>
-            <option value="Urgente">🔴 Urgente — ya</option>
+            <option value="Media">Media — esta semana</option>
+            <option value="Urgente">Urgente — ya</option>
           </select>
           <div style="font-size:11px;color:var(--text3);margin-top:3px">Indicá la urgencia para que Compras la priorice</div>
         </div>
@@ -7526,7 +7536,7 @@ async function openNewPOModal() {
     </div>`,
     [
       { label:'Cancelar', cls:'btn-secondary', fn: closeModal },
-      { label:'✅ Crear OC', cls:'btn-primary', fn: saveNewPO },
+      { label:'Crear OC', cls:'btn-primary', fn: saveNewPO },
     ]
   );
 
@@ -7635,7 +7645,7 @@ async function openNewPOModalJefe() {
   if (lockedSucursalPO && !sucursalesPO.includes(lockedSucursalPO)) sucursalesPO.unshift(lockedSucursalPO);
   var sucursalOptionsPO = sucursalesPO.map(b => `<option value="${b}" ${b===lockedSucursalPO?'selected':''}>${b}</option>`).join('');
 
-  openModal('📋 Nueva solicitud de compra', `
+  openModal('Nueva solicitud de compra', `
     <div style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--accent);display:flex;align-items:center;gap:8px">
       <span style="font-size:18px">💡</span>
       <span>Describí <b>qué necesitás</b>. Compras se encarga del precio y elegir al proveedor.</span>
@@ -7644,7 +7654,7 @@ async function openNewPOModalJefe() {
     <!-- ORIGEN -->
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">🏢 Origen</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Origen</div>
         <div style="font-size:11px;color:var(--text3)">👤 Solicita: <span style="font-weight:700;color:var(--accent)">${solicitante}</span></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -7666,14 +7676,14 @@ async function openNewPOModalJefe() {
 
     <!-- DESTINO -->
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🚛 Destino</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Destino</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="form-group" style="margin:0">
           <label class="form-label">Tipo</label>
           <select class="form-select" id="poj-tipo-select" onchange="setPOJefeTipo(this.value)">
-            <option value="flota">🚛 Flota</option>
-            <option value="mantenimiento">🏪 Mantenimiento edilicio</option>
-            <option value="otro">📋 Otro</option>
+            <option value="flota">Flota</option>
+            <option value="mantenimiento">Mantenimiento edilicio</option>
+            <option value="otro">Otro</option>
           </select>
         </div>
         <div class="form-group" style="margin:0" id="poj-vehicle-field">
@@ -7690,7 +7700,7 @@ async function openNewPOModalJefe() {
     <!-- ARTÍCULOS (SIN PRECIO) -->
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">📝 Qué necesito</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Qué necesito</div>
         <button class="btn btn-secondary btn-sm" onclick="addPOJefeItem()" type="button">+ Agregar artículo</button>
       </div>
       <div id="poj-items-list"></div>
@@ -7698,7 +7708,7 @@ async function openNewPOModalJefe() {
 
     <!-- PRESUPUESTO OPCIONAL -->
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">📎 Presupuesto (opcional)</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Presupuesto (opcional)</div>
       <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Si ya tenés un presupuesto de algún proveedor, subilo acá (JPG, PNG o PDF, máx 5MB). Compras lo va a ver.</div>
       <div id="poj-file-zone" style="border:2px dashed var(--border2);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;background:var(--bg3)" onclick="document.getElementById('poj-file-input').click()">
         <div id="poj-file-preview">
@@ -7711,18 +7721,18 @@ async function openNewPOModalJefe() {
 
     <!-- PRIORIDAD -->
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🚦 Prioridad</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Prioridad</div>
       <select class="form-select" id="poj-prioridad" style="max-width:260px">
         <option value="Normal">⚪ Normal</option>
-        <option value="Media">🟡 Media</option>
-        <option value="Urgente">🔴 Urgente</option>
+        <option value="Media">Media</option>
+        <option value="Urgente">Urgente</option>
       </select>
       <div style="font-size:11px;color:var(--text3);margin-top:6px">Indicá la urgencia para que Compras priorice tu pedido</div>
     </div>
 
     <!-- NOTAS -->
     <div class="card" style="padding:12px 16px;margin-bottom:6px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🗒️ Notas / problema</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Notas / problema</div>
       <textarea class="form-textarea" id="poj-notes" rows="3" placeholder="Describí el problema o contexto de la compra (opcional pero recomendado)"></textarea>
     </div>
   `, [
@@ -7934,7 +7944,7 @@ async function saveNewPOJefe() {
       showToast('error', e.error || 'Error al enviar la solicitud');
       return;
     }
-    showToast('ok', '📝 Solicitud enviada — compras la va a cotizar');
+    showToast('ok', 'Solicitud enviada — compras la va a cotizar');
     closeModal();
     // Limpiar archivo y refrescar listado
     window._presupuestoArchivo = null;
@@ -8104,7 +8114,7 @@ async function openPODetail(id) {
         // Tesorería NO edita datos — solo verifica y paga (la factura llega cargada por compras)
         canEdit = false;
         bloqueoMensaje = po.status === 'aprobada_compras'
-          ? '⏳ Esta OC todavía no fue enviada al proveedor. Compras debe marcarla como enviada antes de poder pagarla.'
+          ? 'Esta OC todavía no fue enviada al proveedor. Compras debe marcarla como enviada antes de poder pagarla.'
           : '📋 Tesorería: Click en "📄 Facturas" para ver/cargar facturas y registrar pagos. Cada factura puede tener uno o varios pagos parciales.';
       } else if (po.status === 'pagada') {
         bloqueoMensaje = '🔒 Esta OC ya fue pagada. Los datos de factura quedan congelados.';
@@ -8188,7 +8198,7 @@ async function openPODetail(id) {
       </div>` : ''}
 
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">🕐 Trazabilidad</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Trazabilidad</div>
         ${tl('Solicitó',         po.solicitante_nombre, po.created_at,              true)}
         ${tl('Tomó cotización',  po.cotizador_nombre,   po.cotizado_at,             !!po.cotizado_at)}
         ${tl('Aprobó',           po.aprobador_nombre,   po.aprobado_compras_at,     !!po.aprobado_compras_at)}
@@ -8205,7 +8215,7 @@ async function openPODetail(id) {
 
       ${po.vehicle_id ? `
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">🚛 Vehículo</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Vehículo</div>
         <div style="font-size:15px;font-weight:700;color:var(--accent)">${escapeHtml(vehInfoDet.code || '—')} · ${escapeHtml(vehInfoDet.plate || '—')}</div>
         ${po.ot_id ? `<div style="font-size:11px;margin-top:4px">✅ OT generada: <a onclick="closeModal();navigate('workorders')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Ver en OTs</a></div>` :
           (po.status==='aprobada_compras' ? '<div style="font-size:11px;color:var(--text3);margin-top:3px">💡 Al recibir se generará automáticamente una OT con el costo de la factura</div>' : '')}
@@ -8213,7 +8223,7 @@ async function openPODetail(id) {
 
       ${puedeVerPrecios ? `
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🏢 Proveedor</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Proveedor</div>
         <div style="display:grid;grid-template-columns:1fr;gap:10px">
           <div class="form-group" style="margin:0">
             <label class="form-label">Proveedor</label>
@@ -8233,7 +8243,7 @@ async function openPODetail(id) {
                 <select class="form-select" id="pod-supplier-select" onchange="onPODSupplierChange()">
                   <option value="">— Seleccionar del catálogo —</option>
                   ${cat.map(s => `<option value="${s.id}" data-name="${escapeHtml(s.name)}" ${s.id===matchedId?'selected':''}>${escapeHtml(s.name)}${s.cuit?' · '+escapeHtml(s.cuit):''}</option>`).join('')}
-                  <option value="__manual__" ${!matchedId && po.proveedor ? 'selected' : ''}>✏️ Escribir manualmente...</option>
+                  <option value="__manual__" ${!matchedId && po.proveedor ? 'selected' : ''}>Escribir manualmente...</option>
                 </select>
                 <input class="form-input" id="pod-proveedor" value="${escapeHtml(po.proveedor||'')}"
                   placeholder="Nombre del proveedor"
@@ -8247,7 +8257,7 @@ async function openPODetail(id) {
       </div>
 
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">💳 Pago y moneda</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Pago y moneda</div>
         <div id="pod-extra-fields"></div>
         <div style="margin-top:10px">
           <div style="font-size:11px;color:var(--text3);margin-bottom:6px">IVA</div>
@@ -8269,7 +8279,7 @@ async function openPODetail(id) {
 
       <div class="card" style="padding:0;margin-bottom:16px">
         <div style="padding:10px 16px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">🛒 Artículos</span>
+          <span style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Artículos</span>
           ${canEditItems ? `
             <button class="btn btn-secondary btn-sm" onclick="addPODetailItem()" style="font-size:11px;padding:4px 10px">+ Agregar</button>
           ` : ''}
@@ -8334,7 +8344,7 @@ async function openPODetail(id) {
 
       ${(po.split_parent || (po.split_children && po.split_children.length)) ? `
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🔀 Trazabilidad de división por proveedor</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Trazabilidad de división por proveedor</div>
         ${po.split_parent ? `
           <div style="font-size:13px;margin-bottom:6px">
             Esta OC nació al dividir la OC madre
@@ -8353,7 +8363,7 @@ async function openPODetail(id) {
       </div>` : ''}
 
       <div class="card" style="padding:12px 16px;margin-bottom:4px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">📝 Observaciones</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Observaciones</div>
         <textarea class="form-textarea" id="pod-notes" rows="2" ${canEdit && !esTerminal?'':'readonly'} placeholder="—">${escapeHtml(po.notes||'')}</textarea>
       </div>`,
       (() => {
@@ -8362,17 +8372,17 @@ async function openPODetail(id) {
 
         // Siempre presente
         btns.push({ label:'Cerrar', cls:'btn-secondary', fn: closeModal });
-        btns.push({ label:'🖨 Imprimir', cls:'btn-secondary', fn: () => { closeModal(); printPO(id); } });
+        btns.push({ label:'Imprimir', cls:'btn-secondary', fn: () => { closeModal(); printPO(id); } });
 
         // 📎 Presupuesto adjunto — se trae aparte (carga diferida) para no
         // ralentizar la apertura de la OC con el base64.
         if (po.tiene_presupuesto) {
-          btns.push({ label:'📎 Ver presupuesto', cls:'btn-secondary', fn: () => verPresupuestoOC(id) });
+          btns.push({ label:'Ver presupuesto', cls:'btn-secondary', fn: () => verPresupuestoOC(id) });
         }
 
         // OC cerrada: dueño/gerencia pueden reabrirla (para corregir, ej. anular una recepción).
         if (po.status === 'cerrada' && ['dueno','gerencia'].includes(role)) {
-          btns.push({ label:'🔓 Reabrir OC', cls:'btn-warn', fn: () => reabrirOC(id) });
+          btns.push({ label:'Reabrir OC', cls:'btn-warn', fn: () => reabrirOC(id) });
         }
 
         // Si la OC está rechazada/cerrada, solo cerrar/imprimir (+ reabrir si corresponde).
@@ -8384,14 +8394,14 @@ async function openPODetail(id) {
         // Botón de guardar cambios — solo si el rol puede editar
         // (Los artículos ya son editables inline cuando canEdit, no hace falta botón aparte)
         if (canEdit) {
-          btns.push({ label:'💾 Guardar cambios', cls:'btn-primary', fn: () => savePODetail(id) });
+          btns.push({ label:'Guardar cambios', cls:'btn-primary', fn: () => savePODetail(id) });
         }
 
         // 🔀 Dividir por proveedor — OC consolidada de una OT. Compras asigna un
         // proveedor por ítem y genera una OC por proveedor (con trazabilidad).
         if (window._podFromOT && ['pendiente_cotizacion','en_cotizacion'].includes(po.status)
             && (role === 'compras' || ['dueno','gerencia'].includes(role))) {
-          btns.push({ label:'🔀 Dividir por proveedor', cls:'btn-warn', fn: () => dividirOCPorProveedor(id) });
+          btns.push({ label:'Dividir por proveedor', cls:'btn-warn', fn: () => dividirOCPorProveedor(id) });
         }
 
         // ══════════════════════════════════════════════
@@ -8400,17 +8410,17 @@ async function openPODetail(id) {
 
         // 📝 Pendiente cotización → compras/dueño toman
         if (po.status === 'pendiente_cotizacion' && (role === 'compras' || ['dueno','gerencia'].includes(role))) {
-          btns.push({ label:'🔎 Tomar cotización', cls:'btn-primary', fn: () => tomarCotizacionOC(id) });
+          btns.push({ label:'Tomar cotización', cls:'btn-primary', fn: () => tomarCotizacionOC(id) });
         }
 
         // 🔎 En cotización → compras/dueño aprueban (con datos completos)
         if (po.status === 'en_cotizacion' && (role === 'compras' || ['dueno','gerencia'].includes(role))) {
-          btns.push({ label:'✅ Aprobar con precios', cls:'btn-primary', fn: () => aprobarOC(id) });
+          btns.push({ label:'Aprobar con precios', cls:'btn-primary', fn: () => aprobarOC(id) });
         }
 
         // 📤 Aprobada compras → compras/dueño marcan enviada al proveedor (paso obligatorio)
         if (po.status === 'aprobada_compras' && (role === 'compras' || ['dueno','gerencia'].includes(role))) {
-          btns.push({ label:'📤 Marcar enviada al proveedor', cls:'btn-primary', fn: () => marcarEnviadaOC(id) });
+          btns.push({ label:'Marcar enviada al proveedor', cls:'btn-primary', fn: () => marcarEnviadaOC(id) });
         }
 
         // ✅ Enviada al proveedor → tesorería/dueño confirman pago
@@ -8437,7 +8447,7 @@ async function openPODetail(id) {
           ['dueno','gerencia','jefe_mantenimiento','paniol','contador','compras','gerente_sucursal'].includes(role)
           && (role !== 'gerente_sucursal' || esMismaSucursalRecepcion);
         if (puedeRecibirMercaderia && rolPuedeRecibir) {
-          btns.push({ label:'📦 Recibir mercadería', cls:'btn-primary', fn: () => abrirModalRecepciones(id) });
+          btns.push({ label:'Recibir mercadería', cls:'btn-primary', fn: () => abrirModalRecepciones(id) });
         }
 
         // 📄 Facturas (disponible desde aprobada_compras en adelante, incluida cerrada
@@ -8451,8 +8461,8 @@ async function openPODetail(id) {
         // 🔒 Cerrar OC manualmente (sobre todo para OC abiertas/servicios).
         // El cierre automático (pago + entrega total) ocurre solo; este botón es para
         // cerrar a mano cuando el circuito no se completa por cantidad.
-        if (['enviada_proveedor','pagada','recibida'].includes(po.status) && ['dueno','gerencia','compras'].includes(role)) {
-          btns.push({ label:'🔒 Cerrar OC', cls:'btn-secondary', fn: () => cerrarOC(id) });
+        if (['enviada_proveedor','pagada'].includes(po.status) && ['dueno','gerencia','compras'].includes(role)) {
+          btns.push({ label:'Cerrar OC', cls:'btn-secondary', fn: () => cerrarOC(id) });
         }
 
         // ══════════════════════════════════════════════
@@ -8473,7 +8483,7 @@ async function openPODetail(id) {
         // ❌ Rechazar (cierre definitivo)
         const puedeRechazar = (
           (['jefe_mantenimiento','paniol','contador'].includes(role) && esCreador && po.status === 'pendiente_cotizacion') ||
-          (role === 'compras' && ['pendiente_cotizacion','en_cotizacion','aprobada_compras'].includes(po.status)) ||
+          (role === 'compras' && ['pendiente_cotizacion','en_cotizacion'].includes(po.status)) ||
           (role === 'tesoreria' && po.status === 'enviada_proveedor') ||
           ['dueno','gerencia'].includes(role)
         );
@@ -8593,7 +8603,7 @@ async function savePODetail(id) {
       if (!res2.ok) { const e = await res2.json(); showToast('error', e.error||'Error al guardar artículos'); return; }
     }
 
-    showToast('ok','✅ Cambios guardados');
+    showToast('ok','Cambios guardados');
     // Reabrir el modal con datos frescos (no sacar al usuario del contexto)
     await openPODetail(id);
     // Refrescar listado en paralelo
@@ -8644,9 +8654,9 @@ async function dividirOCPorProveedor(id) {
 
     if (data.dividida) {
       const codes = (data.hijas || []).map(h => h.code).join(', ');
-      showToast('ok', `✅ OC dividida en: ${codes}`);
+      showToast('ok', `OC dividida en: ${codes}`);
     } else {
-      showToast('ok', '✅ Proveedor asignado a la OC');
+      showToast('ok', 'Proveedor asignado a la OC');
     }
     await openPODetail(id);
     loadPOList();
@@ -9301,7 +9311,7 @@ async function openSucursalesConfigModal() {
   try { await loadSucursalesFromAPI(true); } catch(e) {}
   window._sucList = (App.config?.bases || []).slice();
   renderSucursalesModalBody();
-  openModal('🏢 Sucursales', '<div id="suc-modal-body"></div>', [
+  openModal('Sucursales', '<div id="suc-modal-body"></div>', [
     { label: 'Cerrar', cls: 'btn-secondary', fn: closeModal },
   ]);
   setTimeout(renderSucursalesModalBody, 0);
@@ -9381,7 +9391,7 @@ async function openAreasConfigModal() {
       +'</div>';
   }).join('');
 
-  openModal('⚙️ Configurar áreas por sucursal', rows, [
+  openModal('Configurar áreas por sucursal', rows, [
     { label:'Cancelar',          cls:'btn-secondary', fn: closeModal },
     { label:'Guardar áreas',     cls:'btn-primary',   fn: saveAreasConfig },
   ]);
@@ -9627,7 +9637,7 @@ async function marcarEnviadaOC(id) {
   try {
     const r = await apiFetch('/api/purchase-orders/' + id + '/marcar-enviada', { method: 'POST' });
     if (!r.ok) { const e = await r.json(); showToast('error', e.error || 'Error al marcar enviada'); return; }
-    showToast('ok', '📤 OC marcada como enviada al proveedor');
+    showToast('ok', 'OC marcada como enviada al proveedor');
     closeModal();
     await loadPOList();
   } catch(err) { showToast('error', err.message || 'Error'); }
@@ -9639,7 +9649,7 @@ async function cerrarOC(id) {
   try {
     const r = await apiFetch('/api/purchase-orders/' + id + '/cerrar', { method: 'POST' });
     if (!r.ok) { const e = await r.json(); showToast('error', e.error || 'Error al cerrar OC'); return; }
-    showToast('ok', '🔒 OC cerrada');
+    showToast('ok', 'OC cerrada');
     closeModal();
     await loadPOList();
   } catch(err) { showToast('error', err.message || 'Error'); }
@@ -9651,7 +9661,7 @@ async function reabrirOC(id) {
   try {
     const r = await apiFetch('/api/purchase-orders/' + id + '/reabrir', { method: 'POST' });
     if (!r.ok) { const e = await r.json(); showToast('error', e.error || 'Error al reabrir OC'); return; }
-    showToast('ok', '🔓 OC reabierta');
+    showToast('ok', 'OC reabierta');
     closeModal();
     await loadPOList();
   } catch(err) { showToast('error', err.message || 'Error'); }
@@ -9663,7 +9673,7 @@ async function tomarCotizacionOC(id) {
   try {
     const r = await apiFetch('/api/purchase-orders/' + id + '/tomar-cotizacion', { method: 'POST' });
     if (!r.ok) { const e = await r.json(); showToast('error', e.error || 'Error al tomar la OC'); return; }
-    showToast('ok', '🔎 OC tomada para cotizar');
+    showToast('ok', 'OC tomada para cotizar');
     closeModal();
     await loadPOList();
   } catch(err) { showToast('error', err.message || 'Error'); }
@@ -9737,7 +9747,7 @@ async function aprobarOC(id) {
       showToast('error', err.error || 'Error al aprobar la OC');
       return;
     }
-    showToast('ok', '✅ OC aprobada y enviada al proveedor');
+    showToast('ok', 'OC aprobada y enviada al proveedor');
     closeModal();
     await renderPurchaseOrders();
   } catch (err) {
@@ -9760,7 +9770,7 @@ async function pagarOC(id) {
       showToast('error', err.error || 'Error al confirmar el pago');
       return;
     }
-    showToast('ok', '💰 Pago confirmado');
+    showToast('ok', 'Pago confirmado');
     closeModal();
     await renderPurchaseOrders();
   } catch (err) {
@@ -9790,13 +9800,12 @@ async function renderSuppliers() {
   root.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
       <div>
-        <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text)">🏢 Proveedores</h2>
-        <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Catálogo de proveedores con datos fiscales y condiciones comerciales</p>
+        <p style="font-size:13px;color:var(--text3);margin:0">Catálogo de proveedores con datos fiscales y condiciones comerciales</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-secondary btn-sm" onclick="_supExportPDF()">📄 PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="_supExportPDF()">PDF</button>
         ${['dueno','gerencia','compras','contador','tesoreria'].includes(App.currentUser?.role) ?
-          `<button class="btn btn-secondary btn-sm" onclick="verRankingProveedores()">🏆 Ranking de gasto</button>` : ''}
+          `<button class="btn btn-secondary btn-sm" onclick="verRankingProveedores()">Ranking de gasto</button>` : ''}
         ${canCreate ? `<button class="btn btn-primary" onclick="openNewSupplierModal()">+ Nuevo proveedor</button>` : ''}
       </div>
     </div>
@@ -9804,12 +9813,12 @@ async function renderSuppliers() {
     <div id="sup-kpi-row" class="kpi-row" style="margin-bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
       <div class="kpi-card"><div class="kpi-label">Total proveedores</div><div class="kpi-value" style="color:var(--text)" id="sup-kpi-total">—</div><div class="kpi-trend">registrados</div></div>
       <div class="kpi-card ok"><div class="kpi-label">Activos</div><div class="kpi-value ok" id="sup-kpi-activos">—</div><div class="kpi-trend">habilitados para operar</div></div>
-      <div class="kpi-card" style="border-color:rgba(217,119,6,.35)"><div class="kpi-label">Suspendidos</div><div class="kpi-value" style="color:var(--warn)" id="sup-kpi-susp">—</div><div class="kpi-trend">pendientes de revisión</div></div>
-      <div class="kpi-card" style="border-color:rgba(220,38,38,.35)"><div class="kpi-label">Blacklist</div><div class="kpi-value" style="color:var(--danger)" id="sup-kpi-black">—</div><div class="kpi-trend">no operar</div></div>
+      <div class="kpi-card"><div class="kpi-label">Suspendidos</div><div class="kpi-value" style="color:var(--warn)" id="sup-kpi-susp">—</div><div class="kpi-trend">pendientes de revisión</div></div>
+      <div class="kpi-card"><div class="kpi-label">Blacklist</div><div class="kpi-value" style="color:var(--danger)" id="sup-kpi-black">—</div><div class="kpi-trend">no operar</div></div>
     </div>
 
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input id="sup-search" type="text" placeholder="🔍 Buscar nombre, CUIT, contacto..." value="${App.supTable.search}"
+      <input id="sup-search" type="text" placeholder="Buscar nombre, CUIT, contacto..." value="${App.supTable.search}"
         oninput="App.supTable.search=this.value;_supRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
@@ -9831,7 +9840,7 @@ async function renderSuppliers() {
       <div style="overflow-x:auto">
         <table id="sup-table" style="width:100%;border-collapse:collapse;font-size:13px">
           <thead id="sup-thead"></thead>
-          <tbody id="sup-tbody"><tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text3)">⏳ Cargando...</td></tr></tbody>
+          <tbody id="sup-tbody"><tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text3)">Cargando...</td></tr></tbody>
         </table>
       </div>
       <div id="sup-footer" style="padding:10px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);display:flex;justify-content:space-between;align-items:center;background:var(--bg2)"></div>
@@ -9870,7 +9879,7 @@ async function loadSuppliersList() {
 
 function _supRenderKPIs() {
   const d = App.supTable.rawData || [];
-  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const set = (id, val) => { const el = document.getElementById(id); if (el) { el.textContent = val; if (!val) el.style.color = 'var(--text)'; } };
   set('sup-kpi-total',   d.length);
   set('sup-kpi-activos', d.filter(s => s.status === 'activo').length);
   set('sup-kpi-susp',    d.filter(s => s.status === 'suspendido').length);
@@ -9952,7 +9961,7 @@ function _supRenderRow(s) {
     blacklist:   'var(--danger)',
   };
   const statusLabels = {
-    activo:      '✅ Activo',
+    activo:      'Activo',
     suspendido:  '⏸ Suspendido',
     blacklist:   '🚫 Blacklist',
   };
@@ -9999,7 +10008,7 @@ function _supRenderRow(s) {
     <td style="padding:10px 12px;white-space:nowrap;text-align:right">
       <button class="btn btn-secondary btn-sm" onclick="openSupplierDetail('${s.id}')">Ver</button>
       ${['dueno','gerencia','compras','contador','tesoreria'].includes(App.currentUser?.role) ?
-        `<button class="btn btn-secondary btn-sm" onclick="verCuentaProveedor('${s.id}')" style="margin-left:4px">📒 Cuenta</button>` : ''}
+        `<button class="btn btn-secondary btn-sm" onclick="verCuentaProveedor('${s.id}')" style="margin-left:4px">Cuenta</button>` : ''}
       ${['dueno','gerencia','paniol','proveedores'].includes(App.currentUser?.role) ?
         `<button class="btn btn-secondary btn-sm" onclick="openEditSupplierModal('${s.id}')" style="margin-left:4px">Editar</button>` : ''}
     </td>
@@ -10223,7 +10232,7 @@ function _openSupplierModal(existing) {
     isEdit ? `Editar proveedor — ${escapeHtml(s.name)}` : 'Nuevo proveedor',
     body,
     [
-      ...(isEdit && canDeleteSupplier ? [{ label: '🗑 Eliminar', cls: 'btn-danger', fn: () => _supDelete(s.id) }] : []),
+      ...(isEdit && canDeleteSupplier ? [{ label: 'Eliminar', cls: 'btn-danger', fn: () => _supDelete(s.id) }] : []),
       { label: 'Cancelar', cls: 'btn-secondary', fn: closeModal },
       { label: isEdit ? 'Guardar cambios' : 'Crear proveedor', cls: 'btn-primary', fn: () => _supSave(isEdit ? s.id : null) },
     ]
@@ -10314,7 +10323,7 @@ async function openSupplierDetail(id) {
 
   const formaPagoLabel = { contado: 'Contado', cuenta_corriente: `CC a ${sup.cc_dias||'—'} días`, cheque: 'Cheque', echeq: 'E-cheq', transferencia: 'Transferencia' }[sup.forma_pago] || '—';
   const ivaLabel = { responsable_inscripto: 'Responsable Inscripto', monotributo: 'Monotributo', exento: 'Exento', consumidor_final: 'Consumidor final' }[sup.iva_condition] || '—';
-  const statusBadge = { activo: '✅ Activo', suspendido: '⏸ Suspendido', blacklist: '🚫 Blacklist' }[sup.status] || sup.status;
+  const statusBadge = { activo: 'Activo', suspendido: 'Suspendido', blacklist: 'Blacklist' }[sup.status] || sup.status;
 
   const body = `
     <div style="max-height:70vh;overflow-y:auto">
@@ -10328,12 +10337,12 @@ async function openSupplierDetail(id) {
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;margin-bottom:16px">
         <div>
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">🏢 Fiscal</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">Fiscal</div>
           <div style="padding:8px 0"><b>CUIT:</b> <span style="font-family:var(--mono)">${escapeHtml(sup.cuit||'—')}</span></div>
           <div style="padding:4px 0"><b>IVA:</b> ${ivaLabel}</div>
         </div>
         <div>
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">📞 Contacto</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">Contacto</div>
           <div style="padding:4px 0"><b>Persona:</b> ${sup.contact_person||'—'}</div>
           <div style="padding:4px 0"><b>Tel:</b> <span style="font-family:var(--mono)">${sup.phone||'—'}</span></div>
           <div style="padding:4px 0"><b>Email:</b> ${escapeHtml(sup.email||'—')}</div>
@@ -10343,19 +10352,19 @@ async function openSupplierDetail(id) {
 
       ${sup.address || sup.city ? `
       <div style="padding:12px;background:var(--bg3);border-radius:var(--radius);font-size:13px;margin-bottom:16px">
-        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:6px">📍 Dirección</div>
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:6px">Dirección</div>
         ${sup.address||''} ${sup.address&&sup.city?', ':''}${sup.city||''} ${sup.province?'('+sup.province+')':''} ${sup.postal_code?'- CP '+sup.postal_code:''}
       </div>` : ''}
 
       ${(sup.rubros||[]).length ? `
       <div style="margin-bottom:16px">
-        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">🏷 Rubros</div>
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">Rubros</div>
         ${sup.rubros.map(r => `<span style="display:inline-block;background:var(--accent);color:white;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-right:5px;margin-bottom:5px">${r}</span>`).join('')}
       </div>` : ''}
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
         <div style="padding:12px;background:var(--bg3);border-radius:var(--radius)">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">💰 Condiciones</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">Condiciones</div>
           <div style="font-size:13px;padding:3px 0"><b>Pago:</b> ${formaPagoLabel}</div>
           <div style="font-size:13px;padding:3px 0"><b>Moneda:</b> ${sup.moneda||'ARS'}</div>
           ${sup.discount_pct ? `<div style="font-size:13px;padding:3px 0"><b>Desc:</b> ${sup.discount_pct}%</div>` : ''}
@@ -10364,7 +10373,7 @@ async function openSupplierDetail(id) {
         </div>
         ${sup.bank_name || sup.bank_cbu ? `
         <div style="padding:12px;background:var(--bg3);border-radius:var(--radius)">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">🏦 Bancario</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:8px">Bancario</div>
           ${sup.bank_name ? `<div style="font-size:13px;padding:3px 0"><b>Banco:</b> ${sup.bank_name}</div>` : ''}
           ${sup.bank_cbu ? `<div style="font-size:12px;padding:3px 0;font-family:var(--mono)"><b>CBU:</b> ${sup.bank_cbu}</div>` : ''}
           ${sup.bank_alias ? `<div style="font-size:12px;padding:3px 0;font-family:var(--mono)"><b>Alias:</b> ${sup.bank_alias}</div>` : ''}
@@ -10373,13 +10382,13 @@ async function openSupplierDetail(id) {
 
       ${sup.notes ? `
       <div style="padding:12px;background:rgba(217,119,6,.10);border-left:3px solid var(--warn);border-radius:var(--radius);font-size:13px;margin-bottom:10px">
-        <div style="font-size:10px;color:var(--warn);text-transform:uppercase;font-weight:700;margin-bottom:4px">📝 Notas</div>
+        <div style="font-size:10px;color:var(--warn);text-transform:uppercase;font-weight:700;margin-bottom:4px">Notas</div>
         ${escapeHtml(sup.notes)}
       </div>` : ''}
 
       ${sup.blacklist_reason ? `
       <div style="padding:12px;background:rgba(220,38,38,.10);border-left:3px solid var(--danger);border-radius:var(--radius);font-size:13px">
-        <div style="font-size:10px;color:var(--danger);text-transform:uppercase;font-weight:700;margin-bottom:4px">🚫 Razón blacklist</div>
+        <div style="font-size:10px;color:var(--danger);text-transform:uppercase;font-weight:700;margin-bottom:4px">Razón blacklist</div>
         ${escapeHtml(sup.blacklist_reason)}
       </div>` : ''}
     </div>
@@ -10562,7 +10571,7 @@ function _labAddRow() {
       <input class="form-input" id="lab-notes" placeholder="Qué hizo exactamente, observaciones, etc.">
     </div>
   `;
-  openModal('⏱️ Agregar parte de trabajo', body, [
+  openModal('Agregar parte de trabajo', body, [
     { label: 'Cancelar', cls: 'btn-secondary', fn: () => { closeModal(); openEditOTModal(window._labCurrentOtId); } },
     { label: 'Guardar parte', cls: 'btn-primary', fn: _labSave },
   ]);
@@ -10799,7 +10808,7 @@ function _partsAddExternalLabor() {
       <input class="form-input" id="pnew-labor-desc" placeholder="Ej: rectificación, soldadura, mano de obra taller externo">
     </div>
   `;
-  openModal('🧰 Tercerizar mano de obra', body, [
+  openModal('Tercerizar mano de obra', body, [
     { label: 'Cancelar', cls: 'btn-secondary', fn: () => { closeModal(); openEditOTModal(window._labCurrentOtId); } },
     { label: 'Generar OC', cls: 'btn-primary', fn: _partsSaveExternalLabor },
   ]);
@@ -10847,8 +10856,8 @@ async function _partsAddRow() {
     <div class="form-group">
       <label class="form-label">Origen *</label>
       <select class="form-select" id="pnew-origin" onchange="_partsOriginChanged()">
-        <option value="externo">🛒 Externo (genera OC a Compras)</option>
-        <option value="stock">📦 Pañol (usar stock existente)</option>
+        <option value="externo">Externo (genera OC a Compras)</option>
+        <option value="stock">Pañol (usar stock existente)</option>
       </select>
     </div>
 
@@ -10889,7 +10898,7 @@ async function _partsAddRow() {
       </div>
     </div>
   `;
-  openModal('🔧 Agregar repuesto a la OT', body, [
+  openModal('Agregar repuesto a la OT', body, [
     { label: 'Cancelar', cls: 'btn-secondary', fn: () => { closeModal(); openEditOTModal(window._labCurrentOtId); } },
     { label: 'Agregar', cls: 'btn-primary', fn: _partsSave },
   ]);
@@ -11186,7 +11195,7 @@ function openVehicleHistoryModal(vehicleCode) {
     'rechazada':            'var(--danger)',
   };
 
-  openModal(`📋 Historial completo — ${escapeHtml(v.code)} (${escapeHtml(v.plate || '—')})`, `
+  openModal(`Historial completo — ${escapeHtml(v.code)} (${escapeHtml(v.plate || '—')})`, `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:12px">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
         <div><b>${escapeHtml(v.brand || '—')} ${escapeHtml(v.model || '')}</b></div>
@@ -11216,7 +11225,7 @@ function openVehicleHistoryModal(vehicleCode) {
 
     <!-- OTs -->
     <div style="margin-bottom:18px">
-      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">🔧 Órdenes de trabajo recientes</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Órdenes de trabajo recientes</div>
       ${ots.length === 0 ? '<div style="color:var(--text3);font-size:12px;padding:10px;text-align:center">Sin OTs registradas para esta unidad</div>' : `
         <table style="width:100%;font-size:12px">
           <thead>
@@ -11245,7 +11254,7 @@ function openVehicleHistoryModal(vehicleCode) {
 
     <!-- OCs -->
     <div style="margin-bottom:18px">
-      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">🛒 Órdenes de compra recientes</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Órdenes de compra recientes</div>
       ${ocs.length === 0 ? '<div style="color:var(--text3);font-size:12px;padding:10px;text-align:center">Sin OCs registradas para esta unidad</div>' : `
         <table style="width:100%;font-size:12px">
           <thead>
@@ -11272,7 +11281,7 @@ function openVehicleHistoryModal(vehicleCode) {
 
     <!-- Combustible -->
     <div style="margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">⛽ Cargas de combustible recientes</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Cargas de combustible recientes</div>
       ${fuels.length === 0 ? '<div style="color:var(--text3);font-size:12px;padding:10px;text-align:center">Sin cargas de combustible registradas</div>' : `
         <table style="width:100%;font-size:12px">
           <thead>
@@ -11301,8 +11310,8 @@ function openVehicleHistoryModal(vehicleCode) {
       Mostrando las últimas 10 entradas de cada tipo. Para ver historial completo, ir al módulo correspondiente.
     </div>
   `, [
-    { label: '🔧 Ir a OTs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('workorders'); } },
-    { label: '🛒 Ir a OCs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('purchase_orders'); } },
+    { label: 'Ir a OTs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('workorders'); } },
+    { label: 'Ir a OCs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('purchase_orders'); } },
     { label: 'Cerrar', cls: 'btn-primary', fn: closeModal },
   ]);
 }
@@ -11346,7 +11355,7 @@ function openFuelVehicleTicket(logId) {
   const ppuVal = parseFloat(f.ppu || 0);
   const totalVal = (parseFloat(f.liters)||0) * (parseFloat(f.ppu)||0);
 
-  openModal(`🧾 Ticket ${code}`, `
+  openModal(`Ticket ${code}`, `
     <div id="fuel-vehicle-ticket-print" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px">
       <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px">
         <div>
@@ -11377,8 +11386,8 @@ function openFuelVehicleTicket(logId) {
       </div>
     </div>
   `, [
-    ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'✏️ Editar', cls:'btn-secondary', fn: () => openEditFuelLog(logId) }] : []),
-    { label:'🖨 Imprimir ticket', cls:'btn-primary', fn: () => printFuelVehicleTicket(logId) },
+    ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'Editar', cls:'btn-secondary', fn: () => openEditFuelLog(logId) }] : []),
+    { label:'Imprimir ticket', cls:'btn-primary', fn: () => printFuelVehicleTicket(logId) },
     { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
   ]);
 }
@@ -11391,8 +11400,8 @@ function openEditFuelLog(logId) {
   const val = v => escapeHtml(v === null || v === undefined ? '' : String(v));
   const _v = (App.data.vehicles||[]).find(x => x.code === f.vehicle);
   const lectura = (_v && isAutoelevador(_v)) ? 'Horómetro (h)' : 'Odómetro (km)';
-  openModal(`✏️ Editar carga ${_fuelVehicleTicketCode(f)}`, `
-    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Unidad <b>${escapeHtml(f.vehicle || '—')}</b> · ${escapeHtml(f.date || '')}</div>
+  openModal(`Editar carga ${_fuelVehicleTicketCode(f)}`, `
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Unidad <b>${escapeHtml(f.vehicle || '—')}</b> · ${fechaCorta(f.date, true)}</div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Litros</label><input class="form-input" type="number" id="efl-liters" min="1" value="${val(f.liters)}"></div>
       <div class="form-group"><label class="form-label">Precio por litro ($)</label><input class="form-input" type="number" id="efl-ppu" step="0.01" value="${f.ppu ? val(f.ppu) : ''}"></div>
@@ -11436,7 +11445,7 @@ async function saveEditFuelLog(logId) {
     return;
   }
   closeModal();
-  showToast('ok', '✅ Carga de combustible actualizada');
+  showToast('ok', 'Carga de combustible actualizada');
   try { await loadInitialData(); } catch(_) {}
   renderFuel();
 }
@@ -11497,10 +11506,10 @@ function _renderFuelLogRows(logs) {
     const readUnit  = isFork ? 'h' : 'km';
     const readLabel = isFork ? 'Horómetro' : 'Odómetro';
     return `<tr>
-    <td data-label="Fecha" class="td-mono" style="font-size:11px">${f.date || '—'}</td>
+    <td data-label="Fecha" class="td-mono" style="font-size:11px">${fechaCorta(f.date, true)}</td>
     <td data-label="Unidad" class="td-main">${f.vehicle || '—'}</td>
     <td data-label="Chofer">${escapeHtml(f.driver || '—')}${f.cargado_por && f.cargado_por !== '—' && f.cargado_por !== f.driver ? `<div style="font-size:10px;color:var(--text3)">cargó: ${escapeHtml(f.cargado_por)}</div>` : ''}</td>
-    <td data-label="Tipo"><span class="badge ${f.fuel_type==='urea'?'badge-info':'badge-ok'}" style="font-size:10px">${f.fuel_type==='urea'?'🔵 Urea':(f.fuel_type==='nafta'?'🟢 Nafta':'🟡 Gasoil')}</span></td>
+    <td data-label="Tipo"><span class="badge ${f.fuel_type==='urea'?'badge-info':'badge-ok'}" style="font-size:10px">${f.fuel_type==='urea'?'Urea':(f.fuel_type==='nafta'?'Nafta':'Gasoil')}</span></td>
     <td data-label="Litros" class="td-mono">${f.liters || 0} L</td>
     <td data-label="${readLabel}" class="td-mono">${f.km > 0 ? f.km.toLocaleString('es-AR')+' '+readUnit : '—'}</td>
     <td data-label="Rendimiento" class="td-mono">${(() => {
@@ -11526,15 +11535,15 @@ function _renderFuelLogRows(logs) {
     <td data-label="">
       <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
         ${_fuelIsCisternaVehicleLog(f)
-          ? `<button class="btn btn-secondary btn-sm" onclick="openFuelVehicleTicket('${f.id}')" title="Ticket interno de cisterna a vehículo">🧾 Ticket</button>`
+          ? `<button class="btn btn-secondary btn-sm" onclick="openFuelVehicleTicket('${f.id}')" title="Ticket interno de cisterna a vehículo">Ticket</button>`
           : (f.ticket_image
-              ? `<button class="btn btn-secondary btn-sm" onclick="viewTicket('${f.id}')" title="Ver foto del ticket">📷 Foto</button>`
+              ? `<button class="btn btn-secondary btn-sm" onclick="viewTicket('${f.id}')" title="Ver foto del ticket">Foto</button>`
               : '<span style="color:var(--text3);font-size:11px">sin ticket</span>')}
         ${f.ticket_image && _fuelIsCisternaVehicleLog(f)
-          ? `<button class="btn btn-secondary btn-sm" onclick="viewTicket('${f.id}')" title="Ver foto adjunta">📷</button>`
+          ? `<button class="btn btn-secondary btn-sm" onclick="viewTicket('${f.id}')" title="Ver foto adjunta">${uiIcon('camera')}</button>`
           : ''}
-        ${_fuelPuedeEditarTickets(App.currentUser?.role) ? `<button class="btn btn-secondary btn-sm" onclick="openEditFuelLog('${f.id}')" title="Editar carga" style="padding:4px 8px">✏️</button>` : ''}
-        ${App.currentUser?.role === 'dueno' ? `<button class="btn btn-danger btn-sm" onclick="deleteFuelLog('${f.id}','${f.vehicle}',${f.liters})" title="Eliminar" style="padding:4px 8px">🗑</button>` : ''}
+        ${_fuelPuedeEditarTickets(App.currentUser?.role) ? `<button class="btn btn-secondary btn-sm" onclick="openEditFuelLog('${f.id}')" title="Editar carga" style="padding:4px 8px">${uiIcon('edit')}</button>` : ''}
+        ${App.currentUser?.role === 'dueno' ? `<button class="btn btn-danger btn-sm" onclick="deleteFuelLog('${f.id}','${f.vehicle}',${f.liters})" title="Eliminar" style="padding:4px 8px">${uiIcon('trash')}</button>` : ''}
       </div>
     </td>
   </tr>`;
@@ -11708,12 +11717,12 @@ function viewTicket(logId) {
       openFuelVehicleTicket(logId);
       return;
     }
-    openModal('🧾 Ticket de carga', `
+    openModal('Ticket de carga', `
       <div style="text-align:center;padding:20px">
         <div style="font-size:36px;margin-bottom:12px">📭</div>
         <div style="font-size:14px;color:var(--text3)">Esta carga no tiene ticket adjunto.</div>
         <div style="font-size:12px;color:var(--text3);margin-top:12px">
-          Fecha: <b>${f.date}</b> · Unidad: <b>${f.vehicle}</b><br>
+          Fecha: <b>${fechaCorta(f.date, true)}</b> · Unidad: <b>${f.vehicle}</b><br>
           Litros: <b>${f.liters} L</b> · Total: <b>$${(f.total||0).toLocaleString('es-AR')}</b>
         </div>
       </div>
@@ -11721,7 +11730,7 @@ function viewTicket(logId) {
     return;
   }
 
-  openModal(`🧾 Ticket — ${f.vehicle} · ${f.date}`, `
+  openModal(`Ticket — ${f.vehicle} · ${fechaCorta(f.date, true)}`, `
     <div style="background:var(--bg3);padding:10px;border-radius:var(--radius);margin-bottom:14px;font-size:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
       <div><b>Unidad</b><br>${f.vehicle}</div>
       <div><b>Chofer</b><br>${escapeHtml(f.driver || '—')}</div>

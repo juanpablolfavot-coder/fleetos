@@ -14,8 +14,25 @@ function uiIcon(name) {
     more: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     alert: '<path d="m12 3 10 18H2zM12 9v5M12 17v1"/>',
     users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/>',
+    workorders: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5"/>',
+    tires: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    suppliers: '<path d="M4 21V4h10v17M14 9h6v12M2 21h20M7 8h1M10 8h1M7 12h1M10 12h1M7 16h1M10 16h1M17 13h.01M17 17h.01"/>',
+    assets: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18M12 12v2"/>',
+    config: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/>',
+    tiempos_panel: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+    auditor_panel: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 11l2 2 4-5"/>',
+    chofer_panel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10h17M12 14v7"/>',
+    contador_panel: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/>',
+    tesoreria_panel: '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M5 9h.01M19 16h.01"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6"/>',
+    print: '<path d="M7 8V3h10v5M7 17H4V8h16v9h-3"/><path d="M7 14h10v7H7z"/>',
+    edit: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+    pin: '<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
   };
-  const aliases = { workorders:'maintenance', tires:'flota', auditor_panel:'costs', contador_panel:'costs', suppliers:'stock', assets:'stock', config:'maintenance', chofer_panel:'fleet', proveedor_panel:'documents', tesoreria_panel:'purchase_orders', tiempos_panel:'costs' };
+  const aliases = { proveedor_panel:'documents' };
   return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths[aliases[name]] || paths.dashboard}</svg>`;
 }
 
@@ -103,7 +120,7 @@ function uiHeading(title, subtitle) {
 }
 
 function uiAttentionRow(icon, title, detail, page, action) {
-  return `<div class="attention-row"><span class="attention-icon">${uiIcon(icon)}</span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p></div><button class="btn btn-primary" onclick="navigate('${page}')">${escapeHtml(action)} <span aria-hidden="true">→</span></button></div>`;
+  return `<div class="attention-row"><span class="attention-icon">${uiIcon(icon)}</span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p></div><button class="btn btn-secondary" onclick="navigate('${page}')">${escapeHtml(action)} <span aria-hidden="true">→</span></button></div>`;
 }
 
 function renderModernHome() {
@@ -114,19 +131,19 @@ function renderModernHome() {
   const heroCopy = isDriver
     ? {
         eyebrow: 'TU JORNADA EN RUTA',
-        title: 'Tu viaje.<br>Todo bajo control.',
         description: 'Tu unidad, novedades y tareas del día, en un mismo lugar.',
       }
     : {
         eyebrow: 'TU CENTRO DE OPERACIONES',
-        title: 'Tu flota.<br>Una visión más clara.',
         description: 'Vehículos, mantenimiento y gestión, en un mismo lugar.',
       };
   const pending = _homePendientes(modules);
   const maintenance = maintResumen();
-  const attention = pending.length ? `<section class="attention-panel"><h2>Requiere tu atención</h2><p>Los pendientes de tus secciones, ordenados por prioridad.</p>${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.tone === 'danger' ? 'Requiere revisión' : 'Próximo a resolver', p.nav, 'Revisar')).join('')}</section>` : '';
-  root.innerHTML = uiHeading(`Hola, ${(App.currentUser?.name || '').split(' ')[0]}`, 'Tu jornada, organizada. Encontrá lo que necesitás y seguí trabajando.') + `
-    <section class="home-welcome"><div><span class="eyebrow">${heroCopy.eyebrow}</span><h2>${heroCopy.title}</h2><p>${heroCopy.description}</p>${uiAllowed('dashboard') ? '<button class="btn btn-primary" onclick="navigate(\'dashboard\')">Ver resumen operativo →</button>' : ''}</div><figure class="home-truck"><video src="/videos/inicio-portada.mp4" poster="/images/portada-final.jpg" muted playsinline autoplay preload="auto" width="1280" height="720" aria-label="Camión de Expreso Biletta. Abrimos las lonas de tu centro de operaciones."></video></figure></section>
+  const attention = pending.length ? `<section class="attention-panel"><h2>Requiere tu atención</h2><div class="attention-grid">${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.tone === 'danger' ? 'Requiere revisión' : 'Próximo a resolver', p.nav, 'Revisar')).join('')}</div></section>` : '';
+  // El saludo va DENTRO de la portada, que es baja: así los pendientes y los
+  // accesos entran en la primera pantalla sin perder la imagen de la empresa.
+  root.innerHTML = `
+    <section class="home-welcome"><div class="home-copy"><span class="eyebrow">${heroCopy.eyebrow}</span><h1>Hola, ${escapeHtml((App.currentUser?.name || '').split(' ')[0])}</h1><p>${heroCopy.description}</p>${uiAllowed('dashboard') ? '<button class="btn btn-primary" onclick="navigate(\'dashboard\')">Ver resumen operativo →</button>' : ''}</div><figure class="home-truck"><video src="/videos/inicio-portada.mp4" poster="/images/portada-final.jpg" muted playsinline autoplay preload="auto" width="1280" height="720" aria-label="Camión de Expreso Biletta"></video></figure></section>
     ${attention}
     ${uiAllowed('maintenance') && !maintenance.disponible ? '<p class="card">No se pudieron cargar los planes. Los pendientes de mantenimiento no están confirmados.</p>' : ''}
     <div class="section-header"><h2 class="section-title">Tus accesos</h2><span class="muted">${escapeHtml(App.currentUser?.roleData?.label || '')}</span></div>
@@ -138,22 +155,78 @@ function renderModernHome() {
   const hero = root.querySelector('.home-truck video');
   if (!hero) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { hero.removeAttribute('autoplay'); hero.pause(); return; }
-  // Cuando termina (se abrió la lona y apareció el lema) se espera un momento para que se lea
-  // y la portada se achica suavemente mientras el texto se centra y crece.
-  hero.addEventListener('ended', () => setTimeout(() => { hero.closest('.home-truck')?.classList.add('is-compact'); hero.closest('.home-welcome')?.classList.add('is-compact'); }, 1800), { once: true });
 }
 
 // Etiquetas para transformar las tablas largas en tarjetas en pantallas chicas.
+// Se recorren solo las filas propias: una celda puede traer otra tabla adentro.
 function labelResponsiveTable(table) {
-  if (!table) return;
-  const labels = [...table.querySelectorAll('thead th')].map(h => h.textContent.trim());
-  table.querySelectorAll('tbody tr').forEach(row => [...row.children].forEach((cell, i) => {
-    cell.dataset.label = labels[i] || 'Acciones';
-  }));
+  if (!table || !table.tHead) return;
+  const labels = [...table.tHead.querySelectorAll('th')].map(h => h.textContent.replace(/[⇅↑↓▲▼]/g, '').replace(/\s+/g, ' ').trim());
+  [...table.tBodies].forEach(body => [...body.rows].forEach(row => [...row.cells].forEach((cell, i) => {
+    if (cell.colSpan > 1 || cell.hasAttribute('data-label')) return;
+    cell.dataset.label = labels[i] || '';
+    // En la tarjeta del celular un dato sin cargar solo ocupa lugar.
+    if (i > 0 && cell.textContent.trim() === '—') cell.classList.add('sin-dato');
+  })));
   table.classList.add('responsive-records');
 }
 
+// Toda tabla de 5 columnas o más se ve como tarjetas en el celular. Se vigila el
+// contenido porque muchas pantallas redibujan solo las filas al filtrar u ordenar.
+// Quedan afuera las que ya tienen su propio formato (.table-cards y el auditor).
+function uiLabelTables() {
+  document.querySelectorAll('.page.active table').forEach(table => {
+    if (table.classList.contains('table-cards') || table.closest('#auditor-content') || !table.tHead) return;
+    if (table.tHead.querySelectorAll('th').length >= 5) labelResponsiveTable(table);
+    else table.classList.add('table-compact');
+  });
+}
+
+// Menú "⋯" de una fila. Va con posición fija para que no lo recorte la tabla.
+function uiCloseRowMenus() {
+  document.querySelectorAll('.row-menu:not([hidden])').forEach(menu => {
+    menu.hidden = true;
+    menu.previousElementSibling?.setAttribute('aria-expanded', 'false');
+  });
+}
+function uiRowMenu(btn) {
+  const menu = btn.nextElementSibling;
+  const abrir = menu.hidden;
+  uiCloseRowMenus();
+  if (!abrir) return;
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect();
+  menu.dataset.top = r.top;
+  const abajo = r.bottom + 4 + menu.offsetHeight;
+  menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+  menu.style.top = (abajo > window.innerHeight - 70 ? r.top - 4 - menu.offsetHeight : r.bottom + 4) + 'px';
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => { if (!e.target.closest?.('[aria-haspopup]')) uiCloseRowMenus(); });
+// Se cierra al desplazar la página, pero solo si el botón de verdad se movió: el
+// último envión del dedo no tiene que cerrar un menú recién abierto.
+document.addEventListener('scroll', () => {
+  const menu = document.querySelector('.row-menu:not([hidden])');
+  if (menu && Math.abs(menu.previousElementSibling.getBoundingClientRect().top - Number(menu.dataset.top)) > 24) uiCloseRowMenus();
+}, true);
+
+document.addEventListener('DOMContentLoaded', () => {
+  const main = document.querySelector('.main');
+  if (!main) return;
+  let pendiente = false;
+  new MutationObserver(() => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; uiLabelTables(); });
+  }).observe(main, { childList: true, subtree: true });
+});
+
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const abierto = document.querySelector('.row-menu:not([hidden])');
+    if (abierto) { const btn = abierto.previousElementSibling; uiCloseRowMenus(); btn?.focus(); return; }
+  }
   if (e.key === 'Escape' && document.getElementById('app-shell')?.classList.contains('menu-open')) {
     uiCloseMenu();
     document.querySelector('[data-menu-toggle]')?.focus();

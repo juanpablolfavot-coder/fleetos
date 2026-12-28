@@ -149,7 +149,7 @@ html, body {
 .page { padding: 24px; display: none; overflow: visible; }
 .page.active { display: block !important; overflow: visible; }
 </style>
-  <link rel="stylesheet" href="css/modern.css?v=2">
+  <link rel="stylesheet" href="css/modern.css?v=3">
 </head>
 <body>
 
@@ -173,7 +173,7 @@ html, body {
         <label class="form-label" for="login-password">Contraseña</label>
         <input class="form-input" type="password" id="login-password" autocomplete="current-password" placeholder="••••••••">
       </div>
-      <div id="login-error" style="color:#ef4444;font-size:12px;min-height:18px;margin-bottom:8px"></div>
+      <div id="login-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
     </form>
     <form id="register-form" class="login-form" onsubmit="doRegister();return false;" style="display:none" autocomplete="off">
       <div style="margin-bottom:10px">
@@ -192,8 +192,8 @@ html, body {
         <label class="form-label" for="reg-vehicle">Patente del vehículo asignado (opcional)</label>
         <input class="form-input" type="text" id="reg-vehicle" placeholder="Ej: AD235FE">
       </div>
-      <div id="reg-error" style="color:#ef4444;font-size:12px;min-height:18px;margin-bottom:8px"></div>
-      <div id="reg-success" style="color:#22c55e;font-size:12px;min-height:18px;margin-bottom:8px;display:none"></div>
+      <div id="reg-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
+      <div id="reg-success" style="color:var(--ok);font-size:12px;min-height:18px;margin-bottom:8px;display:none"></div>
     </form>
     <button class="btn-login" id="btn-login" onclick="doLogin()">Ingresar al sistema</button>
     <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--text3)">
@@ -258,7 +258,7 @@ html, body {
         <div class="topbar-sub"   id="topbar-sub"></div>
       </div>
       <div class="topbar-actions">
-        <button id="btn-refresh" class="btn btn-secondary btn-sm" onclick="manualRefresh(this)" title="Recargar los datos sin recargar la página ni perder la sesión">🔄 Actualizar</button>
+        <button id="btn-refresh" class="btn btn-secondary btn-sm" onclick="manualRefresh(this)" title="Recargar los datos sin recargar la página ni perder la sesión"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6"/></svg> Actualizar</button>
         <button class="btn btn-secondary btn-sm topbar-mobile-only" onclick="openAccountConfigModal()" title="Configuración de cuenta">⚙</button>
         <button class="btn btn-secondary btn-sm topbar-mobile-only" onclick="logout()" title="Cerrar sesión">← Salir</button>
       </div>
