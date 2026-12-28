@@ -5501,6 +5501,13 @@ App.otTable = App.otTable || {
   sortDir: 'desc',
 };
 
+// OTs cerradas en el mes en curso, según la fecha de cierre en hora argentina
+// (o.closed ya viene como "AAAA-MM-DD HH:MM"). Sin fecha de cierre no se cuentan.
+function otsCerradasDelMes(ots) {
+  const mes = todayISO().slice(0, 7);
+  return ots.filter(o => o.status === 'Cerrada' && String(o.closed || '').startsWith(mes));
+}
+
 function renderWorkOrders() {
   const root = document.getElementById('page-workorders');
   if (!root) return;
@@ -5509,7 +5516,7 @@ function renderWorkOrders() {
   const open   = all.filter(o => o.status !== 'Cerrada');
   const inProc = open.filter(o => o.status === 'En proceso');
   const waiting= open.filter(o => (o.status||'').includes('Esperando'));
-  const closed = all.filter(o => o.status === 'Cerrada');
+  const closed = otsCerradasDelMes(all);
 
   // Filtros únicos para los dropdowns
   const allStatuses  = [...new Set(all.map(o => o.status).filter(Boolean))];
@@ -5780,7 +5787,14 @@ async function _otInlineEdit(uuid, field, newValue) {
     });
     if (!res.ok) throw new Error('Error HTTP');
     showToast?.('ok', `${field==='status'?'Estado':'Prioridad'} actualizado: ${newValue}`);
-    _otRenderRows();
+    if (field === 'status') {
+      const { closed_at } = await res.json().catch(() => ({}));
+      ot.closed_at = closed_at || null;
+      ot.closed = closed_at ? FleetTime.displayAR(closed_at) : null;
+      renderWorkOrders(); // las tarjetas de arriba también cambian
+    } else {
+      _otRenderRows();
+    }
   } catch(err) {
     ot[field] = oldValue; // revertir
     showToast?.('error', 'No se pudo actualizar. Revisá permisos.');
