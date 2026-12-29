@@ -91,7 +91,7 @@ function renderTires() {
           <span style="color:var(--ok)">● OK</span>
           <span style="color:var(--warn)">● Revisar</span>
           <span style="color:var(--danger)">● Crítica</span>
-          <span style="color:#3b82f6">◌ Vacío (clic para montar)</span>
+          <span style="color:var(--text3)">◌ Vacío (clic para montar)</span>
         </div>
       </div>
 

@@ -12,7 +12,7 @@ const money = (v) => '$' + num(v).toLocaleString('es-AR', { minimumFractionDigit
 const esc = (v) => (window.escapeHtml ? window.escapeHtml(String(v ?? '')) : String(v ?? ''));
 const fechaAR = (d) => { try { return d ? new Date(d).toLocaleDateString('es-AR') : '—'; } catch (e) { return '—'; } };
 
-const medalla = (i) => (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`);
+const medalla = (i) => `${i + 1}.`;
 
 window.verRankingProveedores = async function () {
   let data;
@@ -53,7 +53,7 @@ window.verRankingProveedores = async function () {
     <div style="background:#fff;border-radius:12px;max-width:1040px;width:100%;max-height:90vh;overflow-y:auto;color:var(--text);border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <div style="padding:20px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10">
         <div>
-          <div style="font-size:18px;font-weight:700">🏆 Ranking de proveedores por gasto</div>
+          <div style="font-size:18px;font-weight:700">Ranking de proveedores por gasto</div>
           <div style="font-size:13px;color:var(--text3);margin-top:4px">De mayor a menor · ordenado por facturado (c/IVA) · ${(ranking || []).length} proveedores con actividad</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">

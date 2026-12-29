@@ -96,7 +96,6 @@ function renderAssets() {
     <div class="card">
       ${assets.length === 0 ? `
         <div style="text-align:center;padding:40px 20px;color:var(--text3)">
-          <div style="font-size:48px;margin-bottom:12px">📦</div>
           <div style="font-size:15px;font-weight:600;margin-bottom:6px">Todavía no hay activos cargados</div>
           <div style="font-size:12px;margin-bottom:20px">Los activos incluyen herramientas, equipos, edificios, informática e instalaciones del taller y la empresa</div>
           ${canEdit ? `<button class="btn btn-primary" onclick="openNewAssetModal()">+ Registrar el primer activo</button>` : ''}
@@ -482,7 +481,7 @@ function openAssetDetailModal(id) {
     <!-- Header con foto placeholder + info principal -->
     <div style="display:grid;grid-template-columns:auto 1fr;gap:20px;margin-bottom:20px">
       <div style="width:120px;height:120px;background:var(--bg3);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:52px">
-        ${(typeLabels[a.type] || '📦').split(' ')[0]}
+        ${window.uiIcon('assets')}
       </div>
       <div>
         <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">${typeLabels[a.type] || 'Activo'}</div>

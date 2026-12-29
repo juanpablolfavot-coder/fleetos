@@ -193,7 +193,7 @@ function openNewDocModal() {
 
   openModal('Cargar nuevo documento', `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text3)">
-      💡 Cargá el documento de un <b>vehículo</b> (VTV, seguro, RTO, etc.) o de un <b>chofer</b> (registro profesional, curso CNRT, libreta sanitaria, etc.)
+      Cargá el documento de un <b>vehículo</b> (VTV, seguro, RTO, etc.) o de un <b>chofer</b> (registro profesional, curso CNRT, libreta sanitaria, etc.)
     </div>
 
     <div class="form-row">

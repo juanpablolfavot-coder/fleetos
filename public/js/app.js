@@ -579,8 +579,8 @@ function renderDashboard() {
     { n: maintVencidos.length, icon: 'maintenance', page: 'maintenance', titulo: pl(maintVencidos.length, 'plan vencido', 'planes vencidos'), detalle: `${pl(maintProximos.length, 'próximo', 'próximos')} · ${mant.sinBase.length} sin último service registrado`, accion: 'Revisar planes' },
     { n: dangerDocs.length, icon: 'documents', page: 'documents', titulo: pl(dangerDocs.length, 'documento vencido', 'documentos vencidos'), detalle: `${warnDocs.length} por vencer. Revisá la documentación antes de la salida.`, accion: 'Ver documentos' },
     { n: otsUrgentes.length, icon: 'workorders', page: 'workorders', titulo: pl(otsUrgentes.length, 'orden urgente', 'órdenes urgentes'), detalle: pl(otsAbiertas.length, 'orden de trabajo abierta', 'órdenes de trabajo abiertas'), accion: 'Ver órdenes' },
-    { n: stockBajo.length, icon: 'stock', page: 'stock', titulo: `${pl(stockBajo.length, 'artículo', 'artículos')} bajo el mínimo`, detalle: 'Necesitan reposición', accion: 'Ver stock' },
-    { n: ocsRevision.length, icon: 'purchase_orders', page: 'purchase_orders', titulo: `${pl(ocsRevision.length, 'compra', 'compras')} por cotizar`, detalle: `${ocsAprobadas.length} en curso`, accion: 'Ver compras' },
+    { n: stockBajo.length, icon: 'stock', tone: 'warn', page: 'stock', titulo: `${pl(stockBajo.length, 'artículo', 'artículos')} bajo el mínimo`, detalle: 'Necesitan reposición', accion: 'Ver stock' },
+    { n: ocsRevision.length, icon: 'purchase_orders', tone: 'warn', page: 'purchase_orders', titulo: `${pl(ocsRevision.length, 'compra', 'compras')} por cotizar`, detalle: `${ocsAprobadas.length} en curso`, accion: 'Ver compras' },
   ].filter(p => p.n > 0 && uiAllowed(p.page));
   const totalPendientes = pendientes.reduce((a, p) => a + p.n, 0);
 
@@ -642,16 +642,16 @@ function renderDashboard() {
   // requiere acción queda arriba a la izquierda y no mezclado con lo que está bien.
   const rango = { danger: 0, warn: 1, info: 2, ok: 3, muted: 3 };
   const tiles = [
-    { tone: otsUrgentes.length>0?'danger':(otsAbiertas.length>0?'info':'ok'), t: { icon:'🔧', label:'OT abiertas',         value:otsAbiertas.length,  sub:`${otsUrgentes.length} urgentes`, nav:'workorders' } },
-    { tone: dangerDocs.length>0?'danger':(warnDocs.length>0?'warn':'ok'),       t: { icon:'📄', label:'Documentos',          value:dangerDocs.length+warnDocs.length, sub:`${dangerDocs.length} vencidos · ${warnDocs.length} por vencer`, nav:'documents' } },
+    { tone: otsUrgentes.length>0?'danger':(otsAbiertas.length>0?'info':'ok'), t: { label:'OT abiertas',         value:otsAbiertas.length,  sub:`${otsUrgentes.length} urgentes`, nav:'workorders' } },
+    { tone: dangerDocs.length>0?'danger':(warnDocs.length>0?'warn':'ok'),       t: { label:'Documentos',          value:dangerDocs.length+warnDocs.length, sub:`${dangerDocs.length} vencidos · ${warnDocs.length} por vencer`, nav:'documents' } },
     { tone: !mant.disponible?'muted':(maintVencidos.length>0?'danger':(maintProximos.length>0?'warn':'ok')),
-      t: { icon:'🛠️', label:'Mantenimiento', value: mant.disponible ? maintVencidos.length : '—',
+      t: { label:'Mantenimiento', value: mant.disponible ? maintVencidos.length : '—',
            sub: mant.disponible ? `vencidos · ${maintProximos.length} próximos · ${mant.sinBase.length} sin base` : 'no se pudieron cargar los planes', nav:'maintenance', id:'cmd-mant' } },
-    { tone: (taller+detenida)>0?'warn':'ok',      t: { icon:'🚛', label:'Unidades en taller',  value:taller+detenida,     sub:`${taller} taller · ${detenida} detenida${detenida===1?'':'s'}`, nav:'fleet' } },
-    { tone: stockBajo.length>0?'warn':'ok',       t: { icon:'📥', label:'Stock crítico',       value:stockBajo.length,    sub:stockBajo.length>0?'necesitan reposición':'abastecido', nav:'stock' } },
-    { tone: fuelObs.length>0?'warn':'ok',         t: { icon:'⛽', label:'Combustible observado',value:fuelObs.length,      sub:fuelObs.length>0?'tickets a revisar':'sin observaciones', nav:'fuel' } },
-    { tone: ocsRevision.length>0?'warn':'muted',  t: { icon:'🛒', label:'OC por cotizar',      value:ocsRevision.length,  sub:`${ocsAprobadas.length} en curso`, nav:'purchase_orders' } },
-    { tone: ocsAprobadas.length>0?'info':'muted', t: { icon:'📦', label:'OC por recibir',      value:ocsAprobadas.length, sub:'aprobadas / enviadas', nav:'purchase_orders' } },
+    { tone: (taller+detenida)>0?'warn':'ok',      t: { label:'Unidades en taller',  value:taller+detenida,     sub:`${taller} taller · ${detenida} detenida${detenida===1?'':'s'}`, nav:'fleet' } },
+    { tone: stockBajo.length>0?'warn':'ok',       t: { label:'Stock crítico',       value:stockBajo.length,    sub:stockBajo.length>0?'necesitan reposición':'abastecido', nav:'stock' } },
+    { tone: fuelObs.length>0?'warn':'ok',         t: { label:'Combustible observado',value:fuelObs.length,      sub:fuelObs.length>0?'tickets a revisar':'sin observaciones', nav:'fuel' } },
+    { tone: ocsRevision.length>0?'warn':'muted',  t: { label:'OC por cotizar',      value:ocsRevision.length,  sub:`${ocsAprobadas.length} en curso`, nav:'purchase_orders' } },
+    { tone: ocsAprobadas.length>0?'info':'muted', t: { label:'OC por recibir',      value:ocsAprobadas.length, sub:'aprobadas / enviadas', nav:'purchase_orders' } },
   ].sort((a, b) => rango[a.tone] - rango[b.tone]);
 
   // ═══ HTML DEL PANEL ═══
@@ -686,13 +686,13 @@ function renderDashboard() {
     <section class="attention-panel" aria-label="Requiere atención">
       <h2>Requiere atención</h2><p>${totalPendientes ? pl(totalPendientes, 'pendiente', 'pendientes') + ' en tus secciones.' : (mant.disponible ? 'No hay pendientes en tus secciones.' : 'Falta confirmar mantenimiento.')}</p>
       ${!mant.disponible ? uiAttentionRow('maintenance', 'Mantenimiento no disponible', 'No se pudo consultar el estado. Reintentá desde Mantenimiento.', 'maintenance', 'Revisar planes') : ''}
-      ${pendientes.map(p => uiAttentionRow(p.icon, p.titulo, p.detalle, p.page, p.accion)).join('')}
+      ${pendientes.map(p => uiAttentionRow(p.icon, p.titulo, p.detalle, p.page, p.accion, p.tone)).join('')}
     </section>
     <details class="command-summary"><summary>Compras, stock y pagos · ver indicadores</summary><div class="command-tiles">
         ${tiles.map(x => cmdTile({ ...x.t, tone: x.tone })).join('')}
-        ${verPagos ? cmdTile({ icon:'🔴', label:'Pagos vencidos',       value:'…', sub:'facturas atrasadas', tone:'danger', id:'cmd-pag-vencidos' }) : ''}
-        ${verPagos ? cmdTile({ icon:'⏰', label:'Pagos por vencer',     value:'…', sub:'próximos 7 días',    tone:'warn',   id:'cmd-pag-porvencer' }) : ''}
-        ${verPagos ? cmdTile({ icon:'🧾', label:'Facturas pendientes', value:'…', sub:'cargando…',          tone:'info',   id:'cmd-fac-pend' }) : ''}
+        ${verPagos ? cmdTile({ label:'Pagos vencidos',       value:'…', sub:'facturas atrasadas', tone:'danger', id:'cmd-pag-vencidos' }) : ''}
+        ${verPagos ? cmdTile({ label:'Pagos por vencer',     value:'…', sub:'próximos 7 días',    tone:'warn',   id:'cmd-pag-porvencer' }) : ''}
+        ${verPagos ? cmdTile({ label:'Facturas pendientes', value:'…', sub:'cargando…',          tone:'info',   id:'cmd-fac-pend' }) : ''}
       </div>
     </details>
 
@@ -1405,7 +1405,7 @@ function showVehicleFicha(id, tab) {
           </div>`).join('')}
       </div>
       <div style="margin-top:4px">
-        <button class="btn btn-secondary btn-sm" onclick="openEditVehicleModal('${id}')">✎ Editar datos generales</button>
+        <button class="btn btn-secondary btn-sm" onclick="openEditVehicleModal('${id}')">Editar datos generales</button>
       </div>`;
   }
 
@@ -1430,7 +1430,7 @@ function showVehicleFicha(id, tab) {
     const hasCustom = Object.keys(saved).length > 0;
     content = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div style="font-size:12px;color:var(--text3)">${hasCustom ? '✏️ Ficha con datos personalizados guardados.' : 'Datos del fabricante. Podés editarlos para este vehículo.'}</div>
+        <div style="font-size:12px;color:var(--text3)">${hasCustom ? 'Ficha con datos personalizados guardados.' : 'Datos del fabricante. Podés editarlos para este vehículo.'}</div>
         <button class="btn btn-secondary btn-sm" onclick="openEditTechSpecModal('${id}')">Editar ficha técnica</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1830,11 +1830,11 @@ function openEditOTModal(id) {
       <textarea class="form-textarea" id="eo-desc" ${otClosed ? 'disabled' : ''}>${ot.desc||''}</textarea>
     </div>
 
-    <!-- ⏱ PARTES DE TRABAJO (opción B) ──────────────────────── -->
+    <!-- PARTES DE TRABAJO (opción B) ──────────────────────── -->
     <div style="margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div>
-          <label class="form-label" style="margin:0;font-weight:700">⏱️ Partes de trabajo (mano de obra propia)</label>
+          <label class="form-label" style="margin:0;font-weight:700">Partes de trabajo (mano de obra propia)</label>
           <div style="font-size:11px;color:var(--text3)">Quién trabajó y cuántas horas. No se valoriza la mano de obra propia.</div>
         </div>
         ${otClosed ? `<span style="font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:999px;padding:6px 10px">Solo lectura</span>` : `<button type="button" class="btn btn-secondary btn-sm" onclick="_labAddRow()">+ Agregar parte</button>`}
@@ -1865,11 +1865,11 @@ function openEditOTModal(id) {
       </div>`:''
     }
 
-    <!-- 🔧 REPUESTOS EN OT EXISTENTE ─────────────────────────── -->
+    <!-- REPUESTOS EN OT EXISTENTE ─────────────────────────── -->
     <div style="margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div>
-          <label class="form-label" style="margin:0;font-weight:700">🔧 Repuestos de la OT</label>
+          <label class="form-label" style="margin:0;font-weight:700">Repuestos de la OT</label>
           <div style="font-size:11px;color:var(--text3)">Pañol suma costo al instante. Cada repuesto externo o mano de obra tercerizada genera su propia OC y se valoriza cuando Compras aprueba el precio.</div>
         </div>
         ${otClosed ? `<span style="font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:999px;padding:6px 10px">Solo lectura</span>` : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" onclick="_partsAddRow()">+ Agregar repuesto</button><button type="button" class="btn btn-secondary btn-sm" onclick="_partsAddExternalLabor()">+ Tercerizar MO</button></div>`}
@@ -2243,8 +2243,8 @@ async function printOT(id) {
       const unitCost = parseFloat(p.unit_cost) || 0;
       const subtotal = parseFloat(p.subtotal) || (qty * unitCost);
       const origenBadge = p.origin === 'stock'
-        ? '<span class="badge-stock">📦 Pañol</span>'
-        : '<span class="badge-compra">🛒 Externo</span>';
+        ? '<span class="badge-stock">Pañol</span>'
+        : '<span class="badge-compra">Externo</span>';
       partsRows += `<tr>
         <td>${escapeHtml(p.name || '—')}</td>
         <td style="text-align:center">${qty} ${escapeHtml(p.unit || 'un')}</td>
@@ -2369,7 +2369,7 @@ async function printOT(id) {
     </div>
 
     <div class="section">
-      <div class="section-title">🔧 Repuestos e insumos utilizados</div>
+      <div class="section-title">Repuestos e insumos utilizados</div>
       <table>
         <thead><tr>
           <th>Repuesto / insumo</th>
@@ -2389,7 +2389,7 @@ async function printOT(id) {
     </div>
 
     <div class="section">
-      <div class="section-title">⏱️ Mano de obra — partes de trabajo</div>
+      <div class="section-title">Mano de obra — partes de trabajo</div>
       <table>
         <thead><tr>
           <th>Trabajador</th>
@@ -2616,7 +2616,7 @@ function renderFuel() {
         // porción de las cargas y "bailaría" al completarse (p. ej. 7.2 → 5.2).
         // Mejor mostrar que se está calculando y pintar el número una sola vez.
         if (!window._fuelAllLoaded) return `<div class="kpi-card"><div class="kpi-label">Rendimiento promedio</div><div class="kpi-value white">…</div><div class="kpi-trend">calculando con el historial completo…</div></div>`;
-        return `<div class="kpi-card ${rendimiento==='—'?'':'ok'}"><div class="kpi-label">Rendimiento promedio</div><div class="kpi-value ${rendimiento==='—'?'white':'ok'}">${rendimiento}</div><div class="kpi-trend">${rendTrend}</div></div>`;
+        return `<div class="kpi-card ${rendimiento==='—'?'':'ok'}"><div class="kpi-label">Rendimiento promedio</div><div class="kpi-value ${rendimiento==='—'?'white':'ok'}">${String(rendimiento).replace('.', ',')}</div><div class="kpi-trend">${rendTrend}</div></div>`;
       })()}
     </div>
     <div class="two-col" style="margin-bottom:20px">
@@ -2779,8 +2779,8 @@ function renderFuel() {
     const sorted = Object.entries(byVeh).sort((a,b) => b[1]-a[1]).slice(0,15);
     window._fuelChart = new Chart(ctx, {
       type:'bar',
-      data:{ labels: sorted.map(e=>e[0]), datasets:[{ label:'Litros 30 días', data: sorted.map(e=>Math.round(e[1])), backgroundColor:'rgba(59,130,246,.7)', borderRadius:4, borderColor:'transparent' }] },
-      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ctx.parsed.y.toLocaleString('es-AR')+' L' } }}, scales:{ x:{ticks:{color:'#9ba3be',font:{size:11}}}, y:{ticks:{color:'#9ba3be',font:{size:11}, callback: v => v.toLocaleString('es-AR')+' L'}} } }
+      data:{ labels: sorted.map(e=>e[0]), datasets:[{ label:'Litros 30 días', data: sorted.map(e=>Math.round(e[1])), backgroundColor: sorted.map((e, i) => i === 0 ? '#f4600f' : '#b9bbbd'), borderRadius:2, borderColor:'transparent' }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ctx.parsed.y.toLocaleString('es-AR')+' L' } }}, scales:{ x:{ticks:{color:'#666a6f',font:{size:11}}}, y:{ticks:{color:'#666a6f',font:{size:11}, callback: v => v.toLocaleString('es-AR')+' L'}} } }
     });
   }, 100);
 }
@@ -2826,10 +2826,9 @@ function openFuelLoadModal() {
       ⚠ Los litros se descontarán del stock de cisterna al confirmar.
     </div>
     <div class="form-group" id="fl-ticket-wrap" style="margin-top:10px">
-      <label class="form-label">📷 Foto del ticket <span style="color:var(--text3);font-weight:400">(opcional pero recomendado)</span></label>
+      <label class="form-label">Foto del ticket <span style="color:var(--text3);font-weight:400">(opcional pero recomendado)</span></label>
       <div id="ticket-upload-area" style="border:2px dashed var(--border2);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg3)" onclick="document.getElementById('fl-ticket-input').click()">
         <div id="ticket-preview-area">
-          <div style="font-size:28px;margin-bottom:6px">📄</div>
           <div style="font-size:13px;color:var(--text3)">Tocá para subir foto del ticket</div>
           <div style="font-size:11px;color:var(--text3);margin-top:4px">JPG, PNG hasta 5MB</div>
         </div>
@@ -2959,14 +2958,14 @@ async function updateFuelPlaceNote() {
       ppuEl.style.background = 'var(--bg3)';
       ppuEl.title            = 'Precio fijado por el abastecimiento de cisterna';
       const ppuLabel = document.getElementById('fl-ppu-label');
-      if (ppuLabel) ppuLabel.innerHTML = 'Precio por litro <span style="color:var(--ok);font-size:11px;font-weight:400">🔒 fijado por cisterna</span>';
-      noteEl.innerHTML = `💡 Litros se descontarán de cisterna · <strong>$${(precio).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}/L</strong>`;
+      if (ppuLabel) ppuLabel.innerHTML = 'Precio por litro <span style="color:var(--ok);font-size:11px;font-weight:400">fijado por cisterna</span>';
+      noteEl.innerHTML = `Los litros se descuentan de la cisterna · <strong>$${(precio).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}/L</strong>`;
     } else if (puedeVerPrecios) {
       if (ppuEl) { ppuEl.readOnly = false; ppuEl.style.opacity = '1'; ppuEl.style.cursor = ''; ppuEl.style.background = ''; }
       noteEl.textContent = '⚠ Sin precio configurado en cisterna — compras debe actualizarlo. Se guarda sin precio hasta entonces.';
     } else {
       // Jefe mant / chofer: solo ven el mensaje informativo (sin precio)
-      noteEl.innerHTML = _fuelIsGerenteSucursal() ? `💡 Carga interna desde tanque de sucursal — se descuenta stock y se genera ticket interno.` : `💡 Carga desde cisterna — los litros se descontarán del stock. El precio lo gestiona compras.`;
+      noteEl.innerHTML = _fuelIsGerenteSucursal() ? `Carga interna desde tanque de sucursal — se descuenta stock y se genera ticket interno.` : `Carga desde cisterna — los litros se descontarán del stock. El precio lo gestiona compras.`;
       // Forzar que el precio quede como 0 ó el de la cisterna (backend ignora este valor igual si hay tank_id)
       if (ppuEl) ppuEl.value = precio || 0;
     }
@@ -2987,7 +2986,7 @@ async function updateFuelPlaceNote() {
     noteEl.style.background  = 'rgba(99,102,241,.1)';
     noteEl.style.borderColor = 'rgba(99,102,241,.3)';
     noteEl.style.color       = 'var(--info, #60a5fa)';
-    noteEl.innerHTML         = '📦 Carga externa — cargá el <strong>precio del ticket</strong> y subí la <strong>foto del ticket</strong>.';
+    noteEl.innerHTML         = 'Carga externa — cargá el <strong>precio del ticket</strong> y subí la <strong>foto del ticket</strong>.';
   }
 }
 
@@ -3078,7 +3077,7 @@ async function saveFuelLoad() {
 
   const msg = esCisterna
     ? `Carga registrada — ${liters}L descontados de cisterna · ticket interno generado`
-    : `Carga registrada — ${place}${ticketImg ? ' · con ticket 📄' : ''}`;
+    : `Carga registrada — ${place}${ticketImg ? ' · con ticket' : ''}`;
   closeModal(); showToast('ok', msg);
   await afterSave({ page: 'fuel' });
 
@@ -3118,7 +3117,6 @@ function openFuelEntryModal() {
       <div class="form-group"><label class="form-label">Número de remito</label><input class="form-input" placeholder="REM-00001" id="fe-remito"></div>
     ` : `
       <div style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--accent);display:flex;align-items:center;gap:8px">
-        <span style="font-size:16px">💡</span>
         <span>Registrá los <b>litros recibidos</b>. El <b>precio y datos del proveedor</b> los gestionará compras cuando llegue la factura.</span>
       </div>
     `}
@@ -3328,7 +3326,7 @@ async function saveEditFuelTankEntry(entryId) {
   }
   const out = await res.json().catch(() => ({}));
   closeModal();
-  let msg = '✅ Ticket de cisterna actualizado';
+  let msg = 'Ticket de cisterna actualizado';
   if (out.tank_price_updated) msg += ' · precio de la cisterna actualizado';
   if (out.cargas_actualizadas) msg += ` · ${out.cargas_actualizadas} carga(s) corregidas al nuevo precio`;
   showToast('ok', msg);
@@ -4666,15 +4664,15 @@ function buildCostRankChart(sorted, avgNum) {
         label:'$/km',
         data: sorted.slice(0,12).map(v=>v._costReal||0),
         backgroundColor: sorted.slice(0,12).map(v=>
-          (avgNum>0 && v._costReal>avgNum*1.25)?'rgba(239,68,68,.75)':
-          (avgNum>0 && v._costReal>avgNum)?'rgba(245,158,11,.75)':
-          v._costReal>0?'rgba(34,197,94,.75)':'rgba(100,116,139,.4)'
+          (avgNum>0 && v._costReal>avgNum*1.25)?'#b91c1c':
+          (avgNum>0 && v._costReal>avgNum)?'#c98a1b':
+          '#b9bbbd'
         ),
         borderRadius:4, borderColor:'transparent',
         hoverBackgroundColor: sorted.slice(0,12).map(v=>
-          (avgNum>0 && v._costReal>avgNum*1.25)?'rgba(239,68,68,1)':
-          (avgNum>0 && v._costReal>avgNum)?'rgba(245,158,11,1)':
-          v._costReal>0?'rgba(34,197,94,1)':'rgba(100,116,139,.6)'
+          (avgNum>0 && v._costReal>avgNum*1.25)?'#991b1b':
+          (avgNum>0 && v._costReal>avgNum)?'#a87010':
+          '#8f9193'
         ),
       }]
     },
@@ -4692,8 +4690,8 @@ function buildCostRankChart(sorted, avgNum) {
         tooltip:{callbacks:{label:ctx=>'  $'+ctx.parsed.x.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'/km'}}
       },
       scales:{
-        x:{ticks:{color:'#9ba3be',callback:v=>'$'+v.toLocaleString('es-AR')}, grid:{color:'rgba(128,128,128,.1)'}},
-        y:{ticks:{color:'#9ba3be',font:{size:11}}, grid:{display:false}}
+        x:{ticks:{color:'#666a6f',callback:v=>'$'+v.toLocaleString('es-AR')}, grid:{color:'rgba(128,128,128,.1)'}},
+        y:{ticks:{color:'#666a6f',font:{size:11}}, grid:{display:false}}
       }
     }
   });
@@ -4728,7 +4726,7 @@ function openCostDrillDown(vehicleCode) {
         <div style="font-size:28px;font-weight:700;font-family:var(--mono);color:var(--${d.costKmReal>0.25?'danger':d.costKmReal>0.20?'warn':'ok'})">${d.costKmReal>0?'$'+d.costKmReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'Sin datos'}</div>
         <div style="font-size:11px;color:var(--text3)">por ${unidad === 'km' ? 'kilómetro' : unidad}</div>
         <div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px">$${(d.totalMes).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})} / mes</div>
-        <div style="font-size:13px;font-weight:600;color:var(--${d.kmPorLitro>0?'ok':'text3'});margin-top:4px" title="Rendimiento del mes, tramo a tramo entre cargas">⛽ ${rendStr}${d.kmPorLitro>0?' · '+Math.round(d.litrosMes).toLocaleString('es-AR')+' L':''}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--${d.kmPorLitro>0?'ok':'text3'});margin-top:4px" title="Rendimiento del mes, tramo a tramo entre cargas">${rendStr}${d.kmPorLitro>0?' · '+Math.round(d.litrosMes).toLocaleString('es-AR')+' L':''}</div>
       </div>
     </div>
 
@@ -4792,7 +4790,7 @@ function openCostDrillDown(vehicleCode) {
       options:{
         responsive:true, maintainAspectRatio:false, cutout:'55%',
         plugins:{
-          legend:{ display:true, position:'right', labels:{ color:'#9ba3be', font:{size:11}, boxWidth:10, padding:10 } },
+          legend:{ display:true, position:'right', labels:{ color:'#666a6f', font:{size:11}, boxWidth:10, padding:10 } },
           tooltip:{ callbacks:{ label: ctx => `  $${ctx.parsed.toLocaleString('es-AR')} (${Math.round(ctx.parsed/d.totalMes*100)}%)` } }
         }
       }
@@ -4927,22 +4925,22 @@ const ROLES_LIST = [
 //  Los 6 estados, sus labels, colores, íconos y transiciones
 // ═══════════════════════════════════════════════════════════
 const OC_ESTADOS = {
-  pendiente_cotizacion: { label: 'Pendiente cotización', icon: '📝', bg: 'rgba(251,191,36,.15)', fg: '#92600a', border: 'rgba(251,191,36,.4)' },
-  en_cotizacion:        { label: 'En cotización',        icon: '🔎', bg: 'rgba(139,92,246,.15)', fg: '#6d28d9', border: 'rgba(139,92,246,.4)' },
-  aprobada_compras:     { label: 'Aprobada por compras', icon: '✅', bg: 'rgba(14,165,233,.15)', fg: '#0369a1', border: 'rgba(14,165,233,.4)' },
-  enviada_proveedor:    { label: 'Enviada al proveedor', icon: '📤', bg: 'rgba(99,102,241,.15)', fg: '#4338ca', border: 'rgba(99,102,241,.4)' },
-  pagada:               { label: 'Pagada',               icon: '💰', bg: 'rgba(34,197,94,.15)',  fg: '#15803d', border: 'rgba(34,197,94,.4)' },
-  recibida:             { label: 'Recibida',             icon: '📦', bg: 'rgba(16,185,129,.2)',  fg: '#0f766e', border: 'rgba(16,185,129,.5)' },
-  cerrada:              { label: 'Cerrada',              icon: '🔒', bg: 'rgba(100,116,139,.18)', fg: '#475569', border: 'rgba(100,116,139,.45)' },
-  rechazada:            { label: 'Rechazada',            icon: '❌', bg: 'rgba(239,68,68,.15)',  fg: '#b91c1c', border: 'rgba(239,68,68,.4)' },
-  dividida:             { label: 'Dividida por proveedor', icon: '🔀', bg: 'rgba(168,85,247,.15)', fg: '#7e22ce', border: 'rgba(168,85,247,.4)' }
+  pendiente_cotizacion: { label: 'Pendiente cotización', bg: 'rgba(138,90,0,.1)', fg: '#7a5000', border: 'rgba(138,90,0,.3)' },
+  en_cotizacion:        { label: 'En cotización',        bg: '#ededea', fg: '#45484c', border: '#c9c9c4' },
+  aprobada_compras:     { label: 'Aprobada por compras', bg: 'rgba(35,64,142,.08)', fg: '#23408e', border: 'rgba(35,64,142,.3)' },
+  enviada_proveedor:    { label: 'Enviada al proveedor', bg: 'rgba(35,64,142,.08)', fg: '#23408e', border: 'rgba(35,64,142,.3)' },
+  pagada:               { label: 'Pagada',               bg: 'rgba(21,128,61,.1)', fg: '#166534', border: 'rgba(21,128,61,.3)' },
+  recibida:             { label: 'Recibida',             bg: 'rgba(21,128,61,.1)', fg: '#166534', border: 'rgba(21,128,61,.3)' },
+  cerrada:              { label: 'Cerrada',              bg: '#ededea', fg: '#45484c', border: '#c9c9c4' },
+  rechazada:            { label: 'Rechazada',            bg: 'rgba(185,28,28,.08)', fg: '#b91c1c', border: 'rgba(185,28,28,.3)' },
+  dividida:             { label: 'Dividida por proveedor', bg: '#ededea', fg: '#45484c', border: '#c9c9c4' }
 };
 
 // Genera el badge HTML del estado (usa el ícono + label + color)
 function _ocEstadoBadge(statusOrPo) {
   const po = (statusOrPo && typeof statusOrPo === 'object') ? statusOrPo : null;
   const status = po ? po.status : statusOrPo;
-  const e = OC_ESTADOS[status] || { label: status, icon: '❓', bg: '#333', fg: '#fff', border: '#555' };
+  const e = OC_ESTADOS[status] || { label: status, bg: '#333', fg: '#fff', border: '#555' };
 
   let label = e.label;
   if (po && status === 'recibida') {
@@ -4965,8 +4963,8 @@ function _ocParcialChips(po, status) {
   if (!po || ['cerrada','rechazada'].includes(status)) return '';
   const chip = (txt) => `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;background:rgba(245,158,11,.13);color:#f59e0b;border:1px solid rgba(245,158,11,.35);font-size:9px;font-weight:700;margin-left:4px;white-space:nowrap">${txt}</span>`;
   let out = '';
-  if (String(po.delivery_status || '').toLowerCase() === 'parcial') out += chip('📦 entrega parcial');
-  if (String(po.payment_status || '').toLowerCase() === 'parcial')  out += chip('💵 pago parcial');
+  if (String(po.delivery_status || '').toLowerCase() === 'parcial') out += chip('entrega parcial');
+  if (String(po.payment_status || '').toLowerCase() === 'parcial')  out += chip('pago parcial');
   return out;
 }
 
@@ -5096,7 +5094,6 @@ function _renderGasoilLowBannerForCompras() {
   return `
     <div style="background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);border-left:4px solid var(--danger);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div style="display:flex;gap:12px;align-items:flex-start">
-        <div style="font-size:24px;line-height:1">⛽</div>
         <div>
           <div style="font-size:15px;font-weight:900;color:var(--danger);margin-bottom:3px">Materia prima crítica: hay que cotizar / comprar gasoil</div>
           <div style="font-size:12px;color:var(--text2);line-height:1.45">
@@ -5180,7 +5177,6 @@ async function renderUsers() {
       document.getElementById('pending-wrap').innerHTML = `
         <div class="card" style="border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.06);margin-bottom:20px">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-            <span style="font-size:18px">⏳</span>
             <div>
               <div style="font-weight:700;color:var(--warn)">Choferes pendientes de aprobación (${pending.length})</div>
               <div style="font-size:12px;color:var(--text3)">Estos choferes se registraron y esperan que les apruebes el acceso.</div>
@@ -5945,7 +5941,7 @@ async function _renderDailyActivityInto(containerId) {
         <!-- Vehículos sin checklist -->
         <div class="card">
           <div class="card-title" style="display:flex;justify-content:space-between">
-            <span>🚛 Sin checklist hoy</span>
+            <span>Sin checklist hoy</span>
             <span style="color:var(--text3);font-size:11px;font-weight:400">${d.sin_checklist_count} unidades</span>
           </div>
           ${d.sin_checklist_count === 0
@@ -6150,7 +6146,7 @@ function openNewOTModal(preselectedVehicle) {
       <div class="otv-body">
         <div id="ot-tipo-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
           ${[
-            ['vehiculo',    '🚛 Vehículo'],
+            ['vehiculo',    'Vehículo'],
             ['edilicio',    'Edificio'],
             ['herramienta', 'Herramienta'],
             ['equipo',      'Equipo'],
@@ -6192,7 +6188,7 @@ function openNewOTModal(preselectedVehicle) {
           </div>
           <div class="form-group"><label class="form-label">Prioridad</label>
             <select class="form-select" id="ot-priority">
-              <option value="Normal">⚪ Normal — sin apuro</option>
+              <option value="Normal">Normal — sin apuro</option>
               <option value="Media">Media — esta semana</option>
               <option value="Urgente">Urgente — ya</option>
             </select>
@@ -6226,7 +6222,7 @@ function openNewOTModal(preselectedVehicle) {
       <div class="otv-sh"><div class="otv-num">4</div><div class="otv-t">Repuestos y costos</div><span class="otv-opt">(opcional)</span></div>
       <div class="otv-body">
         <div style="margin:0 0 8px;display:flex;align-items:center;justify-content:space-between">
-          <label class="form-label" style="margin:0;font-weight:700">🔧 Repuestos</label>
+          <label class="form-label" style="margin:0;font-weight:700">Repuestos</label>
           <button class="btn btn-secondary btn-sm" type="button" onclick="addOTPart()">+ Agregar repuesto</button>
         </div>
         <div id="ot-parts-list" style="margin-bottom:8px"></div>
@@ -6410,7 +6406,7 @@ function changeOTPartOrigin(idx, origin) {
     if (stockInfoEl) {
       stockInfoEl.style.display = 'block';
       const msg = document.getElementById('otp-stock-msg-' + idx);
-      if (msg) msg.innerHTML = '<span style="color:var(--accent)">📦 Elegí un ítem del pañol</span>';
+      if (msg) msg.innerHTML = '<span style="color:var(--accent)">Elegí un ítem del pañol</span>';
     }
     // Resetear cantidad/precio
     const qtyEl = document.getElementById('otp-qty-' + idx);
@@ -6627,7 +6623,7 @@ function openEditTechSpecModal(id) {
         </div>`).join('')}
     </div>
     <div style="margin-top:12px;padding:10px 12px;background:var(--bg3);border-radius:var(--radius);font-size:11px;color:var(--text3)">
-      💡 Los campos marcados en azul son datos que ya modificaste antes. Los demás vienen del fabricante.
+      Los campos marcados en azul son datos que ya modificaste antes. Los demás vienen del fabricante.
     </div>
   `, [
     { label: 'Guardar ficha', cls: 'btn-primary',   fn: () => saveTechSpec(id) },
@@ -6659,7 +6655,7 @@ function openAxleConfigModal(id) {
     </div>
     <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="addAxleRow()">+ Agregar eje</button>
     <div style="margin-top:12px;font-size:11px;color:var(--text3)">
-      💡 Simple = 2 cubiertas · Dual = 4 cubiertas (rueda doble)
+      Simple = 2 cubiertas · Dual = 4 cubiertas (rueda doble)
     </div>
   `, [
     { label: 'Guardar ejes', cls: 'btn-primary', fn: () => saveAxleConfig(id) },
@@ -6776,7 +6772,6 @@ async function openVerificacionTickets() {
   if (pendientes.length === 0) {
     openModal('Tickets verificados', `
       <div style="text-align:center;padding:24px">
-        <div style="font-size:40px;margin-bottom:12px">✅</div>
         <div style="font-weight:600;font-size:15px">No hay tickets pendientes de verificación</div>
         <div style="font-size:13px;color:var(--text3);margin-top:8px">Todas las cargas con foto han sido verificadas</div>
       </div>`, [{ label:'Cerrar', cls:'btn-secondary', fn: closeModal }]);
@@ -6788,15 +6783,15 @@ async function openVerificacionTickets() {
     const t = pendientes[idx];
     if (!t) { closeModal(); showToast('ok','Todos los tickets revisados'); renderFuel(); return; }
     const total = (parseFloat(t.liters) * parseFloat(t.price_per_l)).toLocaleString('es-AR');
-    document.getElementById('modal-title').textContent = `🧾 Ticket ${idx+1} de ${pendientes.length} — ${t.vehicle_code}`;
+    document.getElementById('modal-title').textContent = `Ticket ${idx+1} de ${pendientes.length} — ${t.vehicle_code}`;
     document.getElementById('modal-body').innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
         <div>
           <div style="font-size:12px;color:var(--text3);margin-bottom:12px">
-            📅 ${new Date(t.logged_at).toLocaleString('es-AR')}<br>
-            🚛 ${t.vehicle_code} · 👤 ${t.driver_name||'—'}<br>
-            ⛽ ${t.liters} L × $${t.price_per_l}/L = <strong>$${total}</strong><br>
-            📍 ${escapeHtml(t.location||'—')}
+            ${new Date(t.logged_at).toLocaleString('es-AR')}<br>
+            ${t.vehicle_code} · ${t.driver_name||'—'}<br>
+            ${t.liters} L × $${t.price_per_l}/L = <strong>$${total}</strong><br>
+            ${escapeHtml(t.location||'—')}
           </div>
           <div class="form-group">
             <label class="form-label">Observación (si rechazás)</label>
@@ -6850,15 +6845,15 @@ async function verificarTicket(id, accion) {
     // Continuar con el siguiente
     const next = pendientes[idx];
     const total = (parseFloat(next.liters) * parseFloat(next.price_per_l)).toLocaleString('es-AR');
-    document.getElementById('modal-title').textContent = `🧾 Ticket ${idx+1} de ${pendientes.length} — ${next.vehicle_code}`;
+    document.getElementById('modal-title').textContent = `Ticket ${idx+1} de ${pendientes.length} — ${next.vehicle_code}`;
     document.getElementById('modal-body').innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
         <div>
           <div style="font-size:12px;color:var(--text3);margin-bottom:12px">
-            📅 ${new Date(next.logged_at).toLocaleString('es-AR')}<br>
-            🚛 ${next.vehicle_code} · 👤 ${next.driver_name||'—'}<br>
-            ⛽ ${next.liters} L × $${next.price_per_l}/L = <strong>$${total}</strong><br>
-            📍 ${escapeHtml(next.location||'—')}
+            ${new Date(next.logged_at).toLocaleString('es-AR')}<br>
+            ${next.vehicle_code} · ${next.driver_name||'—'}<br>
+            ${next.liters} L × $${next.price_per_l}/L = <strong>$${total}</strong><br>
+            ${escapeHtml(next.location||'—')}
           </div>
           <div class="form-group">
             <label class="form-label">Observación (si rechazás)</label>
@@ -7151,7 +7146,7 @@ function _ocPrioridadBadge(po) {
   const p = String(po.prioridad || 'Normal').trim().toLowerCase();
   if (p === 'urgente' || p === 'critica' || p === 'crítica') return `<span title="Prioridad Urgente — indicada por el área solicitante" style="background:var(--danger-bg);color:var(--danger);border:1px solid rgba(239,68,68,.45);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">URGENTE</span>`;
   if (p === 'media' || p === 'medio')   return `<span title="Prioridad Media" style="background:var(--warn-bg);color:var(--warn);border:1px solid rgba(245,158,11,.4);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">MEDIA</span>`;
-  return `<span title="Prioridad Normal" style="background:var(--bg4);color:var(--text2);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;font-family:var(--mono);white-space:nowrap">NORMAL</span>`;
+  return `<span title="Prioridad Normal" style="background:var(--bg4);color:var(--text2);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;font-family:var(--mono);white-space:nowrap">Normal</span>`;
 }
 
 function _poRenderRow(po) {
@@ -7181,15 +7176,15 @@ function _poRenderRow(po) {
   let origenIcon = '';
   const solRol = po.solicitante_rol || '';
   if (solRol === 'compras') {
-    origenIcon = `<span title="Creada por Compras" style="margin-right:4px;font-size:13px">🛒</span>`;
+    origenIcon = `<span title="Creada por Compras" style="margin-right:4px">${uiIcon('purchase_orders')}</span>`;
   } else if (solRol === 'jefe_mantenimiento') {
-    origenIcon = `<span title="Solicitada por Jefe de Mantenimiento" style="margin-right:4px;font-size:13px">🔧</span>`;
+    origenIcon = `<span title="Solicitada por Jefe de Mantenimiento" style="margin-right:4px">${uiIcon('workorders')}</span>`;
   } else if (solRol === 'paniol') {
-    origenIcon = `<span title="Solicitada por Pañol / Depósito" style="margin-right:4px;font-size:13px">📦</span>`;
+    origenIcon = `<span title="Solicitada por Pañol / Depósito" style="margin-right:4px">${uiIcon('stock')}</span>`;
   } else if (solRol === 'contador') {
-    origenIcon = `<span title="Solicitada por Administración" style="margin-right:4px;font-size:13px">📋</span>`;
+    origenIcon = `<span title="Solicitada por Administración" style="margin-right:4px">${uiIcon('documents')}</span>`;
   } else if (['dueno','gerencia'].includes(solRol)) {
-    origenIcon = `<span title="Creada por Gerencia" style="margin-right:4px;font-size:13px">👑</span>`;
+    origenIcon = `<span title="Creada por Gerencia" style="margin-right:4px">${uiIcon('users')}</span>`;
   }
 
   return `<tr style="border-left:3px solid ${sideColor};border-bottom:1px solid var(--border);transition:background .1s"
@@ -7214,13 +7209,7 @@ function _poRenderRow(po) {
     <td data-label="Factura" style="padding:10px 12px;font-size:11px;font-family:var(--mono);color:var(--text2)">${po.factura_nro ? escapeHtml(po.factura_nro) : '<span style="color:var(--text3)">—</span>'}</td>
 
     <td data-label="Progreso" style="padding:10px 12px;min-width:120px">
-      <div style="display:flex;align-items:center;gap:6px">
-        <div style="flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;min-width:50px;max-width:80px">
-          <div style="height:100%;background:${sideColor};width:${progress}%;transition:width .3s"></div>
-        </div>
-        <span style="font-size:10px;font-family:var(--mono);color:var(--text3);min-width:30px">${progress}%</span>
-      </div>
-      ${progressLabel ? `<div style="font-size:9px;color:${progress===100?'var(--ok)':'var(--warn)'};font-family:var(--mono);margin-top:3px;white-space:nowrap">${progressLabel}</div>` : ''}
+      ${progressLabel ? `<div style="color:${progress===100?'var(--text3)':'var(--text2)'};font-family:var(--mono);white-space:nowrap">${progressLabel}</div>` : '—'}
     </td>
 
     <td data-label="Total" style="padding:10px 12px;font-family:var(--mono);font-weight:700;font-size:12px;color:var(--text);text-align:right">
@@ -7391,7 +7380,7 @@ async function openNewPOModal() {
 
     <!-- PASO 1 -->
     <div class="ocv-step">
-      <div class="ocv-sh"><div class="ocv-num">1</div><div class="ocv-t">¿De dónde sale el pedido?</div><span style="margin-left:auto;font-size:11.5px;color:var(--text3)">👤 Solicita: <b style="color:var(--accent)">${solicitante}</b></span></div>
+      <div class="ocv-sh"><div class="ocv-num">1</div><div class="ocv-t">¿De dónde sale el pedido?</div><span style="margin-left:auto;font-size:11.5px;color:var(--text3)">Solicita: <b style="color:var(--accent)">${solicitante}</b></span></div>
       <div class="ocv-body">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div class="form-group" style="margin:0">
@@ -7436,7 +7425,7 @@ async function openNewPOModal() {
         <div class="form-group" style="margin:0">
           <label class="form-label">Prioridad / Urgencia</label>
           <select class="form-select" id="po-prioridad">
-            <option value="Normal">⚪ Normal — sin apuro</option>
+            <option value="Normal">Normal — sin apuro</option>
             <option value="Media">Media — esta semana</option>
             <option value="Urgente">Urgente — ya</option>
           </select>
@@ -7456,7 +7445,7 @@ async function openNewPOModal() {
             <select class="form-select" id="po-supplier-select" onchange="_poOnSupplierChange(this.value)">
               <option value="">— Seleccioná del catálogo —</option>
               ${catalogoProveedores.map(s => `<option value="${s.id}" data-name="${escapeHtml(s.name)}" data-fpago="${escapeHtml(s.forma_pago||'')}" data-ccdias="${s.cc_dias||''}" data-moneda="${s.moneda||'ARS'}">${escapeHtml(s.name)}${s.cuit ? ' · ' + escapeHtml(s.cuit) : ''}</option>`).join('')}
-              <option value="__manual__">✍️ Escribir uno manualmente (no está en el catálogo)</option>
+              <option value="__manual__">Escribir uno manualmente (no está en el catálogo)</option>
             </select>
             <div id="po-supplier-manual" style="display:none;margin-top:6px">
               <input class="form-input" id="po-proveedor" list="po-proveedores-datalist" placeholder="Nombre del proveedor (se creará en el catálogo luego)" autocomplete="off">
@@ -7464,16 +7453,16 @@ async function openNewPOModal() {
                 ${proveedoresPrev.map(pr => `<option value="${pr}"></option>`).join('')}
               </datalist>
             </div>
-            <div style="font-size:11px;color:var(--text3);margin-top:3px">💡 Elegí del catálogo para autocompletar forma de pago y condiciones</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px">Elegí del catálogo para autocompletar forma de pago y condiciones</div>
           ` : `
             <input class="form-input" id="po-proveedor" list="po-proveedores-datalist" placeholder="Nombre del proveedor" autocomplete="off">
             <datalist id="po-proveedores-datalist">
               ${proveedoresPrev.map(pr => `<option value="${pr}"></option>`).join('')}
             </datalist>
-            <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ No hay proveedores en el catálogo. Cargalos en el módulo "🏢 Proveedores" para autocompletar.</div>
+            <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ No hay proveedores en el catálogo. Cargalos en el módulo "Proveedores" para autocompletar.</div>
           `}
         </div>
-        <div class="form-label" style="font-weight:700;margin-bottom:8px">💳 Pago y moneda</div>
+        <div class="form-label" style="font-weight:700;margin-bottom:8px">Pago y moneda</div>
         <div id="po-extra-fields"></div>
       </div>
     </div>
@@ -7554,7 +7543,7 @@ function buildPOItemRow(idx) {
         onclick="removePOItem(${idx})">✕</button>
     </div>
     <div id="poi-stock-hint-${idx}" style="font-size:10px;color:var(--text3);padding:2px 4px;display:none">
-      📦 Stock disponible: <span id="poi-stock-qty-${idx}"></span>
+      Stock disponible: <span id="poi-stock-qty-${idx}"></span>
     </div>
   </div>`;
 }
@@ -7633,7 +7622,6 @@ async function openNewPOModalJefe() {
 
   openModal('Nueva solicitud de compra', `
     <div style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--accent);display:flex;align-items:center;gap:8px">
-      <span style="font-size:18px">💡</span>
       <span>Describí <b>qué necesitás</b>. Compras se encarga del precio y elegir al proveedor.</span>
     </div>
 
@@ -7641,7 +7629,7 @@ async function openNewPOModalJefe() {
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Origen</div>
-        <div style="font-size:11px;color:var(--text3)">👤 Solicita: <span style="font-weight:700;color:var(--accent)">${solicitante}</span></div>
+        <div style="font-size:11px;color:var(--text3)">Solicita: <span style="font-weight:700;color:var(--accent)">${solicitante}</span></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="form-group" style="margin:0">
@@ -7698,7 +7686,6 @@ async function openNewPOModalJefe() {
       <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Si ya tenés un presupuesto de algún proveedor, subilo acá (JPG, PNG o PDF, máx 5MB). Compras lo va a ver.</div>
       <div id="poj-file-zone" style="border:2px dashed var(--border2);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;background:var(--bg3)" onclick="document.getElementById('poj-file-input').click()">
         <div id="poj-file-preview">
-          <div style="font-size:24px;margin-bottom:4px">📎</div>
           <div style="font-size:12px;color:var(--text3)">Tocá para subir presupuesto</div>
         </div>
         <input type="file" id="poj-file-input" accept="image/*,application/pdf" style="display:none" onchange="previewPOJefeFile(this)">
@@ -7709,7 +7696,7 @@ async function openNewPOModalJefe() {
     <div class="card" style="padding:12px 16px;margin-bottom:12px">
       <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Prioridad</div>
       <select class="form-select" id="poj-prioridad" style="max-width:260px">
-        <option value="Normal">⚪ Normal</option>
+        <option value="Normal">Normal</option>
         <option value="Media">Media</option>
         <option value="Urgente">Urgente</option>
       </select>
@@ -7857,7 +7844,7 @@ function previewPOJefeFile(input) {
     const esPDF = file.type === 'application/pdf';
     if (preview) {
       preview.innerHTML = esPDF
-        ? `<div style="font-size:32px;margin-bottom:4px">📄</div>
+        ? `
            <div style="font-size:12px;color:var(--text)">${escapeHtml(file.name)}</div>
            <div style="font-size:10px;color:var(--text3);margin-top:4px">PDF subido (${Math.round(file.size/1024)}KB) · click para cambiar</div>`
         : `<img src="${e.target.result}" style="max-width:120px;max-height:100px;border-radius:6px;margin-bottom:4px">
@@ -8091,9 +8078,9 @@ async function openPODetail(id) {
       if (['pendiente_cotizacion','en_cotizacion'].includes(po.status)) {
         canEdit = true;
       } else if (po.status === 'aprobada_compras') {
-        bloqueoMensaje = '🔒 Esta OC ya fue aprobada. No se pueden modificar items ni proveedor. Si hay un error, usá "⏪ Devolver" para que el solicitante la corrija.';
+        bloqueoMensaje = 'Esta OC ya fue aprobada. No se pueden modificar items ni proveedor. Si hay un error, usá "Devolver" para que el solicitante la corrija.';
       } else {
-        bloqueoMensaje = '🔒 Esta OC ya avanzó a tesorería/recepción. No podés modificarla en su etapa actual.';
+        bloqueoMensaje = 'Esta OC ya avanzó a tesorería/recepción. No podés modificarla en su etapa actual.';
       }
     } else if (role === 'tesoreria') {
       if (['aprobada_compras','enviada_proveedor'].includes(po.status)) {
@@ -8101,30 +8088,30 @@ async function openPODetail(id) {
         canEdit = false;
         bloqueoMensaje = po.status === 'aprobada_compras'
           ? 'Esta OC todavía no fue enviada al proveedor. Compras debe marcarla como enviada antes de poder pagarla.'
-          : '📋 Tesorería: Click en "📄 Facturas" para ver/cargar facturas y registrar pagos. Cada factura puede tener uno o varios pagos parciales.';
+          : 'Tesorería: Click en "Facturas" para ver/cargar facturas y registrar pagos. Cada factura puede tener uno o varios pagos parciales.';
       } else if (po.status === 'pagada') {
-        bloqueoMensaje = '🔒 Esta OC ya fue pagada. Los datos de factura quedan congelados.';
+        bloqueoMensaje = 'Esta OC ya fue pagada. Los datos de factura quedan congelados.';
       } else {
-        bloqueoMensaje = '🔒 Esta OC todavía no llegó a tesorería. Esperá que compras la apruebe.';
+        bloqueoMensaje = 'Esta OC todavía no llegó a tesorería. Esperá que compras la apruebe.';
       }
     } else {
       // jefe_mant, paniol, contador, y otros solicitantes
-      bloqueoMensaje = '🔒 Esta OC ya fue enviada a compras. Podés verla pero no modificarla.';
+      bloqueoMensaje = 'Esta OC ya fue enviada a compras. Podés verla pero no modificarla.';
     }
 
     const canPay  = ['dueno','gerencia','tesoreria'].includes(role);
     const canCancel = ['dueno','gerencia'].includes(role);
 
     const estadoInfo = {
-      pendiente_cotizacion: { label:'PENDIENTE COTIZACIÓN', color:'#f59e0b', icon:'📝' },
-      en_cotizacion:        { label:'EN COTIZACIÓN',        color:'#a78bfa', icon:'🔎' },
-      aprobada_compras:     { label:'APROBADA POR COMPRAS', color:'#38bdf8', icon:'✅' },
-      pagada:               { label:'PAGADA',               color:'#10b981', icon:'💰' },
-      recibida:             { label:'RECIBIDA',             color:'#10b981', icon:'📦' },
-      rechazada:            { label:'RECHAZADA',            color:'#ef4444', icon:'❌' },
-      dividida:             { label:'DIVIDIDA POR PROVEEDOR', color:'#c084fc', icon:'🔀' }
+      pendiente_cotizacion: { label:'PENDIENTE COTIZACIÓN', color:'#f59e0b' },
+      en_cotizacion:        { label:'EN COTIZACIÓN',        color:'#a78bfa' },
+      aprobada_compras:     { label:'APROBADA POR COMPRAS', color:'#38bdf8' },
+      pagada:               { label:'PAGADA',               color:'#10b981' },
+      recibida:             { label:'RECIBIDA',             color:'#10b981' },
+      rechazada:            { label:'RECHAZADA',            color:'#ef4444' },
+      dividida:             { label:'DIVIDIDA POR PROVEEDOR', color:'#c084fc' }
     };
-    const st = estadoInfo[po.status] || { label:(po.status||'').toUpperCase(), color:'#6b7280', icon:'📋' };
+    const st = estadoInfo[po.status] || { label:(po.status||'').toUpperCase(), color:'#6b7280' };
     const esTerminal = ['rechazada','cerrada'].includes(po.status);
     const canEditItems = canEdit && !esTerminal && puedeVerPrecios && ['pendiente_cotizacion','en_cotizacion'].includes(po.status);
     // Los artículos quedan congelados al aprobar Compras: desde ese momento el precio ya impacta la OT vinculada.
@@ -8152,7 +8139,7 @@ async function openPODetail(id) {
       if (v) { vehInfoDet.code = v.code; vehInfoDet.plate = v.plate; }
     }
 
-    openModal(`${st.icon} ${escapeHtml(po.code)} — ${escapeHtml(po.sucursal||'—')} · ${escapeHtml(po.area||'—')}`, `
+    openModal(`${escapeHtml(po.code)} — ${escapeHtml(po.sucursal||'—')} · ${escapeHtml(po.area||'—')}`, `
       <div style="background:${st.color}22;border:1px solid ${st.color};border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:8px">
           <span style="background:${st.color};color:white;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700">${st.label}</span>
@@ -8163,17 +8150,14 @@ async function openPODetail(id) {
 
       ${(!canEdit && bloqueoMensaje && !esTerminal) ? `
       <div style="background:rgba(107,114,128,.12);border:1px solid rgba(107,114,128,.4);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)">
-        <span style="font-size:18px">🔒</span>
         <span>${bloqueoMensaje}</span>
       </div>` : ''}
       ${po.status === 'rechazada' ? `
       <div style="background:rgba(107,114,128,.12);border:1px solid rgba(107,114,128,.4);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)">
-        <span style="font-size:18px">🔒</span>
         <span>Esta OC está rechazada y ya no se puede modificar.</span>
       </div>` : ''}
       ${po.status === 'recibida' && (po.payment_status !== 'total' || po.invoice_status !== 'total') ? `
       <div style="background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)">
-        <span style="font-size:18px">📦</span>
         <span>Mercadería recibida. La OC sigue abierta administrativamente: ${po.invoice_status !== 'total' ? 'falta cargar factura' : ''}${po.invoice_status !== 'total' && po.payment_status !== 'total' ? ' y ' : ''}${po.payment_status !== 'total' ? 'falta pagar' : ''}.</span>
       </div>` : ''}
 
@@ -8195,7 +8179,7 @@ async function openPODetail(id) {
 
       ${po.motivo_devolucion ? `
       <div class="card" style="padding:10px 14px;margin-bottom:14px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35)">
-        <div style="font-size:11px;color:var(--warn);font-weight:700;text-transform:uppercase;margin-bottom:4px">⏪ Devuelta por corrección</div>
+        <div style="font-size:11px;color:var(--warn);font-weight:700;text-transform:uppercase;margin-bottom:4px">Devuelta por corrección</div>
         <div style="font-size:13px;color:var(--text)">${escapeHtml(po.motivo_devolucion)}</div>
       </div>` : ''}
 
@@ -8203,8 +8187,8 @@ async function openPODetail(id) {
       <div class="card" style="padding:12px 16px;margin-bottom:16px">
         <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Vehículo</div>
         <div style="font-size:15px;font-weight:700;color:var(--accent)">${escapeHtml(vehInfoDet.code || '—')} · ${escapeHtml(vehInfoDet.plate || '—')}</div>
-        ${po.ot_id ? `<div style="font-size:11px;margin-top:4px">✅ OT generada: <a onclick="closeModal();navigate('workorders')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Ver en OTs</a></div>` :
-          (po.status==='aprobada_compras' ? '<div style="font-size:11px;color:var(--text3);margin-top:3px">💡 Al recibir se generará automáticamente una OT con el costo de la factura</div>' : '')}
+        ${po.ot_id ? `<div style="font-size:11px;margin-top:4px">OT generada: <a onclick="closeModal();navigate('workorders')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Ver en OTs</a></div>` :
+          (po.status==='aprobada_compras' ? '<div style="font-size:11px;color:var(--text3);margin-top:3px">Al recibir se generará automáticamente una OT con el costo de la factura</div>' : '')}
       </div>` : ''}
 
       ${puedeVerPrecios ? `
@@ -8221,7 +8205,7 @@ async function openPODetail(id) {
               }
               if (!cat.length) {
                 return `<input class="form-input" id="pod-proveedor" value="${escapeHtml(po.proveedor||'')}" placeholder="Nombre del proveedor">
-                        <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ Cargá proveedores en el módulo "🏢 Proveedores" para elegirlos del catálogo.</div>`;
+                        <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ Cargá proveedores en el módulo "Proveedores" para elegirlos del catálogo.</div>`;
               }
               // Matchear proveedor actual por supplier_id o por nombre
               const matchedId = po.supplier_id || (cat.find(s => s.name === po.proveedor)?.id || '');
@@ -8441,7 +8425,7 @@ async function openPODetail(id) {
         if (['aprobada_compras','enviada_proveedor','pagada','recibida','cerrada'].includes(po.status) && (
           ['dueno','gerencia','compras','tesoreria','contador','proveedores'].includes(role)
         )) {
-          btns.push({ label: po.status === 'cerrada' ? '📄 Ver facturas' : '📄 Facturas', cls:'btn-secondary', fn: () => abrirModalFacturas(id) });
+          btns.push({ label: po.status === 'cerrada' ? 'Ver facturas' : 'Facturas', cls:'btn-secondary', fn: () => abrirModalFacturas(id) });
         }
 
         // 🔒 Cerrar OC manualmente (sobre todo para OC abiertas/servicios).
@@ -8463,7 +8447,7 @@ async function openPODetail(id) {
           (['dueno','gerencia'].includes(role) && ['en_cotizacion','aprobada_compras','enviada_proveedor','pagada'].includes(po.status))
         );
         if (puedeDevolver) {
-          btns.push({ label: role === 'compras' ? '↩ Rechazo parcial / corregir' : '⏪ Devolver', cls:'btn-warn', fn: () => devolverOC(id, po.status) });
+          btns.push({ label: role === 'compras' ? '↩ Rechazo parcial / corregir' : 'Devolver', cls:'btn-warn', fn: () => devolverOC(id, po.status) });
         }
 
         // ❌ Rechazar (cierre definitivo)
@@ -8474,7 +8458,7 @@ async function openPODetail(id) {
           ['dueno','gerencia'].includes(role)
         );
         if (puedeRechazar) {
-          btns.push({ label: role === 'compras' ? '🚫 Anular compra' : '❌ Rechazar final', cls:'btn-danger', fn: () => rechazarOC(id) });
+          btns.push({ label: role === 'compras' ? 'Anular compra' : 'Rechazar final', cls:'btn-danger', fn: () => rechazarOC(id) });
         }
 
         return btns;
@@ -8781,11 +8765,11 @@ async function printPO(id) {
       </div>
 
       <div class="section">
-        <div class="section-title">📋 Datos del pedido</div>
+        <div class="section-title">Datos del pedido</div>
         <div class="grid3">
           <div class="field"><div class="field-label">Sucursal</div><div class="field-value">${escapeHtml(po.sucursal||'—')}</div></div>
           <div class="field"><div class="field-label">Área</div><div class="field-value">${escapeHtml(po.area||'—')}</div></div>
-          <div class="field"><div class="field-label">Prioridad</div><div class="field-value">${(()=>{const p=po.prioridad||'Normal';const c=p==='Urgente'?'#ef4444':p==='Media'?'#f59e0b':'var(--text)';const ic=p==='Urgente'?'🔴 ':p==='Media'?'🟡 ':'';return `<span style="color:${c};font-weight:${p==='Normal'?'400':'700'}">${ic}${p}</span>`;})()}</div></div>
+          <div class="field"><div class="field-label">Prioridad</div><div class="field-value">${(()=>{const p=po.prioridad||'Normal';const c=p==='Urgente'?'#ef4444':p==='Media'?'#f59e0b':'var(--text)';return `<span style="color:${c};font-weight:${p==='Normal'?'400':'700'}">${p}</span>`;})()}</div></div>
           <div class="field"><div class="field-label">Solicitado por</div><div class="field-value">${po.solicitante_nombre||'—'}</div></div>
           <div class="field"><div class="field-label">Proveedor</div><div class="field-value">${escapeHtml(po.proveedor||'—')}</div></div>
           <div class="field"><div class="field-label">Vehículo asociado</div><div class="field-value">${escapeHtml(vehInfo.code || '—')}${vehInfo.plate ? ' ('+escapeHtml(vehInfo.plate)+')' : ''}</div></div>
@@ -8795,7 +8779,7 @@ async function printPO(id) {
 
       ${po.factura_nro || po.factura_fecha || po.factura_monto ? `
       <div class="section">
-        <div class="section-title">💰 Datos de facturación</div>
+        <div class="section-title">Datos de facturación</div>
         <div class="grid3">
           <div class="field"><div class="field-label">Nº Factura</div><div class="field-value">${escapeHtml(po.factura_nro||'—')}</div></div>
           <div class="field"><div class="field-label">Fecha Factura</div><div class="field-value">${po.factura_fecha ? new Date(po.factura_fecha).toLocaleDateString('es-AR') : '—'}</div></div>
@@ -8808,7 +8792,7 @@ async function printPO(id) {
       ` : ''}
 
       <div class="section">
-        <div class="section-title">🛒 Artículos solicitados</div>
+        <div class="section-title">Artículos solicitados</div>
         <table>
           <thead><tr>
             <th style="width:45%">Descripción</th>
@@ -8844,13 +8828,13 @@ async function printPO(id) {
 
       ${po.observaciones ? `
       <div class="section">
-        <div class="section-title">📝 Observaciones</div>
+        <div class="section-title">Observaciones</div>
         <div class="observ-box">${escapeHtml(po.observaciones)}</div>
       </div>
       ` : ''}
 
       <div class="section">
-        <div class="section-title">🕐 Trazabilidad del proceso</div>
+        <div class="section-title">Trazabilidad del proceso</div>
         <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px">
           <thead>
             <tr style="background:#f3f4f6;border-bottom:2px solid #e5e7eb">
@@ -8869,16 +8853,16 @@ async function printPO(id) {
             ${po.status === 'rechazada' ? `<tr style="background:#fee2e2"><td style="padding:8px">Rechazada</td><td style="padding:8px"><b>${po.rechazador_nombre||'—'}</b></td><td style="padding:8px">${po.rechazado_at ? new Date(po.rechazado_at).toLocaleString('es-AR') : '—'}</td></tr>` : ''}
           </tbody>
         </table>
-        ${po.motivo_devolucion ? `<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;padding:8px 10px;margin-top:10px;font-size:11px"><b>⏪ Devuelta por:</b> ${escapeHtml(po.motivo_devolucion)}</div>` : ''}
-        ${po.motivo_rechazo ? `<div style="background:#fee2e2;border:1px solid #ef4444;border-radius:4px;padding:8px 10px;margin-top:10px;font-size:11px"><b>❌ Motivo de rechazo:</b> ${escapeHtml(po.motivo_rechazo)}</div>` : ''}
+        ${po.motivo_devolucion ? `<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;padding:8px 10px;margin-top:10px;font-size:11px"><b>Devuelta por:</b> ${escapeHtml(po.motivo_devolucion)}</div>` : ''}
+        ${po.motivo_rechazo ? `<div style="background:#fee2e2;border:1px solid #ef4444;border-radius:4px;padding:8px 10px;margin-top:10px;font-size:11px"><b>Motivo de rechazo:</b> ${escapeHtml(po.motivo_rechazo)}</div>` : ''}
         <div style="margin-top:12px;padding:10px;background:#eff6ff;border:1px solid #3b82f6;border-radius:4px;font-size:12px">
-          <b>📍 Estado actual:</b> <span style="${statusBadge};padding:2px 8px;border-radius:4px;font-weight:700">${po.status.toUpperCase()}</span>
+          <b>Estado actual:</b> <span style="${statusBadge};padding:2px 8px;border-radius:4px;font-weight:700">${po.status.toUpperCase()}</span>
         </div>
       </div>
 
       ${recepciones.length ? `
       <div style="margin-top:24px;page-break-inside:avoid">
-        <div style="font-size:13px;font-weight:700;color:#ea580c;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">📦 Recepciones (${recepciones.length})</div>
+        <div style="font-size:13px;font-weight:700;color:#ea580c;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Recepciones (${recepciones.length})</div>
         <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:6px">
           <thead><tr style="background:#fef3c7;border-bottom:2px solid #f59e0b">
             <th style="padding:6px;text-align:left">Fecha</th>
@@ -8901,7 +8885,7 @@ async function printPO(id) {
 
       ${facturas.length ? `
       <div style="margin-top:24px;page-break-inside:avoid">
-        <div style="font-size:13px;font-weight:700;color:#ea580c;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">📄 Facturas (${facturas.length})</div>
+        <div style="font-size:13px;font-weight:700;color:#ea580c;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Facturas (${facturas.length})</div>
         ${facturas.map(f => {
           const pagos = pagosByFactura[f.id] || [];
           const neto = parseFloat(f.invoice_monto||0);
@@ -8925,7 +8909,7 @@ async function printPO(id) {
                     else if (p.metodo === 'cheque') detalle = ` · Cheque ${p.cheque_nro||''} ${p.cheque_banco||''}`;
                     else if (p.metodo === 'echeq') detalle = ` · eCheq ${p.echeq_nro||''}`;
                     else if (p.metodo === 'tarjeta') detalle = ` · Aprob ${p.tarjeta_aprobacion||''}`;
-                    return `<div style="padding:2px 0;color:#166534">💰 $${parseFloat(p.monto).toLocaleString('es-AR',{minimumFractionDigits:2})} · ${p.metodo}${detalle} · ${new Date(p.paid_at).toLocaleDateString('es-AR')} (${escapeHtml(p.paid_by_name||'—')})</div>`;
+                    return `<div style="padding:2px 0;color:#166534">$${parseFloat(p.monto).toLocaleString('es-AR',{minimumFractionDigits:2})} · ${p.metodo}${detalle} · ${new Date(p.paid_at).toLocaleDateString('es-AR')} (${escapeHtml(p.paid_by_name||'—')})</div>`;
                   }).join('')}
                 </div>
               ` : '<div style="margin-top:4px;color:#92400e;font-style:italic">Sin pagos registrados</div>'}
@@ -9055,7 +9039,7 @@ function buildPODetailItemRow(idx, item) {
       .map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
       .join('');
     supRow = `<div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px;margin-top:2px">
-      <span style="font-size:11px;color:var(--text3);white-space:nowrap">🏢 Proveedor:</span>
+      <span style="font-size:11px;color:var(--text3);white-space:nowrap">Proveedor:</span>
       <select class="form-select" id="podi-sup-${idx}" style="font-size:12px;flex:1;max-width:360px;padding:3px 6px">
         <option value="">— Sin asignar —</option>${opts}
       </select>
@@ -9908,7 +9892,7 @@ function _supRenderRows() {
     ['contact_person', 'Contacto'],
     ['phone',          'Teléfono'],
     ['forma_pago',     'Pago'],
-    ['rating',         '⭐'],
+    ['rating',         'Calif.'],
     ['status',         'Estado'],
     ['actions',        '', true],
   ];
@@ -9948,8 +9932,8 @@ function _supRenderRow(s) {
   };
   const statusLabels = {
     activo:      'Activo',
-    suspendido:  '⏸ Suspendido',
-    blacklist:   '🚫 Blacklist',
+    suspendido:  'Suspendido',
+    blacklist:   'Blacklist',
   };
   const sideColor = statusColors[s.status] || 'var(--border2)';
 
@@ -10060,7 +10044,7 @@ function _openSupplierModal(existing) {
   const body = `
     <div style="max-height:70vh;overflow-y:auto;padding-right:8px">
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">🏢 DATOS GENERALES</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DATOS GENERALES</div>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px">
         <div>
           <label class="form-label">Nombre comercial *</label>
@@ -10096,7 +10080,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">📞 CONTACTO</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">CONTACTO</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
           <label class="form-label">Persona de contacto</label>
@@ -10118,7 +10102,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">📍 DIRECCIÓN</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DIRECCIÓN</div>
       <div style="margin-bottom:12px">
         <label class="form-label">Domicilio</label>
         <input id="sup-address" class="form-input" value="${s.address||''}" placeholder="Calle 123">
@@ -10138,14 +10122,14 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">🏷 RUBROS</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">RUBROS</div>
       <div style="margin-bottom:20px">
         <label class="form-label">Rubros (separados por coma)</label>
         <input id="sup-rubros" class="form-input" value="${(s.rubros||[]).join(', ')}" placeholder="repuestos, cubiertas, aceites, administrativo">
         <div style="font-size:11px;color:var(--text3);margin-top:4px">Ej: repuestos, cubiertas, aceites, limpieza, informatica, libreria, herramientas</div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">💰 CONDICIONES COMERCIALES</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">CONDICIONES COMERCIALES</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
           <label class="form-label">Forma de pago</label>
@@ -10180,12 +10164,12 @@ function _openSupplierModal(existing) {
           <input id="sup-deliv" class="form-input" type="number" value="${s.delivery_time_days||''}" placeholder="7">
         </div>
         <div>
-          <label class="form-label">Calificación ⭐</label>
+          <label class="form-label">Calificación (1 a 5)</label>
           <input id="sup-rating" class="form-input" type="number" step="0.1" min="0" max="5" value="${s.rating||''}" placeholder="4.5">
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">🏦 DATOS BANCARIOS</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DATOS BANCARIOS</div>
       <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;margin-bottom:20px">
         <div>
           <label class="form-label">Banco</label>
@@ -10201,7 +10185,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">📝 NOTAS</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">NOTAS</div>
       <div style="margin-bottom:16px">
         <label class="form-label">Observaciones</label>
         <textarea id="sup-notes" class="form-input" rows="2" placeholder="Notas internas...">${escapeHtml(s.notes||'')}</textarea>
@@ -10355,7 +10339,7 @@ async function openSupplierDetail(id) {
           <div style="font-size:13px;padding:3px 0"><b>Moneda:</b> ${sup.moneda||'ARS'}</div>
           ${sup.discount_pct ? `<div style="font-size:13px;padding:3px 0"><b>Desc:</b> ${sup.discount_pct}%</div>` : ''}
           ${sup.delivery_time_days ? `<div style="font-size:13px;padding:3px 0"><b>Entrega:</b> ${sup.delivery_time_days} días</div>` : ''}
-          ${sup.rating ? `<div style="font-size:13px;padding:3px 0"><b>Calificación:</b> <span style="color:var(--warn);font-weight:700">${parseFloat(sup.rating).toFixed(1)} ⭐</span></div>` : ''}
+          ${sup.rating ? `<div style="font-size:13px;padding:3px 0"><b>Calificación:</b> <span style="color:var(--warn);font-weight:700">${parseFloat(sup.rating).toFixed(1).replace('.', ',')} de 5</span></div>` : ''}
         </div>
         ${sup.bank_name || sup.bank_cbu ? `
         <div style="padding:12px;background:var(--bg3);border-radius:var(--radius)">
@@ -10386,7 +10370,7 @@ async function openSupplierDetail(id) {
     [
       { label: 'Cerrar', cls: 'btn-secondary', fn: closeModal },
       ...(['dueno','gerencia','paniol','proveedores'].includes(App.currentUser?.role) ?
-        [{ label: '✎ Editar', cls: 'btn-primary', fn: () => { closeModal(); openEditSupplierModal(id); } }] : []),
+        [{ label: 'Editar', cls: 'btn-primary', fn: () => { closeModal(); openEditSupplierModal(id); } }] : []),
     ]
   );
 }
@@ -10511,7 +10495,7 @@ function _labAddRow() {
 
   const body = `
     <div style="margin-bottom:14px;padding:10px;background:var(--bg3);border-radius:var(--radius);font-size:12px;color:var(--text3)">
-      💡 <b>Parte de trabajo:</b> registrá quién trabajó y cuántas horas.
+      <b>Parte de trabajo:</b> registrá quién trabajó y cuántas horas.
       La mano de obra propia queda registrada sin precio.
     </div>
 
@@ -10520,7 +10504,7 @@ function _labAddRow() {
       <select class="form-select" id="lab-user" onchange="_labUserChanged()">
         <option value="">— Seleccionar o escribir manualmente —</option>
         ${mechOpts}
-        <option value="__manual__">✍️ Otro (escribir nombre)</option>
+        <option value="__manual__">Otro (escribir nombre)</option>
       </select>
       <div id="lab-user-manual-wrap" style="display:none;margin-top:6px">
         <input class="form-input" id="lab-user-manual" placeholder="Nombre del trabajador">
@@ -10706,7 +10690,7 @@ function _partsRender(parts) {
     const cost = parseFloat(p.unit_cost || 0);
     const subtotal = parseFloat(p.subtotal || (qty * cost));
     const isTerc = String(p.name || '').toLowerCase().includes('terceriz');
-    const origenLabel = p.origin === 'stock' ? '📦 Pañol' : (isTerc ? '🧰 Tercerizado' : '🛒 Externo');
+    const origenLabel = p.origin === 'stock' ? 'Pañol' : (isTerc ? 'Tercerizado' : 'Externo');
     const origenColor = p.origin === 'stock' ? 'var(--ok)' : (cost > 0 ? 'var(--accent)' : 'var(--text3)');
     const stockCode = p.stock_code ? ` · <span style="font-family:var(--mono);font-size:10px">${p.stock_code}</span>` : '';
     const poCode = p.po_code ? ` · <span style="font-family:var(--mono);font-size:10px;color:var(--accent)">${p.po_code}</span>` : '';
@@ -10742,7 +10726,7 @@ function _partsConsumibleSubrow(p) {
   if (!c || window._labCurrentOtClosed) return '';
   const disp = parseFloat(c.qty_disponible) || 0;
   return `<div style="margin:-2px 0 8px;padding:6px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;flex-wrap:wrap">
-    <span style="color:#1e40af">📦 Comprado para esta OT · en stock: <b>${disp} ${escapeHtml(c.unit || '')}</b></span>
+    <span style="color:#1e40af">Comprado para esta OT · en stock: <b>${disp} ${escapeHtml(c.unit || '')}</b></span>
     <button type="button" class="btn btn-primary btn-sm" style="padding:3px 10px;font-size:11px" onclick="_openConsumirCompra('${p.id}')">✓ Confirmar uso / dar de baja</button>
   </div>`;
 }
@@ -10787,7 +10771,7 @@ function _partsAddExternalLabor() {
   if (window._labCurrentOtClosed) return showToast('info', 'La OT está cerrada: no se puede modificar');
   const body = `
     <div style="margin-bottom:14px;padding:10px;background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.25);border-radius:var(--radius);font-size:12px;color:var(--text3)">
-      🧰 Esto genera una OC pendiente para Compras. El costo se verá en la OT cuando Compras apruebe proveedor y precio.
+      Esto genera una OC pendiente para Compras. El costo se verá en la OT cuando Compras apruebe proveedor y precio.
     </div>
     <div class="form-group">
       <label class="form-label">Trabajo tercerizado *</label>
@@ -10836,7 +10820,7 @@ async function _partsAddRow() {
 
   const body = `
     <div style="margin-bottom:14px;padding:10px;background:var(--bg3);border-radius:var(--radius);font-size:12px;color:var(--text3)">
-      💡 Elegí el origen: 📦 Pañol descuenta stock. 🛒 Externo genera una OC pendiente para Compras.
+      Elegí el origen: Pañol descuenta stock. Externo genera una OC pendiente para Compras.
     </div>
 
     <div class="form-group">
@@ -10913,7 +10897,7 @@ function _partsOriginChanged() {
     if (costWrap) costWrap.style.display = 'none';
     if (totalWrap) totalWrap.style.display = 'none';
     if (sugEl)  sugEl.style.display = 'none';
-    if (infoEl) { infoEl.style.display = 'block'; infoEl.innerHTML = '<span style="color:var(--warn)">🛒 Se generará una OC pendiente para que Compras cotice/negocie. No cargues precio en la OT.</span>'; }
+    if (infoEl) { infoEl.style.display = 'block'; infoEl.innerHTML = '<span style="color:var(--warn)">Se generará una OC pendiente para que Compras cotice/negocie. No cargues precio en la OT.</span>'; }
     window._pnewStockId = null;
     window._pnewStockAvailable = 0;
   } else {
@@ -10921,7 +10905,7 @@ function _partsOriginChanged() {
     if (costEl) { costEl.value = 0; costEl.readOnly = true; costEl.style.background = 'var(--bg3)'; }
     if (costWrap) costWrap.style.display = '';
     if (totalWrap) totalWrap.style.display = '';
-    if (infoEl) { infoEl.style.display = 'block'; infoEl.innerHTML = '<span style="color:var(--accent)">📦 Elegí un ítem del pañol</span>'; }
+    if (infoEl) { infoEl.style.display = 'block'; infoEl.innerHTML = '<span style="color:var(--accent)">Elegí un ítem del pañol</span>'; }
     window._pnewStockId = null;
   }
   window._pnewCatalogId = null;
@@ -11705,7 +11689,6 @@ function viewTicket(logId) {
     }
     openModal('Ticket de carga', `
       <div style="text-align:center;padding:20px">
-        <div style="font-size:36px;margin-bottom:12px">📭</div>
         <div style="font-size:14px;color:var(--text3)">Esta carga no tiene ticket adjunto.</div>
         <div style="font-size:12px;color:var(--text3);margin-top:12px">
           Fecha: <b>${fechaCorta(f.date, true)}</b> · Unidad: <b>${f.vehicle}</b><br>

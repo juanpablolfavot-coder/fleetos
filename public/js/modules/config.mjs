@@ -163,7 +163,7 @@ function openAccountConfigModal() {
   openModal('Configuración de la cuenta', `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
-        <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">🏢 Bases / Centrales operativas</div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">Bases / Centrales operativas</div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Aparecen en el formulario de vehículos.</div>
         <div id="cfg-bases-list">
           ${bases.map((b,i)=>`
@@ -175,7 +175,7 @@ function openAccountConfigModal() {
         <button class="btn btn-secondary btn-sm" onclick="addCfgBase()" style="margin-top:4px">+ Agregar base</button>
       </div>
       <div>
-        <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">🚛 Tipos de vehículos</div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">Tipos de vehículos</div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Los autoelevadores usan horas en lugar de km.</div>
         <div id="cfg-types-list">
           ${vtypes.map((t,i)=>`
@@ -188,7 +188,7 @@ function openAccountConfigModal() {
       </div>
     </div>
     <div style="margin-top:16px;padding:10px 14px;background:var(--bg3);border-radius:var(--radius);font-size:11px;color:var(--text3)">
-      🔒 Esta configuración solo es visible para el rol <strong>Dueño / Dirección</strong>.
+      Esta configuración solo es visible para el rol <strong>Dueño / Dirección</strong>.
     </div>
   `, [
     { label: 'Guardar cambios', cls: 'btn-primary',   fn: saveConfig },

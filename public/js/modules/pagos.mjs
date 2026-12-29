@@ -333,7 +333,7 @@
       <div style="background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow-y:auto;color:var(--text);border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.3)">
         <div style="padding:20px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10">
           <div>
-            <div style="font-size:18px;font-weight:700">💳 Pago · Factura ${escapeHtml(factura.invoice_nro)}</div>
+            <div style="font-size:18px;font-weight:700">Pago · Factura ${escapeHtml(factura.invoice_nro)}</div>
             <div style="font-size:13px;color:var(--text3);margin-top:4px">${escapeHtml(oc.code)} · ${escapeHtml(oc.proveedor || '—')}</div>
           </div>
           <button onclick="this.closest('.modal-pago-overlay').remove()" style="background:transparent;border:none;color:var(--text3);font-size:28px;cursor:pointer;line-height:1">×</button>
@@ -358,7 +358,7 @@
           </div>
 
           <div style="background:#f8fafc;border:1px solid var(--border2);border-radius:8px;padding:14px;margin-bottom:16px">
-            <div style="font-weight:700;margin-bottom:8px;color:var(--text)">📌 Condición pactada y vencimiento</div>
+            <div style="font-weight:700;margin-bottom:8px;color:var(--text)">Condición pactada y vencimiento</div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px">
               <div>
                 <div style="color:var(--text3);text-transform:uppercase;font-size:10px">Condición pactada en OC</div>
@@ -450,7 +450,7 @@
               <div style="font-weight:600">Historial de pagos (${pagos.length})</div>
               <div style="display:flex;gap:6px">
                 <button onclick="imprimirReciboPago()" class="btn btn-secondary btn-sm">Imprimir comprobante</button>
-                <button onclick="enviarReciboPagoMail()" class="btn btn-secondary btn-sm">✉ Enviar al proveedor</button>
+                <button onclick="enviarReciboPagoMail()" class="btn btn-secondary btn-sm">Enviar al proveedor</button>
               </div>
             </div>
             ${pagos.map(p => {
@@ -461,10 +461,10 @@
               <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:12px;margin-bottom:8px">
                 <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:6px">
                   <div style="flex:1">
-                    <div style="font-weight:600">💰 $${fmt(p.monto)} · ${p.metodo.toUpperCase()}</div>
+                    <div style="font-weight:600">$${fmt(p.monto)} · ${p.metodo.toUpperCase()}</div>
                     <div style="font-size:12px;color:var(--text3)">${new Date(p.paid_at).toLocaleString('es-AR')} · por ${escapeHtml(p.paid_by_name || '—')}</div>
                     ${detallePago(p)}
-                    ${p.file_url ? `<div style="font-size:12px;margin-top:4px"><a href="${escapeHtml(p.file_url)}" target="_blank" style="color:var(--accent)">📎 Ver comprobante</a></div>` : ''}
+                    ${p.file_url ? `<div style="font-size:12px;margin-top:4px"><a href="${escapeHtml(p.file_url)}" target="_blank" style="color:var(--accent)">Ver comprobante</a></div>` : ''}
                     ${p.notes ? `<div style="font-size:12px;color:var(--text3);margin-top:4px;font-style:italic">${escapeHtml(p.notes)}</div>` : ''}
                   </div>
                   ${puedeAnular ? `<button onclick="anularPago('${poId}','${facId}','${p.id}')" class="btn btn-ghost btn-sm" style="color:var(--danger);border-color:var(--danger)">Anular</button>` : ''}

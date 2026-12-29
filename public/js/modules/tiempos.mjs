@@ -163,12 +163,12 @@ function _mensual(titulo, serie, plazo) {
 
 // ── Lectura simple ───────────────────────────────────────────────────
 // Todo se traduce a 3 estados con color + palabra, para que se entienda sin
-// saber qué es una mediana: 🟢 Bien (≥85% a tiempo) · 🟡 Regular (≥60%) · 🔴 Atrasado.
+// saber qué es una mediana: Bien (≥85% a tiempo) · Regular (≥60%) · Atrasado.
 function nivel(pct) {
-  if (pct === null || pct === undefined) return { key: 'sin', emoji: '⚪', txt: 'Sin datos', color: 'var(--text3)', bg: 'var(--bg3)' };
-  if (pct >= 85) return { key: 'ok', emoji: '🟢', txt: 'Bien', color: 'var(--ok)', bg: 'var(--ok-bg, rgba(34,197,94,.08))' };
-  if (pct >= 60) return { key: 'warn', emoji: '🟡', txt: 'Regular', color: 'var(--warn)', bg: 'var(--warn-bg, rgba(245,158,11,.08))' };
-  return { key: 'bad', emoji: '🔴', txt: 'Atrasado', color: 'var(--danger)', bg: 'var(--danger-bg, rgba(239,68,68,.08))' };
+  if (pct === null || pct === undefined) return { key: 'sin', txt: 'Sin datos', color: 'var(--text3)', bg: 'var(--bg3)' };
+  if (pct >= 85) return { key: 'ok', txt: 'Bien', color: 'var(--ok)', bg: 'var(--ok-bg, rgba(34,197,94,.08))' };
+  if (pct >= 60) return { key: 'warn', txt: 'Regular', color: 'var(--warn)', bg: 'var(--warn-bg, rgba(245,158,11,.08))' };
+  return { key: 'bad', txt: 'Atrasado', color: 'var(--danger)', bg: 'var(--danger-bg, rgba(239,68,68,.08))' };
 }
 // Duración en palabras: "10 horas", "1 día", "25,9 días".
 function durLargo(d) {
@@ -185,9 +185,9 @@ function barra(pct, color) {
 // "Tarda 3,7 veces lo esperado" / "Dentro del objetivo".
 function vsObjetivo(prom, plazo) {
   if (prom === null || prom === undefined || !plazo) return '';
-  if (prom <= plazo) return `<span style="color:var(--ok)">✔ dentro del objetivo</span>`;
+  if (prom <= plazo) return `<span style="color:var(--ok)">dentro del objetivo</span>`;
   const x = prom / plazo;
-  return `<span style="color:${x >= 1.5 ? 'var(--danger)' : 'var(--warn)'}">✖ tarda ${x >= 1.95 ? x.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' veces' : Math.round((x - 1) * 100) + '% más de'} lo esperado</span>`;
+  return `<span style="color:${x >= 1.5 ? 'var(--danger)' : 'var(--warn)'}">tarda ${x >= 1.95 ? x.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' veces' : Math.round((x - 1) * 100) + '% más de'} lo esperado</span>`;
 }
 const _ROLES = { dueno: 'Dirección', gerencia: 'Gerencia', jefe_mantenimiento: 'Jefe de mantenimiento', mecanico: 'Mecánico', chofer: 'Chofer',
   encargado_combustible: 'Encargado combustible', paniol: 'Depósito', contador: 'Administración', gerente_sucursal: 'Gerente de sucursal',
@@ -201,7 +201,7 @@ function _tarjetaArea(a) {
         <div style="font-size:16px;font-weight:700">${escapeHtml(a.nombre)}</div>
         <div style="font-size:12px;color:var(--text3)">${escapeHtml(a.que)}</div>
       </div>
-      <span style="white-space:nowrap;font-size:12px;font-weight:700;color:${nv.color};background:${nv.bg};padding:4px 10px;border-radius:20px">${nv.emoji} ${nv.txt}</span>
+      <span style="white-space:nowrap;font-size:12px;font-weight:700;color:${nv.color};background:${nv.bg};padding:4px 10px;border-radius:20px">${nv.txt}</span>
     </div>
     ${a.n ? `
       <div>
@@ -246,13 +246,13 @@ function _resumen(d) {
     <div class="card" style="border-left:6px solid ${nvG.color};margin-bottom:16px">
       <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">Del ${fecha(d.from)} al ${fecha(d.to)}</div>
       <div style="font-size:20px;font-weight:700;margin-top:6px;line-height:1.4">
-        ${pctGral === null ? 'Todavía no hay casos terminados en este período.' : `${nvG.emoji} De cada 10 tareas, <span style="color:${nvG.color}">${Math.round(pctGral / 10)} se hicieron a tiempo</span> (${pctGral}%).`}
+        ${pctGral === null ? 'Todavía no hay casos terminados en este período.' : `De cada 10 tareas, <span style="color:${nvG.color}">${Math.round(pctGral / 10)} se hicieron a tiempo</span> (${pctGral}%).`}
       </div>
       <div style="font-size:14px;color:var(--text2);margin-top:8px;line-height:1.6">
-        ${peor && peor.cumple_pct < 85 ? `👉 Donde más se traba: <b>${escapeHtml(peor.nombre)}</b> — ${escapeHtml(peor.que.toLowerCase())} tarda <b>${durLargo(peor.prom)}</b> y el objetivo es <b>${durLargo(peor.plazo)}</b>.<br>` : ''}
+        ${peor && peor.cumple_pct < 85 ? `Donde más se traba: <b>${escapeHtml(peor.nombre)}</b> — ${escapeHtml(peor.que.toLowerCase())} tarda <b>${durLargo(peor.prom)}</b> y el objetivo es <b>${durLargo(peor.plazo)}</b>.<br>` : ''}
         ${pendHoy ? `Hoy hay <b>${pendHoy}</b> cosas esperando${atrasadosHoy ? `, <b style="color:var(--danger)">${atrasadosHoy} ya atrasadas</b>${masAtrasada && masAtrasada.atrasados ? ` (la mayoría en ${escapeHtml(masAtrasada.nombre)}: ${masAtrasada.atrasados})` : ''}` : ', ninguna atrasada'}.` : 'Hoy no hay nada esperando.'}
       </div>
-      <div style="font-size:11px;color:var(--text3);margin-top:10px">🟢 Bien = 85% o más a tiempo · 🟡 Regular = 60 a 84% · 🔴 Atrasado = menos de 60%</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:10px">Bien = 85% o más a tiempo · Regular = 60 a 84% · Atrasado = menos de 60%</div>
     </div>
 
     <div style="font-size:14px;font-weight:700;margin:4px 0 10px">Cada área · primero las que más se atrasan</div>
@@ -271,7 +271,7 @@ function _resumen(d) {
     </div>` : ''}
 
     <details class="card">
-      <summary style="cursor:pointer;font-weight:600">📋 Ver el detalle técnico por etapa</summary>
+      <summary style="cursor:pointer;font-weight:600">Ver el detalle técnico por etapa</summary>
       <div class="table-wrap" style="margin-top:12px"><table>
         <thead><tr><th>Proceso</th><th>Etapa</th><th>Área responsable</th><th>Objetivo</th><th>Casos</th><th>Promedio</th><th>A tiempo</th></tr></thead>
         <tbody>${resumenEtapas.map(e => { const s = semaforo(e.cumple_pct); return `<tr>
@@ -316,7 +316,7 @@ function _personas(d) {
           const abierto = _abierto === u._i;
           return `<tr onclick="tiemposVerPersona(${u._i})" style="cursor:pointer;${abierto ? 'background:var(--bg3)' : ''}">
             <td><b>${abierto ? '▾' : '▸'} ${escapeHtml(u.nombre)}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml([_ROLES[u.rol] || u.rol, u.areas.join(', ')].filter(Boolean).join(' · '))}</div></td>
-            <td><span style="white-space:nowrap;font-size:12px;font-weight:700;color:${nv.color};background:${nv.bg};padding:3px 9px;border-radius:20px">${nv.emoji} ${nv.txt}</span></td>
+            <td><span style="white-space:nowrap;font-size:12px;font-weight:700;color:${nv.color};background:${nv.bg};padding:3px 9px;border-radius:20px">${nv.txt}</span></td>
             <td>${u.tareas ? `<div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${barra(u.cumple_pct, nv.color)}</div><b style="color:${nv.color};min-width:38px;text-align:right">${u.cumple_pct}%</b></div>` : '—'}</td>
             <td class="td-mono">${u.tareas ? `${u.tareas} <span style="color:var(--text3);font-size:11px">(${u.tarde} tarde)</span>` : '—'}</td>
             <td style="font-size:12px">${u.ratio === null ? '—' : u.ratio <= 1 ? '<span style="color:var(--ok)">dentro del objetivo</span>' : `<span style="color:${u.ratio >= 1.5 ? 'var(--danger)' : 'var(--warn)'}">${u.ratio.toLocaleString('es-AR')} veces lo esperado</span>`}</td>
@@ -325,7 +325,7 @@ function _personas(d) {
             ${u.etapas.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${u.etapas.map(e => { const n2 = nivel(e.cumple_pct); return `
               <div style="background:var(--bg2, var(--bg));border:1px solid var(--border);border-left:4px solid ${n2.color};border-radius:8px;padding:10px">
                 <div style="font-weight:700">${escapeHtml(e.etapa)} <span style="font-weight:400;font-size:11px;color:var(--text3)">· ${escapeHtml(e.area)}</span></div>
-                <div style="font-size:13px;margin-top:4px">${n2.emoji} <b style="color:${n2.color}">${e.cumple_pct}%</b> a tiempo · ${e.n} ${e.n === 1 ? 'vez' : 'veces'}</div>
+                <div style="font-size:13px;margin-top:4px"><b style="color:${n2.color}">${e.cumple_pct}%</b> a tiempo · ${e.n} ${e.n === 1 ? 'vez' : 'veces'}</div>
                 <div style="font-size:12px;color:var(--text2);margin-top:2px">Tarda ${durLargo(e.prom)} en promedio (objetivo ${durLargo(e.plazo)})<br>La que más tardó: ${durLargo(e.max)}</div>
               </div>`; }).join('')}</div>` : '<div style="font-size:12px;color:var(--text3)">Sin tareas terminadas en el período.</div>'}
           </td></tr>` : ''}`;

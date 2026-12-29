@@ -108,7 +108,7 @@ function tarjetaResumen(r) {
       [horaDe(e.cuando), e.base ? escapeHtml(e.base) : ''].filter(Boolean).join(' · ')));
   }
   for (const i of (r.ralentis || [])) {
-    filas.push(lineaResumen('⏸', 'var(--warn)', i.id,
+    filas.push(lineaResumen('●', 'var(--warn)', i.id,
       `<b>${escapeHtml(i.code || '—')}</b> <b style="color:var(--warn)">${duracion(i.minutos)} en ralentí</b>`,
       [horaDe(i.cuando), escapeHtml(i.lugar || i.base || '')].filter(Boolean).join(' · ')));
   }
@@ -127,9 +127,9 @@ function tarjetaResumen(r) {
       ${filas.length
         ? filas.join('')
         : `<div style="padding:9px 4px;border-top:1px solid var(--border);font-size:13px;color:var(--text3)">
-             Sin excesos ni ralentí en el período. 👌</div>`}
+             Sin excesos ni ralentí en el período.</div>`}
       <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:2px;font-size:12px;color:var(--text3)">
-        ${foto.join(' · ')}${r.litros >= 1 ? ` · ralentí del período ~${r.litros.toFixed(1)} L` : ''}
+        ${foto.join(' · ')}${r.litros >= 1 ? ` · ralentí del período ~${r.litros.toFixed(1).replace('.', ',')} L` : ''}
       </div>
     </div>`;
 }
@@ -224,14 +224,14 @@ async function renderAhora(cont) {
     ${arrastrados.length ? `
       <div style="margin-top:22px">
         <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px">
-          🔗 Semirremolques y acoplados (${arrastrados.length})
+          Semirremolques y acoplados (${arrastrados.length})
         </div>
         <div class="card" style="padding:0;overflow:hidden">${arrastrados.map(filaUnidad).join('')}</div>
       </div>` : ''}
     <div style="font-size:12px;color:var(--text3);margin-top:16px;line-height:1.6">
-      🟡 <b>Ralentí</b> es motor encendido con la unidad parada: gasoil quemado sin moverse.<br>
-      🔴 <b>Sin reportar</b> son más de 30 minutos sin novedades del equipo — apagado o sin señal.<br>
-      🔗 Los <b>semirremolques</b> van aparte y no entran en los números de arriba: no tienen motor,
+      <i class="dot dot-ralenti"></i> <b>Ralentí</b> es motor encendido con la unidad parada: gasoil quemado sin moverse.<br>
+      <i class="dot dot-sin_reportar"></i> <b>Sin reportar</b> son más de 30 minutos sin novedades del equipo — apagado o sin señal.<br>
+      Los <b>semirremolques</b> van aparte y no entran en los números de arriba: no tienen motor,
       así que cuando se mueven es porque los está llevando uno de los camiones de la lista.
     </div>`;
 }
@@ -239,14 +239,14 @@ async function renderAhora(cont) {
 // ── Pestaña "Lo que pasó" ─────────────────────────────────────────────
 function filaEvento(e) {
   const esExceso = e.tipo === 'exceso';
-  const icono = esExceso ? '⚠' : '⏸';
+  const icono = esExceso ? '⚠' : '●';
   const color = esExceso ? 'var(--danger)' : 'var(--warn)';
 
   const detalle = esExceso
     ? `<b style="color:${color}">${e.velocidad_max} km/h</b>
        <span style="color:var(--text3)">(límite ${e.limite})</span>`
     : `<b style="color:${color}">${duracion(e.duracion_min)} en ralentí</b>
-       ${e.litros >= 0.1 ? `<span style="color:var(--text3)">· ~${e.litros.toFixed(1)} L</span>` : ''}`;
+       ${e.litros >= 0.1 ? `<span style="color:var(--text3)">· ~${e.litros.toFixed(1).replace('.', ',')} L</span>` : ''}`;
 
   const lugar = esExceso ? (e.base || '') : (e.lugar || e.base || '');
 
@@ -258,7 +258,7 @@ function filaEvento(e) {
   const enviar = esExceso
     ? `<button class="btn btn-secondary btn-sm" style="white-space:nowrap"
                onclick="compartirExceso('${escapeHtml(e.code || '')}',${e.velocidad_max},'${e.cuando}')"
-               title="Enviar el aviso al chofer">📲 Avisar</button>`
+               title="Enviar el aviso al chofer">Avisar</button>`
     : '';
 
   // El evento que se vino a ver (desde la notificación o desde el resumen) se
@@ -320,12 +320,12 @@ async function renderFeed(cont) {
       ['Excesos',        d.resumen.excesos,                              'var(--danger)'],
       ['Vel. máxima',    d.resumen.velocidad_max ? d.resumen.velocidad_max + '<span style="font-size:13px"> km/h</span>' : '—', 'var(--danger)'],
       ['Ralentí',        duracion(d.resumen.ralenti_minutos),            'var(--warn)'],
-      ['Gasoil parado',  '~' + (d.resumen.ralenti_litros || 0).toFixed(1) + '<span style="font-size:13px"> L</span>', 'var(--warn)'],
+      ['Gasoil parado',  '~' + (d.resumen.ralenti_litros || 0).toFixed(1).replace('.', ',') + '<span style="font-size:13px"> L</span>', 'var(--warn)'],
     ])}
     <div class="card" style="padding:0;overflow:hidden">
       ${d.eventos.length
         ? d.eventos.map(filaEvento).join('')
-        : '<div style="padding:30px;text-align:center;color:var(--text3)">Sin excesos ni ralentí en el período. 👌</div>'}
+        : '<div style="padding:30px;text-align:center;color:var(--text3)">Sin excesos ni ralentí en el período.</div>'}
     </div>
     <div style="font-size:12px;color:var(--text3);margin-top:16px;line-height:1.6">
       Los litros de ralentí son una <b>estimación</b>: se calculan con el consumo por hora de cada
@@ -388,7 +388,6 @@ function renderPreguntar(cont) {
       <div id="flota-charla" style="max-height:52vh;overflow-y:auto;margin-bottom:14px">
         ${vacia ? `
           <div style="text-align:center;color:var(--text3);padding:18px 8px">
-            <div style="font-size:30px;margin-bottom:8px">💬</div>
             <div style="font-size:13px">Preguntame lo que quieras sobre la flota, en criollo.</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-width:460px;margin:0 auto">
