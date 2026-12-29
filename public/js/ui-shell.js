@@ -210,7 +210,7 @@ function labelResponsiveTable(table) {
 // Quedan afuera las que ya tienen su propio formato (.table-cards y el auditor).
 function uiLabelTables() {
   document.querySelectorAll('.page.active table').forEach(table => {
-    if (table.classList.contains('table-cards') || table.closest('#auditor-content') || !table.tHead) return;
+    if (table.matches('.table-cards, .lista-cel') || table.closest('#auditor-content') || !table.tHead) return;
     if (table.tHead.querySelectorAll('th').length >= 5) labelResponsiveTable(table);
     else table.classList.add('table-compact');
   });
@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const abierto = document.querySelector('.row-menu:not([hidden])');
-    if (abierto) { const btn = abierto.previousElementSibling; uiCloseRowMenus(); btn?.focus(); return; }
+    if (abierto) { const btn = abierto.previousElementSibling; uiCloseRowMenus(); btn?.focus(); e.preventDefault(); return; }
   }
   if (e.key === 'Escape' && document.getElementById('app-shell')?.classList.contains('menu-open')) {
     uiCloseMenu();

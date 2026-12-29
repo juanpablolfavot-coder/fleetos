@@ -592,7 +592,7 @@ function renderDashboard() {
     actividad.push({
       when: fecha,
       icon: 'workorders',
-      text: `OT <b>${escapeHtml(o.id || o.code)}</b> creada (${o.vehicle || '—'})`,
+      text: `<b>${escapeHtml(o.id || o.code)}</b> creada (${o.vehicle || '—'})`,
       action: `navigate('workorders')`,
     });
   });
@@ -601,7 +601,7 @@ function renderDashboard() {
     actividad.push({
       when: new Date(p.created_at),
       icon: 'purchase_orders',
-      text: `OC <b>${escapeHtml(p.code)}</b> · ${escapeHtml(p.proveedor || '—')} · ${p.status}`,
+      text: `<b>${escapeHtml(p.code)}</b> · ${escapeHtml(p.proveedor || '—')} · ${escapeHtml(OC_ESTADOS[p.status]?.label || p.status)}`,
       action: `navigate('purchase_orders')`,
     });
   });
@@ -654,6 +654,11 @@ function renderDashboard() {
     { tone: ocsAprobadas.length>0?'info':'muted', t: { label:'OC por recibir',      value:ocsAprobadas.length, sub:'aprobadas / enviadas', nav:'purchase_orders' } },
   ].sort((a, b) => rango[a.tone] - rango[b.tone]);
 
+  // En el celular las órdenes urgentes ya salen en la lista de órdenes: si no hay
+  // ninguna otra alerta, la tarjeta de alertas no se repite.
+  const hayOtrasAlertas = !otsUrgentes.length || !mant.disponible || detenida > 0
+    || dangerDocs.length > 0 || warnDocs.length > 0 || maintVencidos.length > 0 || maintProximos.length > 0;
+
   // ═══ HTML DEL PANEL ═══
   document.getElementById('page-dashboard').innerHTML = `
     ${uiHeading(`${ok} de ${v.length} unidades pueden salir hoy`, uiFechaHoy())}
@@ -676,7 +681,7 @@ function renderDashboard() {
       <!-- Sin los planes de mantenimiento no se sabe quién está al día: el
            número y el color quedan en "no sé", no en un N/N verde que
            contradiga a su propio subtítulo. -->
-      <div class="kpi-card ${!mant.disponible ? '' : unidadesAlDia>=v.length?'ok':'danger'}" onclick="navigate('${unidadesDocVencida.size >= unidadesMantVencido.size ? 'documents' : 'maintenance'}')" style="cursor:pointer" title="Unidades sin documentación vencida ni mantenimiento vencido">
+      <div role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="kpi-card ${!mant.disponible ? '' : unidadesAlDia>=v.length?'ok':'danger'}" onclick="navigate('${unidadesDocVencida.size >= unidadesMantVencido.size ? 'documents' : 'maintenance'}')" style="cursor:pointer" title="Unidades sin documentación vencida ni mantenimiento vencido">
         <div class="kpi-label">Al día en papeles y service</div>
         <div class="kpi-value ${!mant.disponible ? '' : unidadesAlDia>=v.length?'ok':'danger'}">${mant.disponible ? `${unidadesAlDia}<span style="font-size:14px;color:var(--text3)">/${v.length}</span>` : '—'}</div>
         <div class="kpi-trend">${unidadesDocVencida.size} con doc. vencida · ${mant.disponible ? `${unidadesMantVencido.size} con service vencido` : 'service: sin datos'}</div>
@@ -698,7 +703,7 @@ function renderDashboard() {
 
     <!-- 2. Detalle de alertas + mapa de flota -->
     <div class="two-col" style="margin-bottom:16px">
-      <div class="card">
+      <div class="card ${hayOtrasAlertas ? '' : 'solo-pc'}">
         <div class="card-title">Alertas activas</div>
         <div id="dash-alerts" style="max-height:300px;overflow-y:auto"></div>
       </div>
@@ -747,7 +752,7 @@ function renderDashboard() {
         </div>
         <div id="dash-ot"></div>
       </div>
-      <div class="card">
+      <div class="card solo-pc">
         <div class="section-header">
           <div><div class="section-title">Últimas cargas de combustible</div></div>
           <button class="btn btn-secondary btn-sm" onclick="navigate('fuel')">Ver todas</button>
@@ -765,7 +770,7 @@ function renderDashboard() {
         </div>
         <div id="dash-oc"></div>
       </div>
-      <div class="card">
+      <div class="card solo-pc">
         <div class="section-header">
           <div><div class="section-title">Actividad reciente</div></div>
         </div>
@@ -783,7 +788,8 @@ function renderDashboard() {
   const grid = document.getElementById('fleet-grid-mini');
   v.forEach(vc => {
     const cls = {ok:'ok',warn:'warn',taller:'danger',detenida:'danger'}[vc.status]||'ok';
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = `fleet-unit ${cls}`;
     el.textContent = vc.code;
     el.title = `${escapeHtml(vc.code)} — ${escapeHtml(vc.brand||'')} ${escapeHtml(vc.model||'')} — ${(vc.status||'').toUpperCase()}`;
@@ -803,13 +809,13 @@ function renderDashboard() {
     html += `<div class="alert-row danger"><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vencido (${fechaCorta(d.expiry)})</span></div>`;
   });
   maintVencidos.forEach(m => {
-    html += `<div class="alert-row danger" onclick="navigate('maintenance')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} vencido — ${escapeHtml(maintCuanto(m))}</span></div>`;
+    html += `<button type="button" class="alert-row danger" onclick="navigate('maintenance')"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} vencido — ${escapeHtml(maintCuanto(m))}</span></button>`;
   });
   otsUrgentes.slice(0,3).forEach(o => {
-    html += `<div class="alert-row danger" onclick="navigate('workorders')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(o.vehicle||'—')}</b> — OT ${escapeHtml(o.id||o.code||'')} urgente · ${escapeHtml(o.status||'')}</span></div>`;
+    html += `<button type="button" class="alert-row danger" onclick="navigate('workorders')"><span class="alert-text"><b>${escapeHtml(o.vehicle||'—')}</b> — ${escapeHtml(o.id||o.code||'')} urgente · ${escapeHtml(o.status||'')}</span></button>`;
   });
   maintProximos.slice(0,3).forEach(m => {
-    html += `<div class="alert-row warn" onclick="navigate('maintenance')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} próximo — ${escapeHtml(maintCuanto(m))}</span></div>`;
+    html += `<button type="button" class="alert-row warn" onclick="navigate('maintenance')"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} próximo — ${escapeHtml(maintCuanto(m))}</span></button>`;
   });
   warnDocs.slice(0,2).forEach(d => {
     const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
@@ -820,15 +826,16 @@ function renderDashboard() {
 
   // ═══ OTs abiertas ═══
   const otEl = document.getElementById('dash-ot');
-  const openOT = (App.data.workOrders||[]).filter(o=>o.status!=='Cerrada').slice(0,5);
+  const openOT = (App.data.workOrders||[]).filter(o=>o.status!=='Cerrada')
+    .sort((a, b) => (b.priority === 'Urgente') - (a.priority === 'Urgente')).slice(0,5);
   otEl.innerHTML = openOT.length === 0
     ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">No hay órdenes abiertas</div>'
-    : `<table><thead><tr><th>OT</th><th>Vehículo</th><th>Estado</th><th>Prioridad</th></tr></thead><tbody>
+    : `<table class="lista-cel"><thead><tr><th>OT</th><th>Vehículo</th><th>Estado</th><th>Prioridad</th></tr></thead><tbody>
       ${openOT.map(o=>`<tr>
         <td class="td-mono">${o.id}</td>
         <td class="td-main">${o.vehicle}</td>
         <td><span class="badge ${o.status==='En proceso'?'badge-info':o.status==='Esperando repuesto'?'badge-warn':'badge-gray'}">${o.status}</span></td>
-        <td><span class="badge ${o.priority==='Urgente'?'badge-danger':o.priority==='Media'?'badge-warn':'badge-gray'}">${o.priority}</span></td>
+        <td><span class="badge ${_prioridadBadge(o.priority)}">${o.priority}</span></td>
       </tr>`).join('')}
     </tbody></table>`;
 
@@ -851,7 +858,7 @@ function renderDashboard() {
   const recentOCs = (App.data.purchaseOrders||[]).slice(0,5);
   ocEl.innerHTML = recentOCs.length === 0
     ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Sin órdenes de compra todavía</div>'
-    : `<table><thead><tr><th>OC</th><th>Proveedor</th><th>Total</th><th>Estado</th></tr></thead><tbody>
+    : `<table class="lista-cel"><thead><tr><th>OC</th><th>Proveedor</th><th>Total</th><th>Estado</th></tr></thead><tbody>
       ${recentOCs.map(p => `<tr>
         <td class="td-mono"><b>${escapeHtml(p.code)}</b></td>
         <td>${escapeHtml((p.proveedor || '—').substring(0, 22))}</td>
@@ -866,11 +873,11 @@ function renderDashboard() {
     ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Sin actividad reciente</div>'
     : `<div>
       ${actividadReciente.map(a => `
-        <div onclick="${a.action}" class="fila-actividad">
+        <button type="button" onclick="${a.action}" class="fila-actividad">
           ${uiIcon(a.icon)}
           <span style="flex:1;font-size:12px;color:var(--text)">${a.text}</span>
           <span style="font-size:10px;color:var(--text3);white-space:nowrap">${tiempoAgo(a.when)}</span>
-        </div>
+        </button>
       `).join('')}
     </div>`;
 
@@ -981,7 +988,7 @@ function renderFleet() {
         <div class="section-sub">${App.data.vehicles.length} unidades · ${App.data.vehicles.filter(x => x.status === 'taller' || x.status === 'detenida').length} en taller o detenidas</div>
       </div>
       <div style="display:flex;gap:8px">
-        <input type="text" class="form-input" placeholder="Buscar código, patente o marca" id="fleet-search" style="width:280px" value="${vehicleFilter}" oninput="filterFleetTable(this.value)">
+        <input type="text" class="form-input" placeholder="Buscar código, patente o marca" id="fleet-search" aria-label="Buscar unidad" style="width:280px" value="${vehicleFilter}" oninput="filterFleetTable(this.value)">
         <button class="btn btn-primary" onclick="openNewVehicleModal()">+ Nueva unidad</button>
         <button class="btn btn-secondary" onclick="syncGPSNow(this)" id="btn-gps-sync" >
           <span>Actualizar GPS</span>
@@ -1028,6 +1035,11 @@ function renderFleetTable(data) {
   };
   const _avgCamion = _avgOf(v => !isAutoelevador(v) && !isRemolcado(v));
   const _avgFork   = _avgOf(v => isAutoelevador(v));
+  if (!data.length) {
+    const q = document.getElementById('fleet-search')?.value.trim();
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:32px 16px;color:var(--text3)">${q ? `No hay unidades con “${escapeHtml(q)}”. Probá con el código, la patente o la marca.` : 'Todavía no hay unidades cargadas.'}</td></tr>`;
+    return;
+  }
   tbody.innerHTML = _rows.map(({ v, d }) => {
     const st = {ok:'badge-ok',warn:'badge-warn',taller:'badge-warn',detenida:'badge-danger'}[v.status]||'badge-gray';
     const stLbl = {ok:'Operativa',warn:'Con alerta',taller:'En taller',detenida:'Detenida'}[v.status]||v.status;
@@ -4873,9 +4885,46 @@ function openModal(title, bodyHTML, actions=[]) {
     : `<button class="btn ${a.cls}" id="modal-action-${i}" style="white-space:nowrap">${a.label}</button>`).join('');
   actions.forEach((a,i) => { if (a.spacer) return; const _b = document.getElementById('modal-action-'+i); if (_b) _b.onclick = a.fn; });
   if (modal) modal.style.display = 'block';
+  if (!overlay.classList.contains('open')) _modalVolverA = document.activeElement;
+  _modalTocados.clear();
   overlay.classList.add('open');
   overlay.style.display = 'flex';
+  // Con mouse se entra directo al primer campo; en el celular solo a la ventana,
+  // para no abrir el teclado sin que lo pidan.
+  const conMouse = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+  const campo = conMouse && [...document.querySelectorAll('#modal-body :is(input, select, textarea)')]
+    .find(x => !x.disabled && !x.readOnly && x.type !== 'hidden' && x.offsetParent);
+  (campo || modal)?.focus?.({ preventScroll: true });
 }
+
+// Campos que la persona cambió en la ventana abierta, con su valor original.
+const _modalTocados = new Map();
+let _modalVolverA = null;
+const _valorCampo = x => (x.type === 'checkbox' || x.type === 'radio') ? x.checked : x.value;
+document.addEventListener('focusin', e => {
+  const x = e.target;
+  if (x.matches?.('#modal-body :is(input, select, textarea)') && !_modalTocados.has(x)) _modalTocados.set(x, _valorCampo(x));
+});
+
+// Cerrar con la ✕, con Escape o tocando afuera: si hay algo escrito, pregunta.
+// Los botones "Cancelar" y el cierre después de guardar usan closeModal directo.
+function pedirCerrarModal() {
+  const hayCambios = [..._modalTocados].some(([x, antes]) => x.isConnected && _valorCampo(x) !== antes);
+  if (hayCambios && !confirm('Hay datos sin guardar. ¿Cerrar y perderlos?')) return;
+  closeModal();
+}
+document.addEventListener('keydown', e => {
+  const overlay = document.getElementById('modal-overlay');
+  if (!overlay?.classList.contains('open') || e.defaultPrevented) return;
+  if (e.key === 'Escape') { e.preventDefault(); pedirCerrarModal(); return; }
+  if (e.key !== 'Tab') return;
+  // El tabulador da la vuelta adentro de la ventana.
+  const f = [...overlay.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]')].filter(x => !x.disabled && x.offsetParent);
+  if (!f.length) return;
+  const afuera = !overlay.contains(document.activeElement);
+  if (e.shiftKey && (afuera || document.activeElement === f[0] || document.activeElement.classList.contains('modal'))) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (afuera || document.activeElement === f[f.length - 1])) { e.preventDefault(); f[0].focus(); }
+});
 function closeModal() {
   // Al cerrar, olvidar la OC abierta para que timeline.js no enriquezca otra
   // trazabilidad con datos de la OC anterior.
@@ -4890,6 +4939,9 @@ function closeModal() {
   const footer = document.getElementById('modal-footer');
   if (body) body.innerHTML = '';
   if (footer) footer.innerHTML = '';
+  _modalTocados.clear();
+  if (_modalVolverA?.isConnected) _modalVolverA.focus?.({ preventScroll: true });
+  _modalVolverA = null;
 }
 
 // ── TOAST ──
@@ -5570,23 +5622,23 @@ function renderWorkOrders() {
     </div>
 
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input id="ot-search" type="text" placeholder="Buscar OT, vehículo o trabajo" value="${App.otTable.search}"
+      <input id="ot-search" aria-label="Buscar orden de trabajo" type="text" placeholder="Buscar OT, vehículo o trabajo" value="${App.otTable.search}"
         oninput="App.otTable.search=this.value;_otRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
-      <select id="ot-f-status" onchange="App.otTable.status=this.value;_otRenderRows()"
+      <select id="ot-f-status" aria-label="Filtrar por estado" onchange="App.otTable.status=this.value;_otRenderRows()"
         style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px">
         <option value="all" ${App.otTable.status==='all'?'selected':''}>Estado: Todos</option>
         ${allStatuses.map(s => `<option value="${s}" ${App.otTable.status===s?'selected':''}>${s}</option>`).join('')}
       </select>
 
-      <select id="ot-f-priority" onchange="App.otTable.priority=this.value;_otRenderRows()"
+      <select id="ot-f-priority" aria-label="Filtrar por prioridad" onchange="App.otTable.priority=this.value;_otRenderRows()"
         style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px">
         <option value="all" ${App.otTable.priority==='all'?'selected':''}>Prioridad: Todas</option>
         ${allPriorities.map(p => `<option value="${p}" ${App.otTable.priority===p?'selected':''}>${p}</option>`).join('')}
       </select>
 
-      <select id="ot-f-type" onchange="App.otTable.type=this.value;_otRenderRows()"
+      <select id="ot-f-type" aria-label="Filtrar por tipo" onchange="App.otTable.type=this.value;_otRenderRows()"
         style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px">
         <option value="all" ${App.otTable.type==='all'?'selected':''}>Tipo: Todos</option>
         ${allTypes.map(t => `<option value="${t}" ${App.otTable.type===t?'selected':''}>${t}</option>`).join('')}
@@ -5788,7 +5840,8 @@ async function _otInlineEdit(uuid, field, newValue) {
     const res = await apiFetch(`/api/workorders/${uuid}`, {
       method: 'PUT', body: JSON.stringify(body)
     });
-    if (!res.ok) throw new Error('Error HTTP');
+    if (!res) { ot[field] = oldValue; return; } // sesión vencida: ya se volvió al ingreso
+    if (!res.ok) throw Object.assign(new Error('HTTP'), { status: res.status });
     showToast?.('ok', `${field==='status'?'Estado':'Prioridad'} actualizado: ${newValue}`);
     if (field === 'status') {
       const { closed_at } = await res.json().catch(() => ({}));
@@ -5800,7 +5853,10 @@ async function _otInlineEdit(uuid, field, newValue) {
     }
   } catch(err) {
     ot[field] = oldValue; // revertir
-    showToast?.('error', 'No se pudo actualizar. Revisá permisos.');
+    // Sin status no hubo respuesta: es la conexión, no un permiso.
+    showToast?.('error', err.status === 403 ? 'No tenés permiso para cambiar esta orden.'
+      : err.status ? 'No se pudo guardar el cambio. Probá de nuevo en un momento.'
+      : 'Sin conexión: el cambio no se guardó. Revisá internet y probá de nuevo.');
     _otRenderRows();
   }
 }
@@ -5886,6 +5942,12 @@ function _otExportPDF() {
 //  Hace el fetch a /api/encargado/resumen y pinta todo dentro del
 //  contenedor que se le pase (por ID).
 // ═══════════════════════════════════════════════════════════════════
+// Mismo color para la misma prioridad en todas las pantallas (urgente = rojo).
+function _prioridadBadge(p) {
+  const x = String(p || '').toLowerCase();
+  return ['urgente', 'critica', 'crítica'].includes(x) ? 'badge-danger' : ['alta', 'media'].includes(x) ? 'badge-warn' : 'badge-gray';
+}
+
 async function _renderDailyActivityInto(containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -5914,7 +5976,7 @@ async function _renderDailyActivityInto(containerId) {
       </div>
 
       <!-- KPIs del día -->
-      <div class="kpi-row" style="margin-bottom:20px">
+      <div class="kpi-row solo-pc" style="margin-bottom:20px">
         <div class="kpi-card ${d.sin_checklist_count>0?'warn':'ok'}">
           <div class="kpi-label">Sin checklist hoy</div>
           <div class="kpi-value ${d.sin_checklist_count>0?'warn':'ok'}">${d.sin_checklist_count}</div>
@@ -5958,9 +6020,9 @@ async function _renderDailyActivityInto(containerId) {
         </div>
 
         <!-- Novedades abiertas -->
-        <div class="card">
+        <div class="card solo-pc">
           <div class="card-title" style="display:flex;justify-content:space-between">
-            <span>⚠️ Novedades abiertas</span>
+            <span>Novedades abiertas</span>
             <span style="color:var(--text3);font-size:11px;font-weight:400">${d.novedades_count} pendientes</span>
           </div>
           ${d.novedades_count === 0
@@ -5970,7 +6032,7 @@ async function _renderDailyActivityInto(containerId) {
                   <div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
                     <div style="display:flex;justify-content:space-between">
                       <b>${o.vehicle_code||'—'}</b>
-                      <span class="badge ${o.priority==='critica'?'badge-danger':o.priority==='urgente'?'badge-warn':'badge-info'}">${o.priority||'normal'}</span>
+                      <span class="badge ${_prioridadBadge(o.priority)}">${escapeHtml(o.priority||'Normal')}</span>
                     </div>
                     <div style="color:var(--text3);font-size:12px;margin-top:2px">${escapeHtml((o.description||'').substring(0,60))}${o.description?.length>60?'...':''}</div>
                   </div>`).join('')}
@@ -6000,10 +6062,13 @@ async function _renderDailyActivityInto(containerId) {
 
       <!-- Cargas del día -->
       <div class="card">
-        <div class="card-title">Cargas de combustible hoy</div>
+        <div class="section-header">
+          <div><div class="section-title">Cargas de combustible hoy</div></div>
+          ${uiAllowed('fuel') ? `<button class="btn btn-secondary btn-sm" onclick="navigate('fuel')">Ver todas</button>` : ''}
+        </div>
         ${d.cargas_count === 0
           ? '<div style="color:var(--text3);font-size:13px">Sin cargas registradas hoy.</div>'
-          : `<div class="table-wrap"><table>
+          : `<div class="table-wrap"><table class="lista-cel lista-cargas">
               <thead><tr><th>Hora</th><th>Unidad</th><th>Tipo</th><th>Litros</th><th>Lugar</th><th>Ticket</th></tr></thead>
               <tbody>${d.cargas_hoy.map(f=>`<tr>
                 <td class="td-mono" style="font-size:11px">${f.logged_at?.slice(11,16)||'—'}</td>
@@ -6011,7 +6076,7 @@ async function _renderDailyActivityInto(containerId) {
                 <td><span class="badge ${f.fuel_type==='urea'?'badge-info':'badge-ok'}" style="font-size:10px">${f.fuel_type==='urea'?'Urea':'Gasoil'}</span></td>
                 <td class="td-mono">${parseFloat(f.liters||0).toFixed(0)} L</td>
                 <td>${escapeHtml(f.location||'—')}</td>
-                <td>${f.ticket_image?'<span style="color:var(--ok)">✓ Sí</span>':'<span style="color:var(--text3)">No</span>'}</td>
+                <td>${f.ticket_image?'<span style="color:var(--ok)">Con ticket</span>':'<span style="color:var(--text3)">Sin ticket</span>'}</td>
               </tr>`).join('')}</tbody>
             </table></div>`
         }
@@ -8453,6 +8518,11 @@ async function openPODetail(id) {
           btns.push({ label: role === 'compras' ? 'Anular compra' : 'Rechazar final', cls:'btn-danger', fn: () => rechazarOC(id) });
         }
 
+        // Un solo botón naranja: el paso que sigue. "Guardar cambios" y cualquier
+        // otra acción quedan en blanco cuando ya hay un paso principal.
+        const principales = btns.filter(b => b.cls === 'btn-primary');
+        const siguiente = principales.find(b => b.label !== 'Guardar cambios') || principales[0];
+        principales.forEach(b => { if (b !== siguiente) b.cls = 'btn-secondary'; });
         return btns;
       })()
     );
