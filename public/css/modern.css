@@ -72,7 +72,6 @@ table td { font-size: 13px; padding: 15px 12px; }
 .cmd-tile .cmd-sub { font-size: 12px; color: var(--text3); }
 .cmd-tile[data-tone="danger"] .cmd-value { color: var(--danger); }
 .cmd-tile[data-tone="warn"] .cmd-value { color: var(--warn); }
-.cmd-tile[data-tone="ok"] .cmd-value { color: var(--ok); }
 .cmd-tile[onclick] { cursor: pointer; }
 .month-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .month-metrics > div { min-width: 0; overflow-wrap: anywhere; }
@@ -239,13 +238,13 @@ a > .ui-icon { width: 17px; height: 17px; }
 .sin-chapa { color: var(--text3); font-size: 12px; }
 #ot-table .chapa, .responsive-records td .chapa { margin-top: 4px; }
 
-/* ── Indicadores: una sola tira con líneas finas, no tarjetas sueltas. El fondo
-      de la grilla hace de línea, así funciona en cualquier cantidad de columnas. ── */
-.kpi-row { gap: 1px !important; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-.kpi-row > .kpi-card { border: 0; border-radius: 0; box-shadow: none; }
+/* ── Indicadores: una sola tira con líneas finas, no tarjetas sueltas. La línea
+      es la sombra de cada una, así funciona en cualquier cantidad de columnas. ── */
+.kpi-row { gap: 1px !important; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.kpi-row > .kpi-card { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--border); }
 .kpi-card { padding: 16px 20px; min-width: 0; background: #fff; transition: background-color .15s ease; }
 .kpi-card::before { display: none; }
-.kpi-card:hover { transform: none; box-shadow: none; }
+.kpi-card:hover { transform: none; }
 .kpi-card .kpi-label { margin-bottom: 6px; }
 
 /* ── Encabezado con el dato del día ── */
@@ -291,6 +290,8 @@ a > .ui-icon { width: 17px; height: 17px; }
 .fila-actividad { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); cursor: pointer; }
 .fila-actividad:first-child { border-top: 0; }
 .fila-actividad .ui-icon { width: 18px; height: 18px; color: var(--text3); }
+.command-tiles { gap: 1px !important; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.command-tiles .cmd-tile { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--border); }
 .alert-row, .alert-row:is(.ok, .warn, .danger, .info) { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none !important; padding: 10px 0; margin: 0; }
 .alert-row:is(.ok, .warn, .danger, .info):first-child { border-top: 0; }
 .alert-row .alert-text { color: var(--text2); }
@@ -381,3 +382,11 @@ td.num, .unidad { white-space: nowrap; }
 @media (max-width: 900px) { table.table-cards td::before { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; } }
 /* Los filtros traen el fondo gris en línea: sobre una tarjeta blanca parecían deshabilitados */
 .page :is(input, select)[style*="background:var(--bg3)"] { background-color: #fff !important; }
+
+/* ── Ventanas: el pie siempre queda a la vista, aunque tenga varios botones ── */
+.modal-overlay.open .modal.modal { display: flex !important; }
+.modal-overlay.open .modal.modal .modal-body { flex: 1 1 auto; min-height: 0; max-height: none !important; }
+.modal-header, .modal-footer { flex: none; }
+.modal .modal-header { border-radius: 13px 13px 0 0; }
+.modal .modal-footer { border-radius: 0 0 13px 13px; flex-wrap: wrap; }
+@media (max-width: 600px) { .modal-overlay.open.open { padding: 12px !important; } .modal-overlay.open .modal.modal { width: 100% !important; } }

@@ -894,6 +894,7 @@ function renderDashboard() {
           const el = document.getElementById(id);
           if (!el || el.children.length < 3) return;
           el.children[1].textContent = n;
+          if (!n) el.dataset.tone = 'ok';
           el.children[2].textContent = n > 0 ? '$' + (monto).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}) : vacio;
         };
         setTile('cmd-fac-pend',      pend.length,      suma(pend),      'sin pendientes');
@@ -1338,8 +1339,8 @@ function showVehicleFicha(id, tab) {
   const vDocs= App.data.documents.filter(d=>d.vehicle===v.code);
   const vFuel= App.data.fuelLogs.filter(f=>f.vehicle===v.code);
   const vTires= App.data.tires.filter(t=>t.vehicle===v.code);
-  const stLabel = {ok:'Operativo',warn:'Con alerta',taller:'En taller',detenida:'Detenida'};
-  const stBadge = {ok:'badge-ok',warn:'badge-warn',taller:'badge-info',detenida:'badge-danger'};
+  const stLabel = {ok:'Operativa',warn:'Con alerta',taller:'En taller',detenida:'Detenida'};
+  const stBadge = {ok:'badge-ok',warn:'badge-warn',taller:'badge-warn',detenida:'badge-danger'};
 
   const tabs = [
     {id:'general',  label:'General'},
@@ -1354,7 +1355,7 @@ function showVehicleFicha(id, tab) {
   const tabBar = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px">
     ${tabs.map(t=>`<button onclick="showVehicleFicha('${id}','${t.id}')"
       style="padding:6px 14px;font-size:12px;border-radius:var(--radius);border:1px solid ${t.id===tab?'var(--accent)':'var(--border)'};
-      background:${t.id===tab?'rgba(59,130,246,.15)':'transparent'};
+      background:${t.id===tab?'#fff3eb':'transparent'};
       color:${t.id===tab?'var(--accent)':'var(--text2)'};cursor:pointer;font-family:var(--font)">
       ${t.label}
     </button>`).join('')}
@@ -1362,14 +1363,14 @@ function showVehicleFicha(id, tab) {
 
   // ── Cabecera común ──
   const header = `
-    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
       <div style="background:var(--bg3);border-radius:var(--radius-lg);padding:14px 18px;text-align:center;border:1px solid var(--border)">
-        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--accent)">${escapeHtml(v.code)}</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">${escapeHtml(v.code)}</div>
         <div style="margin-top:4px">${uiPatente(v.plate)}</div>
       </div>
-      <div style="flex:1">
+      <div style="flex:1 1 180px">
         <div style="font-size:16px;font-weight:600;color:var(--text)">${escapeHtml(v.brand)} ${escapeHtml(v.model)} · ${v.year}</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:3px">${v.type} · Base ${escapeHtml(v.base)} · ${escapeHtml(v.driver)}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px">${escapeHtml(_tipoUnidad(v.type))} · Base ${escapeHtml(v.base)} · ${escapeHtml(v.driver)}</div>
         <div style="margin-top:8px"><span class="badge ${stBadge[v.status]||'badge-gray'}">${stLabel[v.status]||v.status}</span></div>
       </div>
       <div style="text-align:right">
@@ -1389,7 +1390,7 @@ function showVehicleFicha(id, tab) {
           ['Marca',        v.brand],
           ['Modelo',       v.model],
           ['Año',          v.year],
-          ['Tipo',         v.type],
+          ['Tipo',         _tipoUnidad(v.type)],
           ['VIN / Chasis', v.vin||'No registrado'],
           ['Nro. motor',   v.engine_no||'No registrado'],
           ['Base operativa', v.base],
@@ -8102,16 +8103,7 @@ async function openPODetail(id) {
     const canPay  = ['dueno','gerencia','tesoreria'].includes(role);
     const canCancel = ['dueno','gerencia'].includes(role);
 
-    const estadoInfo = {
-      pendiente_cotizacion: { label:'PENDIENTE COTIZACIÓN', color:'#f59e0b' },
-      en_cotizacion:        { label:'EN COTIZACIÓN',        color:'#a78bfa' },
-      aprobada_compras:     { label:'APROBADA POR COMPRAS', color:'#38bdf8' },
-      pagada:               { label:'PAGADA',               color:'#10b981' },
-      recibida:             { label:'RECIBIDA',             color:'#10b981' },
-      rechazada:            { label:'RECHAZADA',            color:'#ef4444' },
-      dividida:             { label:'DIVIDIDA POR PROVEEDOR', color:'#c084fc' }
-    };
-    const st = estadoInfo[po.status] || { label:(po.status||'').toUpperCase(), color:'#6b7280' };
+    const st = OC_ESTADOS[po.status] || { label: po.status || '—', bg: 'var(--bg3)', fg: 'var(--text2)', border: 'var(--border)' };
     const esTerminal = ['rechazada','cerrada'].includes(po.status);
     const canEditItems = canEdit && !esTerminal && puedeVerPrecios && ['pendiente_cotizacion','en_cotizacion'].includes(po.status);
     // Los artículos quedan congelados al aprobar Compras: desde ese momento el precio ya impacta la OT vinculada.
@@ -8140,9 +8132,9 @@ async function openPODetail(id) {
     }
 
     openModal(`${escapeHtml(po.code)} — ${escapeHtml(po.sucursal||'—')} · ${escapeHtml(po.area||'—')}`, `
-      <div style="background:${st.color}22;border:1px solid ${st.color};border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:8px">
-          <span style="background:${st.color};color:white;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700">${st.label}</span>
+          <span class="badge" style="background:${st.bg};color:${st.fg}">${st.label}</span>
           <span style="font-size:13px;color:var(--text2)">${po.moneda==='USD'?'US$':'$'} ${_ocFormaPagoLabel(po.forma_pago, po.cc_dias)}</span>
         </div>
         <div style="font-size:11px;color:var(--text3)">Creada ${fmt(po.created_at)}</div>
@@ -10044,7 +10036,7 @@ function _openSupplierModal(existing) {
   const body = `
     <div style="max-height:70vh;overflow-y:auto;padding-right:8px">
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DATOS GENERALES</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Datos generales</div>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px">
         <div>
           <label class="form-label">Nombre comercial *</label>
@@ -10080,7 +10072,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">CONTACTO</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Contacto</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
           <label class="form-label">Persona de contacto</label>
@@ -10102,7 +10094,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DIRECCIÓN</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Dirección</div>
       <div style="margin-bottom:12px">
         <label class="form-label">Domicilio</label>
         <input id="sup-address" class="form-input" value="${s.address||''}" placeholder="Calle 123">
@@ -10122,14 +10114,14 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">RUBROS</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Rubros</div>
       <div style="margin-bottom:20px">
         <label class="form-label">Rubros (separados por coma)</label>
         <input id="sup-rubros" class="form-input" value="${(s.rubros||[]).join(', ')}" placeholder="repuestos, cubiertas, aceites, administrativo">
         <div style="font-size:11px;color:var(--text3);margin-top:4px">Ej: repuestos, cubiertas, aceites, limpieza, informatica, libreria, herramientas</div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">CONDICIONES COMERCIALES</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Condiciones comerciales</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
           <label class="form-label">Forma de pago</label>
@@ -10169,7 +10161,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">DATOS BANCARIOS</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Datos bancarios</div>
       <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;margin-bottom:20px">
         <div>
           <label class="form-label">Banco</label>
@@ -10185,7 +10177,7 @@ function _openSupplierModal(existing) {
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.5px">NOTAS</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:10px">Notas</div>
       <div style="margin-bottom:16px">
         <label class="form-label">Observaciones</label>
         <textarea id="sup-notes" class="form-input" rows="2" placeholder="Notas internas...">${escapeHtml(s.notes||'')}</textarea>
