@@ -111,7 +111,7 @@ const limpieza = {
 Object.assign(reglas, limpieza);
 
 module.exports = [
-  { ignores: ['node_modules/**', 'dist/**', 'coverage/**'] },
+  { ignores: ['.claude/skills/**', 'node_modules/**', 'dist/**', 'coverage/**'] },
 
   // Backend y scripts: CommonJS sobre Node.
   {
