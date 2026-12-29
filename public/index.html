@@ -6,7 +6,7 @@
   <title>Expreso Biletta — FleetOS</title>
 
   <!-- PWA: instalable como app desde el celular -->
-  <meta name="theme-color" content="#1d1f21">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=1">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=1">
@@ -16,8 +16,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FleetOS">
 
-  <link rel="stylesheet" href="css/main.css?v=v2light-inter-20260419b">
-  <link rel="stylesheet" href="css/login.css?v=v2light-inter-20260419b">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/main.css?v=6">
+  <link rel="stylesheet" href="css/login.css?v=6">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -149,12 +150,12 @@ html, body {
 .page { padding: 24px; display: none; overflow: visible; }
 .page.active { display: block !important; overflow: visible; }
 </style>
-  <link rel="stylesheet" href="css/modern.css?v=5">
+  <link rel="stylesheet" href="css/modern.css?v=6">
 </head>
 <body>
 
 <div class="login-screen" id="login-screen">
-  <div class="login-foto" role="img" aria-label="Camión de Expreso Biletta en ruta"></div>
+  <div class="login-lona" aria-hidden="true"><svg viewBox="0 0 238 324"><path d="M0 90 147 0h10l36 28L0 149z" fill="#161616"/><path d="m193 28 45 27v66L0 264v-59L193 87z"/><path d="m193 152 45 28v60l-136 84H88l-39-31 144-88z"/></svg></div>
   <div class="login-box">
     <div class="login-logo">
       <img src="/images/logo-biletta.png" alt="Expreso Biletta" width="330" height="106">
@@ -206,7 +207,7 @@ html, body {
   <button class="menu-backdrop" onclick="uiCloseMenu()" aria-label="Cerrar menú"></button>
   <nav class="sidebar" id="main-navigation" aria-label="Navegación principal">
     <div class="sidebar-logo">
-      <img class="logo-img" src="/images/logo-expreso-biletta.jpg" alt="Expreso Biletta" width="1000" height="563">
+      <img class="logo-img" src="/images/logo-biletta.png" alt="Expreso Biletta" width="330" height="106">
     </div>
     <div class="nav-section">
       <div class="nav-section-label">Principal</div>
@@ -304,7 +305,7 @@ html, body {
 <script src="js/timezone.js?v=dev"></script>
 <script src="js/roles.js?v=dev"></script>
 <script src="js/app.js?v=dev"></script>
-<script src="js/ui-shell.js?v=4"></script>
+<script src="js/ui-shell.js?v=5"></script>
 <!-- ES modules nuevos (Fase 3). En dev el navegador los carga nativo; el build
      los bundlea con esbuild y el server reemplaza este tag por el bundle. -->
 <script type="module" src="js/modules/index.mjs?v=1"></script>

@@ -186,14 +186,14 @@
           <button class="btn btn-secondary btn-sm" onclick="renderTesoreriaPanelInline()">↻ Actualizar</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+        <div class="kpi-row" style="margin-bottom:16px">
           <div class="kpi-card danger"><div class="kpi-label">Vencidas</div><div class="kpi-value">${vencidas.length}</div><div class="kpi-sub">$${fmt(totalVencido)}</div></div>
           <div class="kpi-card warn"><div class="kpi-label">Por vencer (7 días)</div><div class="kpi-value">${porVencer.length}</div><div class="kpi-sub">$${fmt(totalPorVencer)}</div></div>
           <div class="kpi-card info"><div class="kpi-label">No pagadas</div><div class="kpi-value">${noPagadas.length}</div><div class="kpi-sub">$${fmt(totalPendiente)}</div></div>
           <div class="kpi-card ok"><div class="kpi-label">Pagadas</div><div class="kpi-value">${pagadas.length}</div><div class="kpi-sub">histórico</div></div>
         </div>
 
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div style="margin-bottom:20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span style="font-size:12px;color:var(--text3);font-weight:700;margin-right:4px">Filtro:</span>
           ${renderTesoreriaFiltroButton('no_pagadas', 'No pagadas', noPagadas.length, filtro === 'no_pagadas')}
           ${renderTesoreriaFiltroButton('vencidas', 'Vencidas', vencidas.length, filtro === 'vencidas')}
@@ -518,7 +518,7 @@
     if (metodo === 'transferencia') {
       const t = datosTransferenciaProveedor();
       html = `
-        ${t.tieneDatos ? '<div style="font-size:12px;color:var(--ok);margin-bottom:8px">✓ Datos bancarios tomados del proveedor cargado en la OC.</div>' : '<div style="font-size:12px;color:var(--warn);margin-bottom:8px">⚠ No hay banco/CBU/Alias cargado en Proveedores. Podés completarlo manualmente acá.</div>'}
+        ${t.tieneDatos ? '<div style="font-size:12px;color:var(--ok);margin-bottom:8px">✓ Datos bancarios tomados del proveedor cargado en la OC.</div>' : '<div style="font-size:12px;color:var(--warn);margin-bottom:8px">No hay banco/CBU/Alias cargado en Proveedores. Podés completarlo manualmente acá.</div>'}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
           <div><label style="font-size:12px;color:var(--text3)">Banco origen *</label><input id="pago-banco-origen" type="text" placeholder="Ej: Banco Galicia" class="form-input"></div>
           <div><label style="font-size:12px;color:var(--text3)">Banco destino *</label><input id="pago-banco-destino" type="text" value="${escAttr(t.bancoDestino)}" placeholder="Banco del proveedor" class="form-input"></div>

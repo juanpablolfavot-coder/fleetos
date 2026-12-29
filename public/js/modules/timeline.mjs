@@ -156,7 +156,7 @@
               const borderColor = f.pagada ? 'var(--ok)' : (vencida ? 'var(--danger)' : 'var(--warn)');
               return `
                 <div style="border-left:2px solid ${borderColor};padding-left:10px;margin-bottom:8px">
-                  <div style="font-size:13px;font-weight:600">${escapeHtml(f.invoice_nro)} · $${fmt(f.invoice_monto)}${f.pagada?' <span style="color:var(--ok);font-size:11px">✓ PAGADA</span>':(vencida?' <span style="color:var(--danger);font-size:11px">⚠ VENCIDA</span>':'')}</div>
+                  <div style="font-size:13px;font-weight:600">${escapeHtml(f.invoice_nro)} · $${fmt(f.invoice_monto)}${f.pagada?' <span style="color:var(--ok);font-size:11px">✓ PAGADA</span>':(vencida?' <span style="color:var(--danger);font-size:11px">VENCIDA</span>':'')}</div>
                   <div style="font-size:11px;color:var(--text3)">Fecha ${new Date(f.invoice_fecha).toLocaleDateString('es-AR')} · Vence ${venc} · ${escapeHtml(f.forma_pago||'—')}${f.cc_dias?' '+f.cc_dias+'d':''}</div>
                   <div style="font-size:11px;color:var(--text3)">Cargada por ${escapeHtml(f.uploaded_by_name||'—')}</div>
 

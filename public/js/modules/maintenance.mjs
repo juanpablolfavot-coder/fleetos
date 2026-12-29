@@ -119,7 +119,7 @@ function _barra() {
              value="${escapeHtml(_busqueda)}" oninput="buscarMant(this.value)" autocomplete="off">
       <div class="mant-chips">
         ${chip('todos', 'Todos')}
-        ${chip('accion', '⚠ Requieren acción')}
+        ${chip('accion', 'Requieren acción')}
         ${chip('vencido', 'Vencidos')}
         ${chip('proximo', 'Próximos')}
         ${chip('sin_base', 'Sin base')}

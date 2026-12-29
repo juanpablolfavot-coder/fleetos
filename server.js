@@ -89,8 +89,8 @@ app.use(helmet({
       // app usa handlers onclick= inline en todo el HTML generado.
       scriptSrc: ["'self'", "'unsafe-inline'", "cdnjs.cloudflare.com"],
       scriptSrcAttr: ["'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com"],
-      fontSrc: ["'self'", "fonts.gstatic.com"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'"],
       imgSrc: ["'self'", "data:", "blob:"],
       connectSrc: ["'self'", "cdnjs.cloudflare.com", "rusegur.monitoreodeflotas.com.ar"],
     },

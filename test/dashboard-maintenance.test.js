@@ -67,7 +67,7 @@ test('el total de pendientes coincide con la suma de los renglones visibles', as
     const html = d.nodes.get('page-dashboard').innerHTML;
     return {
       total: Number(html.match(/<p>(\d+) pendientes? en tus secciones/)[1]),
-      filas: [...html.matchAll(/attention-row.*?<strong>(\d+) /g)].map(m => Number(m[1])),
+      filas: [...html.matchAll(/attention-n">(\d+)</g)].map(m => Number(m[1])),
     };
   };
   await d.render();
@@ -86,4 +86,18 @@ test('"puede salir" exige estado mecánico, papeles al día y ningún aviso crí
   assert.deepEqual(motivos({ status:'taller' }), ['En taller']);
   assert.deepEqual(motivos({ status:'ok', docs_vencidos:['Seguro', 'VTV'] }), ['Vencido: Seguro, VTV']);
   assert.deepEqual(motivos({ status:'ok', ot_bloqueo:'OT-00040' }), ['Aviso crítico (OT-00040)']);
+});
+
+test('el patio muestra todas las unidades y el motivo de las paradas, sin inyectar HTML', () => {
+  const { uiPatio } = dashboard([]).context;
+  const html = uiPatio([
+    { code:'INT-01', type:'tractor', status:'ok', plate:'AE201QP' },
+    { code:'INT-02', type:'semirremolque', status:'taller' },
+    { code:'<b>', type:'moto', status:'ok', docs_vencidos:['<i>'] },
+  ]);
+  assert.equal((html.match(/<li>/g) || []).length, 3);
+  assert.equal((html.match(/unidad-patio parada/g) || []).length, 2);
+  assert.match(html, /AE201QP/);
+  assert.match(html, /En taller/);
+  assert.doesNotMatch(html, /<b>|<i>/);
 });

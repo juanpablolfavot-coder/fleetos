@@ -569,13 +569,13 @@ async function _renderAuditorStacked() {
             beginAtZero: true,
             ticks: {
               callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'k' : v),
-              font: { family: 'Inter' },
+              font: { family: 'Archivo' },
             },
             grid: { color: 'rgba(148,163,184,0.15)' },
           },
           x: {
             stacked: true,
-            ticks: { font: { family: 'Inter' } },
+            ticks: { font: { family: 'Archivo' } },
             grid: { display: false },
           },
         },
@@ -867,7 +867,7 @@ function renderKmGpsPorUnidad(gps) {
     if (!m) return `<td class="td-mono" style="text-align:right;color:var(--text3)">—</td>`;
     return `<td class="td-mono" style="text-align:right">
       ${fmt(m.km)}<div style="font-size:10px;color:${m.sin_cargas ? 'var(--warn)' : 'var(--text3)'}">${
-        m.sin_cargas ? '⚠ sin cargas' : (m.km_l ? f1(m.km_l) + ' km/L' : '—')}</div></td>`;
+        m.sin_cargas ? 'sin cargas' : (m.km_l ? f1(m.km_l) + ' km/L' : '—')}</div></td>`;
   };
   const flota    = gps.unidades.filter(u => (u.grupo || 'flota') === 'flota');
   const semis    = gps.unidades.filter(u => u.grupo === 'semi');
@@ -1329,8 +1329,8 @@ async function loadAuditorHistorialUnidad(unidad) {
   const fechaHora = ts => ts ? String(ts).replace('T', ' ').slice(0, 16) : '—';
   const rendCell = c => {
     if (c.km_tramo == null) return '—';
-    if (c.km_tramo <= 0) return `<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">⚠ odóm.</span>`;
-    if (c.km_tramo > 20000) return `<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">⚠ salto</span>`;
+    if (c.km_tramo <= 0) return `<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">odóm.</span>`;
+    if (c.km_tramo > 20000) return `<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">salto</span>`;
     if (d.es_autoelev) return `${(c.litros / c.km_tramo).toFixed(1).replace('.', ',')} L/h`;
     if (!c.km_l) return '—';
     const color = c.km_l >= 3 ? 'var(--ok)' : (c.km_l >= 2 ? 'var(--warn)' : 'var(--danger)');
@@ -1375,7 +1375,7 @@ async function loadAuditorHistorialUnidad(unidad) {
       </div>
       ${(() => {
         // Totales ROTULADOS con numeradores y denominadores apareados (auditoría CALC-01):
-        // los tramos con ⚠ no entran al rendimiento, y se muestra también la diferencia
+        // los tramos con no entran al rendimiento, y se muestra también la diferencia
         // primer→último odómetro para que ninguna cifra quede implícita.
         const litrosTotal = cargas.reduce((a, c) => a + (c.litros || 0), 0);
         const costoTotal = cargas.reduce((a, c) => a + (c.costo || 0), 0);
@@ -1411,8 +1411,8 @@ function exportHistorialPDF() {
   const fechaHora = ts => ts ? String(ts).replace('T', ' ').slice(0, 16) : '—';
   const rend = c => {
     if (c.km_tramo == null) return '—';
-    if (c.km_tramo <= 0) return '⚠ odómetro';
-    if (c.km_tramo > 20000) return '⚠ salto';
+    if (c.km_tramo <= 0) return 'odómetro';
+    if (c.km_tramo > 20000) return 'salto';
     if (_hist.es_autoelev) return (c.litros / c.km_tramo).toFixed(1).replace('.', ',') + ' L/h';
     return c.km_l != null ? c.km_l.toFixed(2).replace('.', ',') + ' km/L' : '—';
   };
@@ -1422,7 +1422,7 @@ function exportHistorialPDF() {
     c.costo != null ? fAr(c.costo) : '—',
     c.odometro ? fmt(c.odometro) + ' ' + unit : '—',
     c.km_tramo != null ? (c.km_tramo > 0 ? '+' : '') + fmt(c.km_tramo) : '—',
-    rend(c) + (c.sospechoso ? ' ⚠ alto' : (c.irreal ? ' ⚠ irreal' : '')),
+    rend(c) + (c.sospechoso ? ' alto' : (c.irreal ? ' irreal' : '')),
     (!_hist.es_autoelev && c.km_l != null && c.km_tramo > 0 && c.km_tramo <= 20000) ? (c.litros / c.km_tramo * 100).toFixed(1) : '—',
     c.lugar || '—', c.chofer || '—',
     c.respaldo || '—',
