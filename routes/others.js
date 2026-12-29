@@ -1382,6 +1382,7 @@ checklistRouter.post('/', authenticate, async (req, res) => {
     //   - faltaba generar code (OT-00xxx) con ot_sequence como en workorders.js
     // Si esto fallaba, se silenciaba con .catch(()=>{}) y nadie se enteraba.
     const critical = (items||[]).filter(i => !i.ok && i.critical);
+    let otCode = null; // el chofer tiene que saber si la OT existe de verdad
     if (critical.length > 0) {
       try {
         const desc = 'Checklist salida: ' + critical.map(i=>i.label).join(', ');
@@ -1398,10 +1399,11 @@ checklistRouter.post('/', authenticate, async (req, res) => {
         const kmOpen = km_at_check || 0;
         await query(
           `INSERT INTO work_orders
-             (code, vehicle_id, ot_tipo, type, status, priority, description, reporter_id, km_at_open)
-           VALUES ($1, $2, 'vehiculo', 'Correctivo', 'Pendiente', 'Urgente', $3, $4, $5)`,
+             (code, vehicle_id, ot_tipo, type, status, priority, description, reporter_id, km_at_open, bloquea_salida)
+           VALUES ($1, $2, 'vehiculo', 'Correctivo', 'Pendiente', 'Urgente', $3, $4, $5, TRUE)`,
           [code, vehicle_id||null, desc, req.user.id, kmOpen]
         );
+        otCode = code;
       } catch(otErr) {
         // No tiramos 500 porque el checklist ya se guardó; pero dejamos rastro.
         console.error('[checklist] fallo al crear OT automática:', otErr.message);
@@ -1421,7 +1423,7 @@ checklistRouter.post('/', authenticate, async (req, res) => {
         }
       } catch(e) { /* no romper el guardado del checklist por el km */ }
     }
-    res.status(201).json(r.rows[0]);
+    res.status(201).json({ ...r.rows[0], ot_code: otCode });
   } catch(err) { console.error('POST checklist:', err.message); res.status(500).json({error:'Error guardar checklist'}); }
 });
 

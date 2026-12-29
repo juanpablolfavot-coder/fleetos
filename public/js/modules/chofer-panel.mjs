@@ -56,8 +56,10 @@ async function renderChoferPanel() {
   // El endpoint ya limita al chofer autenticado por reporter_id.
   const myOTs = (App.data.workOrders||[]).filter(o => o.status !== 'Cerrada');
 
-  const statusLabel = { ok:'Operativo', warn:'Con alerta', taller:'En taller', detenida:'Detenida', inactiva:'Inactiva' };
+  const statusLabel = { ok:'Operativa', warn:'Con alerta', taller:'En taller', detenida:'Detenida', inactiva:'Inactiva' };
   const statusClass = { ok:'badge-ok', warn:'badge-warn', taller:'badge-warn', detenida:'badge-danger', inactiva:'badge-warn' };
+
+  const impedimentos = _impedimentos([myVehicle, myTrailer]);
 
   document.getElementById('page-chofer_panel').innerHTML = `
     <div style="max-width:480px;margin:0 auto">
@@ -65,60 +67,51 @@ async function renderChoferPanel() {
       <!-- Asignación operativa del viaje -->
       <div class="card" style="margin-bottom:16px;padding:20px">
         <div style="font-weight:700;color:var(--text);font-size:15px;margin-bottom:4px">Unidades de este viaje</div>
-        <div style="color:var(--text3);font-size:12px;margin-bottom:14px">Elegí la unidad que manejás y, si corresponde, el semi o acoplado.</div>
+        <div style="color:var(--text3);font-size:12px;margin-bottom:14px">Elegí la unidad que manejás y, si corresponde, el semi o acoplado. Se guarda al elegir.</div>
         <div class="form-group">
           <label class="form-label">Camión / unidad de reparto</label>
-          <select class="form-select" id="driver-current-vehicle">
+          <select class="form-select" id="driver-current-vehicle" onchange="saveChoferAssignment()">
             <option value="">— Sin unidad seleccionada —</option>
             ${primaryVehicles.map((v) => vehicleOption(v, myVehicle?.id)).join('')}
           </select>
         </div>
         <div class="form-group">
           <label class="form-label">Semirremolque / acoplado <span style="color:var(--text3);font-weight:400">(opcional)</span></label>
-          <select class="form-select" id="driver-current-trailer">
+          <select class="form-select" id="driver-current-trailer" onchange="saveChoferAssignment()">
             <option value="">— Sin remolcado —</option>
             ${trailers.map((v) => vehicleOption(v, myTrailer?.id)).join('')}
           </select>
         </div>
-        <button class="btn btn-primary" style="width:100%" onclick="saveChoferAssignment()">Guardar unidades del viaje</button>
         ${myVehicle ? `
           <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px">
             <div>
               <div style="font-weight:700;color:var(--info)">${escapeHtml(myVehicle.code)}${myTrailer ? ' + ' + escapeHtml(myTrailer.code) : ''}</div>
               <div style="color:var(--text3);font-size:11px">${escapeHtml(myVehicle.plate || '')}${myTrailer ? ' · Semi ' + escapeHtml(myTrailer.plate || myTrailer.code) : ''}</div>
             </div>
-            <span class="badge ${statusClass[myVehicle.status]||'badge-ok'}">${statusLabel[myVehicle.status]||myVehicle.status||'Operativo'}</span>
+            <span class="badge ${statusClass[myVehicle.status]||'badge-ok'}">${statusLabel[myVehicle.status]||'Operativa'}</span>
           </div>
+          ${impedimentos.length ? `<div class="chofer-aviso" role="alert">${window.uiIcon('alert')}<span><strong>No salgas sin hablar con el taller</strong>${impedimentos.map(escapeHtml).join('<br>')}</span></div>` : ''}
         ` : '<div style="color:var(--warn);font-size:12px;margin-top:10px">Seleccioná una unidad antes de reportar novedades.</div>'}
       </div>
 
       <!-- Acciones rápidas -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-        <button onclick="openChoferNovedadModal()" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(239,68,68,.25)'" onmouseout="this.style.background='rgba(239,68,68,.15)'">
-          <div style="font-size:28px;margin-bottom:8px">⚠️</div>
-          <div style="color:var(--danger);font-weight:600;font-size:14px">Reportar novedad</div>
-        </button>
-        <button onclick="openChoferCargaModal('diesel')" style="background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(59,130,246,.25)'" onmouseout="this.style.background='rgba(59,130,246,.15)'">
-          <div style="color:var(--accent);font-weight:600;font-size:14px">Cargar combustible</div>
-        </button>
-        <button onclick="openChoferChecklistModal()" style="background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(34,197,94,.25)'" onmouseout="this.style.background='rgba(34,197,94,.15)'">
-          <div style="color:var(--ok);font-weight:600;font-size:14px">Checklist salida</div>
-        </button>
-        <button onclick="openChoferCargaModal('urea')" style="background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(99,102,241,.25)'" onmouseout="this.style.background='rgba(99,102,241,.15)'">
-          <div style="color:var(--info);font-weight:600;font-size:14px">Cargar urea</div>
-        </button>
+      <div class="chofer-acciones">
+        <button type="button" class="btn btn-primary" onclick="openChoferChecklistModal()">${window.uiIcon('workorders')}Checklist de salida</button>
+        <button type="button" class="btn btn-secondary" onclick="openChoferNovedadModal()">${window.uiIcon('alert')}Reportar novedad</button>
+        <button type="button" class="btn btn-secondary" onclick="openChoferCargaModal('diesel')">${window.uiIcon('fuel')}Cargar combustible</button>
+        <button type="button" class="btn btn-secondary" onclick="openChoferCargaModal('urea')">${window.uiIcon('fuel')}Cargar urea</button>
       </div>
 
       <!-- Mis novedades -->
       <div class="card" style="margin-bottom:16px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div class="card-title" style="margin:0">MIS NOVEDADES</div>
-          <span style="font-size:11px;color:var(--text3)">${myOTs.length} total · ${myOTs.filter(o=>o.status==='Abierta').length} abiertas</span>
+          <div class="card-title" style="margin:0">Mis novedades</div>
+          <span style="font-size:11px;color:var(--text3)">${myOTs.length} sin resolver</span>
         </div>
         ${myOTs.length === 0
           ? '<p style="color:var(--text3);font-size:13px">No tenés novedades abiertas en este momento.</p>'
           : myOTs.map(o=>`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
-              <b>${o.vehicle||'—'}</b> — ${o.desc||o.title||'—'}
+              <b>${escapeHtml(o.vehicle||'—')}</b> — ${escapeHtml(o.desc||o.title||'—')}
               <span class="badge badge-warn" style="margin-left:6px">${o.status}</span>
             </div>`).join('')
         }
@@ -126,7 +119,7 @@ async function renderChoferPanel() {
 
       <!-- Última carga -->
       <div class="card">
-        <div class="card-title" style="margin-bottom:12px">ÚLTIMA CARGA DE COMBUSTIBLE</div>
+        <div class="card-title" style="margin-bottom:12px">Última carga de combustible</div>
         ${lastFuel ? `
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
             <div>
@@ -149,16 +142,32 @@ async function renderChoferPanel() {
   `;
 }
 
+// Por qué no debería salir: la misma regla que usa el Inicio del taller.
+function _impedimentos(unidades) {
+  return unidades.filter(Boolean).flatMap((u) => {
+    const v = (App.data.vehicles || []).find((x) => String(x.id) === String(u.id)) || u;
+    return window.uiNoPuedeSalir(v).map((m) => `${v.code}: ${m}`);
+  });
+}
+
 async function saveChoferAssignment() {
   const vehicle_id = document.getElementById('driver-current-vehicle')?.value || null;
   const trailer_id = document.getElementById('driver-current-trailer')?.value || null;
-  const res = await apiFetch('/api/vehicles/my-assignment', {
-    method: 'PUT',
-    body: JSON.stringify({ vehicle_id, trailer_id }),
-  });
+  let res;
+  try {
+    res = await apiFetch('/api/vehicles/my-assignment', {
+      method: 'PUT',
+      body: JSON.stringify({ vehicle_id, trailer_id }),
+    });
+  } catch (err) {
+    window.uiAvisarFallo(err);
+    await renderChoferPanel();
+    return;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    showToast('error', data.error || 'No se pudo guardar la asignación');
+    showToast('error', data.error || 'No se pudieron guardar las unidades. Probá de nuevo.');
+    await renderChoferPanel(); // vuelve a mostrar lo que está guardado
     return;
   }
   App.data.driverAssignment = data;
@@ -180,7 +189,10 @@ function openChoferCargaModal(tipo) {
     const myVehicle = assignmentVehicle('vehicle')
       || (App.data.vehicles || []).find((v) => v.code === App.currentUser?.vehicle_code);
     const vehicleEl = document.getElementById('fl-vehicle');
-    if (vehicleEl && myVehicle) vehicleEl.value = myVehicle.code;
+    if (vehicleEl && myVehicle) {
+      vehicleEl.value = myVehicle.id; // las opciones van por id, no por código
+      window.updateFuelVehicleMeasure();
+    }
   }, 100);
 }
 
@@ -224,8 +236,8 @@ async function saveChoferNovedad() {
     method: 'POST',
     body: JSON.stringify({ vehicle_id, description: desc, priority, type: 'correctivo', reported_by: App.currentUser?.name })
   });
-  if (!res.ok) { showToast('error','Error al reportar'); return; }
-  closeModal(); showToast('ok','Novedad reportada correctamente');
+  if (!res.ok) { const e = await res.json().catch(() => ({})); showToast('error', e.error || 'No se pudo enviar la novedad. Probá de nuevo.'); return; }
+  closeModal(); showToast('ok', priority === 'critica' ? 'Novedad enviada al taller. La unidad queda marcada: no puede salir.' : 'Novedad enviada al taller');
   loadInitialData().then(()=>renderChoferPanel());
 }
 
@@ -248,16 +260,20 @@ function openChoferChecklistModal() {
     { id:'perdidas',  label:'Sin pérdidas de fluidos visibles',              critical:true },
   ];
 
+  const impedimentos = _impedimentos([myVehicle, assignmentVehicle('trailer')]);
+
   openModal('Checklist de salida', `
+    ${impedimentos.length ? `<div class="chofer-aviso" role="alert">${window.uiIcon('alert')}<span><strong>No salgas sin hablar con el taller</strong>${impedimentos.map(escapeHtml).join('<br>')}</span></div>
+    <label class="opcion-check"><input type="checkbox" id="chk-taller"> El taller me autorizó a salir igual</label>` : ''}
     <div style="font-size:13px;color:var(--text3);margin-bottom:12px">
       ${myVehicle ? escapeHtml(myVehicle.code)+' — '+escapeHtml(myVehicle.plate) : 'Completá el checklist antes de salir'}
     </div>
     ${items.map(item=>`
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)">
         <input type="checkbox" id="chk-${item.id}" style="width:20px;height:20px;cursor:pointer;accent-color:var(--ok)">
         <label for="chk-${item.id}" style="cursor:pointer;font-size:13px;flex:1">
           ${item.label}
-          ${item.critical ? '<span style="color:var(--warn);font-size:10px;margin-left:4px">●</span>' : ''}
+          ${item.critical ? ' <span class="badge badge-warn">Crítico</span>' : ''}
         </label>
       </div>
     `).join('')}
@@ -269,7 +285,7 @@ function openChoferChecklistModal() {
       <label class="form-label">Observaciones <span style="color:var(--text3);font-weight:400">(opcional)</span></label>
       <textarea class="form-input" id="chk-obs" rows="2" placeholder="Ej: ruido leve en motor, cubiertas con poco aire..."></textarea>
     </div>
-    <div style="margin-top:8px;font-size:11px;color:var(--text3)">● ítems críticos — si están sin marcar se genera una OT automáticamente</div>
+    <div style="margin-top:8px;font-size:11px;color:var(--text3)">Si un ítem crítico queda sin marcar, se crea una orden de trabajo para el taller.</div>
   `, [
     { label:'Confirmar salida', cls:'btn-primary', fn: () => saveChoferChecklist(myVehicle, items) },
     { label:'Cancelar', cls:'btn-secondary', fn: closeModal }
@@ -277,8 +293,15 @@ function openChoferChecklistModal() {
 }
 
 async function saveChoferChecklist(myVehicle, items) {
+  const autoriza = document.getElementById('chk-taller');
+  if (autoriza && !autoriza.checked) {
+    showToast('error', 'La unidad no puede salir. Hablá con el taller y marcá que te autorizaron.');
+    autoriza.focus();
+    return;
+  }
   const km = parseInt(document.getElementById('chk-km')?.value) || 0;
-  const obs = document.getElementById('chk-obs')?.value?.trim() || '';
+  const obs = [autoriza ? 'El chofer declaró que el taller autorizó la salida.' : '', document.getElementById('chk-obs')?.value?.trim()]
+    .filter(Boolean).join(' ');
 
   const checkedItems = items.map(item => ({
     id: item.id,
@@ -293,7 +316,7 @@ async function saveChoferChecklist(myVehicle, items) {
   // Confirmar si hay ítems críticos sin marcar
   if (criticalFailed.length > 0) {
     const nombres = criticalFailed.map(i=>i.label).join('\n• ');
-    if (!confirm(`⚠ Hay ${criticalFailed.length} ítem(s) crítico(s) sin marcar:\n• ${nombres}\n\n¿Confirmar de todos modos? Se generará una OT automáticamente.`)) return;
+    if (!confirm(`Quedaron ítems críticos sin marcar:\n• ${nombres}\n\n¿Enviar igual? Se crea una orden de trabajo y la unidad queda marcada: no puede salir.`)) return;
   }
 
   const res = await apiFetch('/api/checklists', {
@@ -308,12 +331,14 @@ async function saveChoferChecklist(myVehicle, items) {
     })
   });
 
-  if (!res.ok) { showToast('error','Error al guardar checklist'); return; }
+  if (!res.ok) { showToast('error', 'No se pudo guardar el checklist. Probá de nuevo.'); return; }
 
   closeModal();
-  const msg = allOk
-    ? 'Checklist OK — Buen viaje!'
-    : `⚠ Checklist guardado con ${criticalFailed.length} problema(s) — OT generada automáticamente`;
+  const { ot_code: ot } = await res.json().catch(() => ({}));
+  const faltan = checkedItems.filter(i => !i.ok).map(i => i.label.replace(/ OK$/, '').toLowerCase()).join(', ');
+  const msg = allOk ? 'Checklist guardado. ¡Buen viaje!'
+    : ot ? `Checklist guardado. Se creó la ${ot}: no salgas hasta que el taller la revise.`
+    : `Checklist guardado. Avisale al taller: ${faltan}.`;
   showToast(allOk ? 'ok' : 'warn', msg);
   await afterSave({ page: 'chofer_panel' });
 }

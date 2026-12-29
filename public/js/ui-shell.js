@@ -140,7 +140,7 @@ function uiFechaHoy() {
 }
 
 function uiHeading(title, subtitle) {
-  return `<header class="overview-heading"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></div></header>`;
+  return `<header class="overview-heading"><div><h2>${escapeHtml(title)}</h2><p>${escapeHtml(subtitle)}</p></div></header>`;
 }
 
 // Toda la fila es el botón: en el celular se toca cualquier parte.
@@ -148,14 +148,47 @@ function uiAttentionRow(icon, title, detail, page, action, tone = 'danger') {
   return `<button type="button" class="attention-row" data-tone="${tone}" onclick="navigate('${page}')"><span class="attention-icon">${uiIcon(icon)}</span><span class="attention-texto"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span><span class="attention-accion">${escapeHtml(action)} <span aria-hidden="true">→</span></span></button>`;
 }
 
-// Unidades que hoy no pueden salir, con su chapa.
+// Una sola regla para "puede salir": estado mecánico, papeles al día y ningún
+// aviso crítico abierto. Devuelve los motivos que lo impiden (vacío = puede).
+function uiNoPuedeSalir(v) {
+  const motivos = [];
+  const estado = { taller: 'En taller', detenida: 'Detenida', inactiva: 'Inactiva' }[v.status];
+  if (estado) motivos.push(estado);
+  if (v.docs_vencidos?.length) motivos.push(`Vencido: ${v.docs_vencidos.join(', ')}`);
+  if (v.ot_bloqueo) motivos.push(`Aviso crítico (${v.ot_bloqueo})`);
+  return motivos;
+}
+
+// Todas las unidades que hoy no pueden salir, cada una con su motivo.
 function _homeFueraDeServicio(vehiculos) {
-  const paradas = vehiculos.filter(v => v.status === 'taller' || v.status === 'detenida');
+  const paradas = vehiculos.map(v => ({ v, motivos: uiNoPuedeSalir(v) })).filter(x => x.motivos.length);
   if (!paradas.length) return '';
-  const destino = uiAllowed('fleet') ? 'fleet' : 'dashboard';
-  const filas = paradas.slice(0, 6).map(v => `<li>${uiPatente(v.plate)}<span><strong>${escapeHtml(v.code || '')}</strong><small>${escapeHtml([v.brand, v.model].filter(x => x && x !== '—').join(' '))}</small></span><em>${v.status === 'taller' ? 'En taller' : 'Detenida'}</em></li>`).join('');
-  const resto = paradas.length - 6;
-  return `<section class="attention-panel"><h2>No pueden salir hoy</h2><ul class="lista-unidades">${filas}</ul><button type="button" class="btn btn-secondary btn-sm" onclick="navigate('${destino}')">${resto > 0 ? `Ver las otras ${resto}` : 'Ver la flota'}</button></section>`;
+  const fila = ({ v, motivos }) => `<li>${uiPatente(v.plate)}<span><strong>${escapeHtml(v.code || '')}</strong><small>${escapeHtml([v.brand, v.model].filter(x => x && x !== '—').join(' '))}</small></span><em>${motivos.map(m => `<span>${escapeHtml(m)}</span>`).join('')}</em></li>`;
+  const resto = paradas.slice(6);
+  return `<section class="attention-panel"><h2>${paradas.length === 1 ? 'Una unidad no puede' : `${paradas.length} unidades no pueden`} salir hoy</h2><ul class="lista-unidades">${paradas.slice(0, 6).map(fila).join('')}</ul>${resto.length ? `<details class="lista-resto"><summary>Ver ${resto.length === 1 ? 'la otra' : `las otras ${resto.length}`}</summary><ul class="lista-unidades">${resto.map(fila).join('')}</ul></details>` : ''}</section>`;
+}
+
+// Filtros plegados en el celular. En la computadora el botón no existe. Se
+// recuerda por pantalla: algunas se redibujan enteras con cada filtro.
+const _filtrosAbiertos = new Set();
+function uiFiltrosClase() { return `filtros${_filtrosAbiertos.has(App.currentPage) ? ' abiertos' : ''}`; }
+function uiAlternarFiltros(btn) {
+  const abierto = btn.closest('.filtros').classList.toggle('abiertos');
+  _filtrosAbiertos[abierto ? 'add' : 'delete'](App.currentPage);
+  btn.setAttribute('aria-expanded', abierto);
+}
+
+// Encabezado de columna que ordena: es un botón, así anda con teclado.
+function uiThOrden(texto, accion, dir) {
+  return `<button type="button" class="th-sort${dir ? ' activa' : ''}" onclick="${accion}">${texto}${dir ? `<span aria-hidden="true"> ${dir === 'asc' ? '↑' : '↓'}</span><span class="solo-lector">, ${dir === 'asc' ? 'ascendente' : 'descendente'}</span>` : ''}</button>`;
+}
+function uiBotonFiltros() { return `<button type="button" class="btn btn-secondary filtros-boton" aria-expanded="${_filtrosAbiertos.has(App.currentPage)}" onclick="uiAlternarFiltros(this)">Filtros</button>`; }
+// "Filtros (2)": plegados, que igual se note que hay filtros puestos.
+function uiContarFiltros(caja) {
+  const btn = caja?.querySelector('.filtros-boton');
+  if (!btn) return;
+  const n = [...caja.querySelectorAll('select')].filter(s => s.selectedIndex > 0).length;
+  btn.textContent = n ? `Filtros (${n})` : 'Filtros';
 }
 
 function renderModernHome() {
@@ -166,12 +199,12 @@ function renderModernHome() {
   const maintenance = maintResumen();
   const vehiculos = App.data.vehicles || [];
   const veFlota = (uiAllowed('fleet') || uiAllowed('dashboard')) && App.currentUser?.role !== 'chofer' && vehiculos.length > 0;
-  const operativas = vehiculos.filter(v => v.status === 'ok').length;
+  const operativas = vehiculos.filter(v => !uiNoPuedeSalir(v).length).length;
   const nombre = (App.currentUser?.name || '').split(' ')[0];
   // El título es el dato del día. Quien no ve la flota recibe su saludo.
   const titulo = veFlota
-    ? `<h1><b>${operativas}</b> de ${vehiculos.length} unidades pueden salir hoy</h1>`
-    : `<h1>Hola, ${escapeHtml(nombre)}</h1>`;
+    ? `<h2><b>${operativas}</b> de ${vehiculos.length} unidades pueden salir hoy</h2>`
+    : `<h2>Hola, ${escapeHtml(nombre)}</h2>`;
   const attention = pending.length
     ? `<section class="attention-panel"><h2>Para resolver</h2><div class="attention-lista">${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.detalle || '', p.nav, 'Ver', p.tone)).join('')}</div></section>`
     : '';
@@ -195,7 +228,7 @@ function renderModernHome() {
 // Se recorren solo las filas propias: una celda puede traer otra tabla adentro.
 function labelResponsiveTable(table) {
   if (!table || !table.tHead) return;
-  const labels = [...table.tHead.querySelectorAll('th')].map(h => h.textContent.replace(/[⇅↑↓▲▼]/g, '').replace(/\s+/g, ' ').trim());
+  const labels = [...table.tHead.querySelectorAll('th')].map(h => h.textContent.replace(/[⇅↑↓▲▼]|, (a|de)scendente/g, '').replace(/\s+/g, ' ').trim());
   [...table.tBodies].forEach(body => [...body.rows].forEach(row => [...row.cells].forEach((cell, i) => {
     if (cell.colSpan > 1 || cell.hasAttribute('data-label')) return;
     cell.dataset.label = labels[i] || '';
@@ -213,6 +246,32 @@ function uiLabelTables() {
     if (table.matches('.table-cards, .lista-cel') || table.closest('#auditor-content') || !table.tHead) return;
     if (table.tHead.querySelectorAll('th').length >= 5) labelResponsiveTable(table);
     else table.classList.add('table-compact');
+  });
+}
+
+// Une cada etiqueta con su campo y le da nombre a lo que solo tiene un símbolo:
+// sin eso un lector de pantalla lee "campo de texto" y nada más.
+let _uiIdCampo = 0;
+function uiNombrarControles(raiz) {
+  if (!raiz) return;
+  raiz.querySelectorAll('label:not([for])').forEach(label => {
+    if (label.querySelector('input, select, textarea')) return;
+    const campos = 'input:not([type=hidden]), select, textarea';
+    let x = label.nextElementSibling;
+    while (x && !x.matches(campos) && !x.querySelector(campos) && x.tagName !== 'LABEL') x = x.nextElementSibling;
+    const campo = !x || x.tagName === 'LABEL' ? null : x.matches(campos) ? x : x.querySelector(campos);
+    if (!campo || campo.labels?.length || campo.hasAttribute('aria-label')) return;
+    if (!campo.id) campo.id = `campo-${++_uiIdCampo}`;
+    label.htmlFor = campo.id;
+  });
+  raiz.querySelectorAll('input:not([type=hidden]), select, textarea').forEach(x => {
+    if (x.labels?.length || x.hasAttribute('aria-label') || x.hasAttribute('aria-labelledby')) return;
+    const nombre = x.title || x.placeholder || (x.tagName === 'SELECT' && x.options[0]?.text);
+    if (nombre) x.setAttribute('aria-label', nombre);
+  });
+  raiz.querySelectorAll('button').forEach(b => {
+    if (!/^[✕×✖]$/.test(b.textContent.trim()) || b.hasAttribute('aria-label')) return;
+    b.setAttribute('aria-label', b.title || 'Quitar');
   });
 }
 
@@ -252,8 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(() => {
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; uiLabelTables(); });
-  }).observe(main, { childList: true, subtree: true });
+    requestAnimationFrame(() => { pendiente = false; uiLabelTables(); uiNombrarControles(document.querySelector('.page.active')); uiNombrarControles(document.getElementById('modal-body')); });
+  }).observe(document.getElementById('app-shell') || main, { childList: true, subtree: true });
 });
 
 document.addEventListener('keydown', e => {

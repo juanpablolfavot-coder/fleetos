@@ -76,7 +76,7 @@ function renderTires() {
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-          <div class="card-title" style="margin:0">Mapa por eje — drag & drop</div>
+          <div class="card-title" style="margin:0">Mapa por eje</div>
           <select class="form-select" id="tire-vehicle-sel"
             style="width:auto;padding:5px 10px;font-size:12px"
             onchange="refreshTireMap()">
@@ -84,7 +84,7 @@ function renderTires() {
           </select>
         </div>
         <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:10px;line-height:1.5">
-          Arrastrá cubierta → posición para rotar · Clic en cubierta → ver detalle y acciones · Posición vacía → montar desde stock
+          Tocá una cubierta para ver el detalle y las acciones, o una posición vacía para montar una del stock. Con el mouse también podés arrastrarlas.
         </div>
         <div id="tire-map-dnd"></div>
         <div style="display:flex;gap:12px;margin-top:10px;font-size:11px;font-family:var(--mono);flex-wrap:wrap">
@@ -184,7 +184,7 @@ function renderTires() {
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
         <div class="card-title" style="margin:0">Historial de movimientos</div>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
           <select class="form-select" id="hist-filter"
             style="width:auto;padding:5px 10px;font-size:12px"
             onchange="renderTireHistory()">
@@ -231,12 +231,12 @@ async function onDropToStock(event) {
   if (!tire) { _dragSerial = null; _dragFromPos = null; return; }
   const r = await apiFetch(`/api/tires/${tire.id}/move`, {
     method:'POST',
-    body: JSON.stringify({ to_vehicle_id: null, to_position: 'STOCK', type: 'Desmontaje', notes: 'Desmontado al stock por drag & drop' })
+    body: JSON.stringify({ to_vehicle_id: null, to_position: 'STOCK', type: 'Desmontaje', notes: 'Desmontada al stock desde el mapa' })
   });
   if (r.ok) {
     tire.vehicle = 'STOCK'; tire.pos = null;
     showToast('ok', `${escapeHtml(tire.serial)} desmontada al stock`);
-  } else { showToast('error','Error al desmontar cubierta'); }
+  } else { showToast('error', 'No se pudo desmontar la cubierta. Probá de nuevo.'); }
   _dragSerial = null; _dragFromPos = null;
   renderTires();
 }
@@ -254,7 +254,7 @@ function renderTireMapDnD(vehicleCode, config) {
         const c = t.status==='danger'?'var(--danger)':t.status==='warn'?'var(--warn)':'var(--ok)';
         const bg= t.status==='danger'?'var(--danger-bg)':t.status==='warn'?'var(--warn-bg)':'var(--ok-bg)';
         const bc= t.status==='danger'?'rgba(239,68,68,.5)':t.status==='warn'?'rgba(245,158,11,.5)':'rgba(34,197,94,.4)';
-        return `<div class="tire-dnd-slot occupied"
+        return `<div class="tire-dnd-slot occupied" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"
           data-pos="${escapeHtml(pos)}" data-serial="${escapeHtml(t.serial)}" data-vehicle="${escapeHtml(vehicleCode)}"
           draggable="true"
           ondragstart="onTireDragStart(event,'${escapeHtml(t.serial)}','${pos}')"
@@ -265,11 +265,11 @@ function renderTireMapDnD(vehicleCode, config) {
           style="background:${bg};border-color:${bc};cursor:grab"
           title="${escapeHtml(t.serial)} · ${escapeHtml(t.brand)} · Clic: detalle · Arrastrar: cambiar posición">
           <span style="font-size:13px;font-weight:700;font-family:var(--mono);color:${c}">${t.tread||0}mm</span>
-          <span style="font-size:8px;font-family:var(--mono);color:${c};text-align:center;line-height:1.3;word-break:break-all">${escapeHtml(t.serial)}</span>
-          <span style="font-size:9px;font-family:var(--mono);background:rgba(0,0,0,.2);padding:1px 4px;border-radius:3px;color:${c}">${pos}</span>
+          <span class="tire-dnd-serie">${escapeHtml(t.serial)}</span>
+          <span style="font-size:9px;font-family:var(--mono);color:var(--text2)">${pos}</span>
         </div>`;
       } else {
-        return `<div class="tire-dnd-slot empty"
+        return `<div class="tire-dnd-slot empty" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"
           data-pos="${pos}" data-vehicle="${vehicleCode}"
           ondragover="onTireDragOver(event)"
           ondragleave="onTireDragLeave(event)"
@@ -328,10 +328,10 @@ async function onTireDrop(event, toPos, vehicleCode) {
     if (!stockTire || !vehicle) { _dragSerial = null; _dragFromPos = null; return; }
     const r = await apiFetch(`/api/tires/${stockTire.id}/move`, {
       method:'POST',
-      body: JSON.stringify({ to_vehicle_id: vehicle.id, to_position: toPos, type: 'Montaje', notes: 'Montado desde stock por drag & drop' })
+      body: JSON.stringify({ to_vehicle_id: vehicle.id, to_position: toPos, type: 'Montaje', notes: 'Montada desde el stock en el mapa' })
     });
     if (r.ok) { stockTire.vehicle = vehicleCode; stockTire.pos = toPos; showToast('ok', `${escapeHtml(stockTire.serial)} montada en ${toPos}`); }
-    else { showToast('error','Error al montar cubierta'); }
+    else { showToast('error', 'No se pudo montar la cubierta. Probá de nuevo.'); }
     _dragSerial = null; _dragFromPos = null;
     renderTires(); return;
   }
@@ -371,8 +371,8 @@ function renderTireTableBody(vehicleCode) {
     return;
   }
   tbody.innerHTML = tires.map(t=>`<tr>
-    <td class="td-mono td-main" style="cursor:pointer;text-decoration:underline" onclick="openTireDetail('${escapeJsArg(t.serial)}')">${escapeHtml(t.serial)}</td>
-    <td class="td-mono">${t.pos}</td>
+    <td class="td-main"><button type="button" class="enlace" onclick="openTireDetail('${escapeJsArg(t.serial)}')">${escapeHtml(t.serial)}</button></td>
+    <td class="td-mono">${escapeHtml(t.pos || 'Sin posición')}</td>
     <td style="font-size:12px">${escapeHtml(t.brand.split(' ')[0])} ${escapeHtml(t.brand.split(' ')[1]||'')}</td>
     <td class="td-mono">${(t.km||0).toLocaleString('es-AR')}</td>
     <td class="td-mono" style="color:var(--${t.status==='danger'?'danger':t.status==='warn'?'warn':'ok'})">${t.tread||0}/20mm</td>
@@ -397,7 +397,7 @@ function renderTireHistory() {
     <thead><tr><th>Fecha</th><th>Cubierta</th><th>Desde</th><th>Hacia</th><th>Tipo</th><th>Unidad</th><th>Km</th><th>Operario</th><th>Observación</th></tr></thead>
     <tbody>${hist.map(h=>`<tr>
       <td class="td-mono" style="font-size:11px">${window.fechaCorta(h.date)}</td>
-      <td class="td-mono td-main" style="cursor:pointer;text-decoration:underline" onclick="openTireDetail('${escapeJsArg(h.serial)}')">${escapeHtml(h.serial)}</td>
+      <td class="td-main"><button type="button" class="enlace" onclick="openTireDetail('${escapeJsArg(h.serial)}')">${escapeHtml(h.serial)}</button></td>
       <td class="td-mono" style="color:var(--text3)">${h.fromPos}</td>
       <td class="td-mono" style="color:var(--accent)">→ ${h.toPos}</td>
       <td><span class="badge ${h.type.includes('Rotación')?'badge-info':h.type==='Montaje'?'badge-ok':h.type.includes('Baja')?'badge-danger':'badge-gray'}">${h.type}</span></td>
@@ -656,7 +656,7 @@ function openTireDetail(serial) {
     </div>
   `, [
     { label:'Guardar', cls:'btn-primary',   fn: () => saveTireAction(serial) },
-    { label:'Cerrar',  cls:'btn-secondary', fn: closeModal },
+    { label:'Volver',  cls:'btn-secondary', fn: closeModal },
   ]);
 }
 

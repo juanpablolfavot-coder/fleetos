@@ -19,7 +19,7 @@ function renderConfig() {
         <div class="section-sub">Bases operativas, tipos de vehículos y costos internos</div>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin-bottom:20px">
+    <div class="split" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin-bottom:20px">
 
       <!-- BASES -->
       <div class="card">
@@ -161,7 +161,7 @@ function openAccountConfigModal() {
   const vtypes = App.config?.vehicle_types || ['tractor','camion','semirremolque'];
 
   openModal('Configuración de la cuenta', `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="split" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
         <div style="font-weight:600;color:var(--text);margin-bottom:10px;font-size:13px">Bases / Centrales operativas</div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Aparecen en el formulario de vehículos.</div>

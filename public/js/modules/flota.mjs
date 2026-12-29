@@ -30,7 +30,7 @@ let _ampliado = false;   // ya se intentó ensanchar el período buscando _event
 const SITUACION = {
   ruta:         { punto: '<span class="dot dot-ruta"></span>', label: 'En ruta' },
   ralenti:      { punto: '<span class="dot dot-ralenti"></span>', label: 'Ralentí' },
-  detenida:     { punto: '<span class="dot dot-detenida"></span>', label: 'Detenida' },
+  detenida:     { punto: '<span class="dot dot-detenida"></span>', label: 'Sin movimiento' },
   sin_reportar: { punto: '<span class="dot dot-sin_reportar"></span>', label: 'Sin reportar' },
 };
 
@@ -114,7 +114,7 @@ function tarjetaResumen(r) {
   }
 
   const est = r.estado || {};
-  const foto = [`${est.en_ruta || 0} en ruta`, `${est.detenidas || 0} detenidas`];
+  const foto = [`${est.en_ruta || 0} en ruta`, `${est.detenidas || 0} sin movimiento`];
   if (est.en_ralenti)   foto.push(`${est.en_ralenti} en ralentí`);
   if (est.sin_reportar) foto.push(`${est.sin_reportar} sin reportar`);
 
@@ -157,28 +157,26 @@ function filaUnidad(u) {
   } else if (u.situacion === 'ruta')       derecha = `<b style="color:var(--ok)">${u.velocidad} km/h</b>`;
   else if (u.situacion === 'ralenti')      derecha = `<b style="color:var(--warn)">${u.ralenti_minutos} min en ralentí</b>`;
   else if (u.situacion === 'sin_reportar') derecha = `<b style="color:var(--danger)">${hace(u.minutos_sin_reportar)}</b>`;
-  else                                     derecha = `<span style="color:var(--text3)">detenida</span>`;
+  else                                     derecha = `<span style="color:var(--text3)">sin movimiento</span>`;
 
   const mapa = (u.lat && u.lng)
     ? `<a href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener"
-          style="color:var(--accent);text-decoration:none" title="Ver en el mapa" aria-label="Ver en el mapa">${window.uiIcon('pin')}</a>`
+          class="pin-mapa" title="Ver en el mapa" aria-label="Ver en el mapa">${window.uiIcon('pin')}</a>`
     : '';
 
   return `
-    <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border)">
-      <span style="font-size:13px" title="${s.label}">${s.punto}</span>
+    <div class="flota-fila">
+      <span title="${s.label}">${s.punto}</span>
       <div style="min-width:92px">
         <div style="font-weight:700;color:var(--text);font-size:14px">${escapeHtml(u.code || '—')}</div>
         ${u.base ? `<div style="font-size:11px;color:var(--text3)">${escapeHtml(u.base)}</div>` : ''}
       </div>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-             title="${escapeHtml(u.direccion || '')}">
-          ${u.direccion ? escapeHtml(u.direccion) : '<span style="color:var(--text3)">sin dirección</span>'} ${mapa}
-        </div>
+      <div class="flota-donde">
+        <div class="flota-direccion" title="${escapeHtml(u.direccion || '')}">${u.direccion ? escapeHtml(u.direccion) : 'Sin dirección'}</div>
         <div style="font-size:11px;color:var(--text3)">${hace(u.minutos_sin_reportar)}</div>
       </div>
-      <div style="text-align:right;font-size:13px;white-space:nowrap">${derecha}</div>
+      <div class="flota-dato">${derecha}</div>
+      ${mapa}
     </div>`;
 }
 
@@ -213,7 +211,7 @@ async function renderAhora(cont) {
     ${tarjetas([
       ['En ruta',      d.resumen.en_ruta,      'var(--ok)'],
       ['Ralentí',      d.resumen.en_ralenti,   'var(--warn)'],
-      ['Detenidas',    d.resumen.detenidas,    'var(--text3)'],
+      ['Sin movimiento', d.resumen.detenidas,    'var(--text3)'],
       ['Sin reportar', d.resumen.sin_reportar, d.resumen.sin_reportar ? 'var(--danger)' : 'var(--text)'],
     ])}
     <div class="card" style="padding:0;overflow:hidden">

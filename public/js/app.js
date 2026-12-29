@@ -201,17 +201,21 @@ async function afterSave(options) {
 // con un clic se recarga la data y se re-renderiza sin perder la sesión (sin Ctrl+F5).
 async function manualRefresh(btn) {
   const el = btn || document.getElementById('btn-refresh');
-  const prev = el ? el.innerHTML : null;
-  if (el) { el.disabled = true; el.innerHTML = 'Actualizando…'; }
+  const prev = el ? (el.dataset.normal || el.innerHTML) : null;
+  let prev2 = null;
+  if (el) { el.dataset.normal = prev; el.disabled = true; el.textContent = 'Actualizando…'; }
   try {
-    if (typeof loadInitialData === 'function') await loadInitialData();
-    if (typeof renderPage === 'function') renderPage(App.currentPage);
-    showToast?.('ok', 'Datos actualizados');
+    const completo = await loadInitialData();
+    renderPage(App.currentPage);
+    // Si algo falló, loadInitialData ya lo dijo: no se festeja encima.
+    if (completo) showToast('ok', 'Datos actualizados');
+    else if (el) prev2 = 'Reintentar';
   } catch(e) {
     console.warn('[manualRefresh] falló:', e?.message);
     showToast?.('error', 'No se pudo actualizar. Reintentá.');
+    prev2 = 'Reintentar';
   } finally {
-    if (el) { el.disabled = false; el.innerHTML = prev || 'Actualizar'; }
+    if (el) { el.disabled = false; el.innerHTML = prev2 || prev || 'Actualizar'; }
   }
 }
 
@@ -245,7 +249,10 @@ App.data.tireHistory = App.data.tireHistory || [];
 App.data.stockHistory= App.data.stockHistory|| [];
 
 // ── NAVEGACIÓN ──
-function navigate(page) {
+// `reemplazar`: no suma un paso al historial (primera pantalla, o "atrás").
+function navigate(page, { reemplazar = false } = {}) {
+  if (reemplazar) history.replaceState({ pagina: page }, '');
+  else if (page !== App.currentPage || history.state?.pagina !== page) history.pushState({ pagina: page }, '');
   toggleSidebarNav(false);   // si el menú estaba desplegado (tablet/celular), se cierra
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -260,6 +267,20 @@ function navigate(page) {
   uiCloseMenu();
   refreshModernNav();
 }
+
+// "Atrás" del celular: primero cierra lo que esté abierto encima (ventana o
+// menú) y recién después vuelve a la pantalla anterior.
+window.addEventListener('popstate', e => {
+  if (!App.currentUser) return;
+  const quedarse = () => history.pushState({ pagina: App.currentPage }, '');
+  if (document.querySelector('.reingreso')) return quedarse();
+  if (document.getElementById('modal-overlay')?.classList.contains('open')) { quedarse(); pedirCerrarModal(); return; }
+  if (document.getElementById('app-shell')?.classList.contains('menu-open')) { quedarse(); uiCloseMenu(); return; }
+  const pagina = e.state?.pagina;
+  if (pagina && uiAllowed(pagina) || pagina === 'home') navigate(pagina, { reemplazar: true });
+});
+// Cerrar la pestaña o recargar con algo escrito: el navegador pregunta.
+window.addEventListener('beforeunload', e => { if (_modalHayCambios()) { e.preventDefault(); e.returnValue = ''; } });
 
 // Menú desplegable (≤900px). En tablet la barra lateral se achica a solo
 // íconos y en celular pasa a ser una tira abajo con etiquetas de 8px: en los
@@ -346,11 +367,7 @@ function _homePendientes(modulos) {
     push('maintenance', m.proximos.map(x => x.unidad), m.proximos.length, `mantenimiento${m.proximos.length === 1 ? '' : 's'} próximo${m.proximos.length === 1 ? '' : 's'}`, 'warn', 'maintenance');
   }
   if (tiene('stock')) {
-    const faltan = (App.data.stock || []).filter(s => {
-      const cur = parseFloat(s.qty_current ?? s.qty) || 0;
-      const min = parseFloat(s.qty_min ?? s.min) || 0;
-      return min > 0 && cur <= min;
-    });
+    const faltan = stockBajoMinimo() || [];
     const bajo = faltan.length;
     push('stock', faltan.map(s => s.name), bajo, `artículo${bajo === 1 ? '' : 's'} bajo el mínimo`, 'warn', 'stock');
   }
@@ -520,9 +537,18 @@ function _dashQuickAccess() {
   </div>`;
 }
 
+function _cargas(n) { return `${n} carga${n === 1 ? '' : 's'}`; }
+
+// Artículos del catálogo en el mínimo o por debajo: la misma cuenta que hace
+// Stock. null = no se pudo consultar (que no es lo mismo que "ninguno").
+function stockBajoMinimo() {
+  return App.data.stockCatalogo ? App.data.stockCatalogo.filter(s => s.is_critical && parseFloat(s.qty_min) > 0) : null;
+}
+
 function renderDashboard() {
   const v = App.data.vehicles || [];
   const ok = v.filter(x=>x.status==='ok').length;
+  const puedenSalir = v.filter(x => !uiNoPuedeSalir(x).length).length;
   const taller = v.filter(x=>x.status==='taller').length;
   const detenida = v.filter(x=>x.status==='detenida').length;
   const warn = v.filter(x=>x.status==='warn').length;
@@ -533,11 +559,8 @@ function renderDashboard() {
   const warnDocs    = (App.data.documents||[]).filter(d=>d.status==='warn');
   const otsUrgentes = (App.data.workOrders||[]).filter(o => o.priority === 'Urgente' && o.status !== 'Cerrada');
   const otsAbiertas = (App.data.workOrders||[]).filter(o => o.status !== 'Cerrada');
-  const stockBajo   = (App.data.stock||[]).filter(s => {
-    const cur = parseFloat(s.qty_current ?? s.qty) || 0;
-    const min = parseFloat(s.qty_min ?? s.min) || 0;
-    return min > 0 && cur <= min;
-  });
+  const stockBajo   = stockBajoMinimo() || [];
+  const hayStock    = !!stockBajoMinimo(); // false = no se pudo consultar
   const ocsRevision = (App.data.purchaseOrders||[]).filter(p => p.status === 'pendiente_cotizacion' || p.status === 'en_cotizacion');
   const ocsAprobadas = (App.data.purchaseOrders||[]).filter(p => p.status === 'aprobada_compras' || p.status === 'enviada_proveedor' || p.status === 'pagada');
   const fuelObs = (App.data.fuelLogs||[]).filter(f => f.ticket_estado === 'observado');
@@ -648,7 +671,7 @@ function renderDashboard() {
       t: { label:'Mantenimiento', value: mant.disponible ? maintVencidos.length : '—',
            sub: mant.disponible ? `vencidos · ${maintProximos.length} próximos · ${mant.sinBase.length} sin base` : 'no se pudieron cargar los planes', nav:'maintenance', id:'cmd-mant' } },
     { tone: (taller+detenida)>0?'warn':'ok',      t: { label:'Unidades en taller',  value:taller+detenida,     sub:`${taller} taller · ${detenida} detenida${detenida===1?'':'s'}`, nav:'fleet' } },
-    { tone: stockBajo.length>0?'warn':'ok',       t: { label:'Stock crítico',       value:stockBajo.length,    sub:stockBajo.length>0?'necesitan reposición':'abastecido', nav:'stock' } },
+    { tone: stockBajo.length>0?'warn':'ok',       t: { label:'Stock crítico',       value:hayStock ? stockBajo.length : '—', sub:!hayStock ? 'no se pudo consultar' : stockBajo.length>0?'necesitan reposición':'abastecido', nav:'stock' } },
     { tone: fuelObs.length>0?'warn':'ok',         t: { label:'Combustible observado',value:fuelObs.length,      sub:fuelObs.length>0?'tickets a revisar':'sin observaciones', nav:'fuel' } },
     { tone: ocsRevision.length>0?'warn':'muted',  t: { label:'OC por cotizar',      value:ocsRevision.length,  sub:`${ocsAprobadas.length} en curso`, nav:'purchase_orders' } },
     { tone: ocsAprobadas.length>0?'info':'muted', t: { label:'OC por recibir',      value:ocsAprobadas.length, sub:'aprobadas / enviadas', nav:'purchase_orders' } },
@@ -661,7 +684,7 @@ function renderDashboard() {
 
   // ═══ HTML DEL PANEL ═══
   document.getElementById('page-dashboard').innerHTML = `
-    ${uiHeading(`${ok} de ${v.length} unidades pueden salir hoy`, uiFechaHoy())}
+    ${uiHeading(`${puedenSalir} de ${v.length} unidades pueden salir hoy`, uiFechaHoy())}
     ${_dashQuickAccess()}
 
     <!-- 3. KPIs: "puede salir" (estado mecánico) es una cosa; "al día en papeles
@@ -693,6 +716,7 @@ function renderDashboard() {
       ${!mant.disponible ? uiAttentionRow('maintenance', 'Mantenimiento no disponible', 'No se pudo consultar el estado. Reintentá desde Mantenimiento.', 'maintenance', 'Revisar planes') : ''}
       ${pendientes.map(p => uiAttentionRow(p.icon, p.titulo, p.detalle, p.page, p.accion, p.tone)).join('')}
     </section>
+    ${_homeFueraDeServicio(v)}
     <details class="command-summary"><summary>Compras, stock y pagos · ver indicadores</summary><div class="command-tiles">
         ${tiles.map(x => cmdTile({ ...x.t, tone: x.tone })).join('')}
         ${verPagos ? cmdTile({ label:'Pagos vencidos',       value:'…', sub:'facturas atrasadas', tone:'danger', id:'cmd-pag-vencidos' }) : ''}
@@ -723,7 +747,7 @@ function renderDashboard() {
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
           <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Combustible</div>
           <div style="font-size:20px;font-weight:700;color:var(--text);font-family:var(--font)" title="$${(combustibleMesCosto).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(combustibleMesCosto).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
-          <div style="font-size:10px;color:var(--text3);margin-top:2px">${Math.round(litrosMes).toLocaleString('es-AR')} L · ${fuelMes.length} cargas</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">${Math.round(litrosMes).toLocaleString('es-AR')} L · ${_cargas(fuelMes.length)}</div>
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius);padding:12px">
           <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">OTs cerradas</div>
@@ -787,12 +811,12 @@ function renderDashboard() {
   // ═══ FLEET GRID ═══
   const grid = document.getElementById('fleet-grid-mini');
   v.forEach(vc => {
-    const cls = {ok:'ok',warn:'warn',taller:'danger',detenida:'danger'}[vc.status]||'ok';
+    const cls = {ok:'ok',warn:'warn',taller:'warn',detenida:'danger',inactiva:'off'}[vc.status]||'ok';
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `fleet-unit ${cls}`;
     el.textContent = vc.code;
-    el.title = `${escapeHtml(vc.code)} — ${escapeHtml(vc.brand||'')} ${escapeHtml(vc.model||'')} — ${(vc.status||'').toUpperCase()}`;
+    el.title = `${escapeHtml(vc.code)} — ${escapeHtml(vc.brand||'')} ${escapeHtml(vc.model||'')} — ${{ok:'Operativa',warn:'Con alerta',taller:'En taller',detenida:'Detenida',inactiva:'Inactiva'}[vc.status]||''}`;
     el.addEventListener('click', () => { navigate('fleet'); setTimeout(()=>filterVehicle(vc.code),100); });
     grid.appendChild(el);
   });
@@ -998,7 +1022,7 @@ function renderFleet() {
     </div>
     <div class="card" style="padding:0">
       <div class="table-wrap">
-        <table id="fleet-table">
+        <table id="fleet-table" class="fila-compacta">
           <thead><tr>
             <th>Unidad</th><th>Patente</th><th>Marca y modelo</th>
             <th class="num">Km / horas</th><th>Base</th><th>Chofer / operador</th>
@@ -1059,7 +1083,7 @@ function renderFleetTable(data) {
       <td>${v.status === 'ok' ? `<span class="estado-ok">${stLbl}</span>` : `<span class="badge ${st}">${stLbl}</span>`}</td>
       <td>
         ${v.gps_updated ? `<span style="font-size:11px;color:var(--${v.gps_status==='moving'?'ok':'text3'})" title="Actualizado: ${v.gps_updated ? new Date(v.gps_updated).toLocaleString('es-AR') : '-'}">
-          ${v.gps_status==='moving'?Math.round(v.gps_speed||0)+' km/h':'Detenida'}
+          ${v.gps_status==='moving'?Math.round(v.gps_speed||0)+' km/h':'Sin movimiento'}
         </span>` : '<span style="font-size:11px;color:var(--text3)">Sin GPS</span>'}
       </td>
       <td><button class="btn btn-secondary btn-sm" onclick="openVehicleDetail('${v.id}')">Ver ficha</button></td>
@@ -1555,7 +1579,7 @@ function showVehicleFicha(id, tab) {
 
   if (tab === 'fuel') {
     content = vFuel.length
-      ? `<div style="margin-bottom:12px;font-size:12px;color:var(--text3)">Últimas ${vFuel.length} cargas registradas para esta unidad.</div>
+      ? `<div style="margin-bottom:12px;font-size:12px;color:var(--text3)">Últimas ${_cargas(vFuel.length)} de combustible para esta unidad.</div>
          <table><thead><tr><th>Fecha</th><th>Litros</th><th>${isAutoelevador(v)?'Horas':'Odómetro'}</th><th title="Km (u horas) desde la carga anterior y rendimiento del tramo (solo gasoil)">Rendimiento</th><th>Precio/L</th><th>Total</th><th>Lugar</th></tr></thead>
           <tbody>${vFuel.map(f=>`<tr>
             <td class="td-mono" style="font-size:11px">${fechaCorta(f.date, true)}</td>
@@ -1580,7 +1604,7 @@ function showVehicleFicha(id, tab) {
   const actions = [
     { label:'Nueva OT',   cls:'btn-primary',   fn: () => { closeModal(); openNewOTModal(v.code); } },
     { label:'Editar',     cls:'btn-secondary', fn: () => openEditVehicleModal(id) },
-    { label:'Cerrar',     cls:'btn-secondary', fn: closeModal },
+    { label:'Volver',     cls:'btn-secondary', fn: closeModal },
   ];
   // Solo el dueño puede dar de baja una unidad
   if (App.currentUser?.role === 'dueno') {
@@ -1647,7 +1671,7 @@ function openEditVehicleModal(id) {
       <div class="form-group"><label class="form-label" id="ev-km-label">${vehicleMeasureLabel(v)}</label><input class="form-input" type="number" id="ev-km" value="${v.km}"></div>
       <div class="form-group"><label class="form-label">Estado</label>
         <select class="form-select" id="ev-status">
-          ${['ok','warn','taller','detenida'].map(s=>`<option ${s===v.status?'selected':''}>${s}</option>`).join('')}
+          ${[['ok','Operativa'],['warn','Con alerta'],['taller','En taller'],['detenida','Detenida']].map(([s,nombre])=>`<option value="${s}" ${s===v.status?'selected':''}>${nombre}</option>`).join('')}
         </select>
       </div>
     </div>
@@ -1766,6 +1790,7 @@ async function saveNewOT() {
     priority,
     mechanic_id: null,
     mechanic: document.getElementById('ot-mechanic')?.value?.trim() || null,
+    due_date: document.getElementById('ot-due')?.value || null,
     parts,
     labor_cost,
     external_required: !!document.getElementById('ot-external-required')?.checked,
@@ -1795,28 +1820,42 @@ function _otIsClosed(ot) {
   return String(ot?.status || '').toLowerCase().includes('cerrad');
 }
 
+// Datalist con los mecánicos del sistema; se puede escribir otro nombre.
+function _otMecanicosDatalist() {
+  return `<datalist id="ot-mecanicos-list">${(App.data.users||[]).filter(u=>['mecanico','jefe_mantenimiento','encargado_taller'].includes(u.role)).map(u=>`<option value="${escapeHtml(u.name)}">`).join('')}</datalist>`;
+}
+
 function openEditOTModal(id) {
-  const ot = App.data.workOrders.find(o=>o.id===id);
+  const ot = App.data.workOrders.find(o => o.id === id || o._uuid === id);
   if (!ot) return;
+  id = ot.id;
   const otClosed = _otIsClosed(ot);
   const statusOpts = ['En proceso','Pendiente','Esperando repuesto','Esperando tercerizado','Asignada'];
   const prioOpts   = ['Normal','Media','Urgente'];
   const typeOpts   = ['Correctivo','Preventivo','Predictivo'];
+  // Un valor fuera de la lista se agrega: si no, el desplegable mostraba (y
+  // guardaba) la primera opción.
+  const conActual  = (ops, v) => (!v || ops.includes(v)) ? ops : [v, ...ops];
+  const esVehiculo = ot.ot_tipo === 'vehiculo';
+  const bloqueado  = otClosed ? 'disabled' : '';
 
-  openModal(`Editar OT — ${id}`, `
+  openModal(`${otClosed ? 'Ver' : 'Editar'} OT — ${id}`, `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--text3);font-family:var(--mono)">
-      Abierta: ${fechaCorta(ot.opened, true)} &nbsp;·&nbsp; Vehículo: ${ot.vehicle} &nbsp;·&nbsp; Reportó: ${escapeHtml(ot.reporter || '—')}
+      Abierta: ${fechaCorta(ot.opened, true)} &nbsp;·&nbsp; ${esVehiculo ? 'Vehículo' : 'Activo'}: ${escapeHtml(esVehiculo ? ot.vehicle : ot.asset || '—')} &nbsp;·&nbsp; Reportó: ${escapeHtml(ot.reporter || '—')}
     </div>
     ${otClosed ? `<div style="background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.35);color:var(--ok);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;font-weight:600">✓ OT cerrada: queda en modo consulta. No permite agregar mano de obra ni repuestos.</div>` : ''}
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Vehículo (código)</label>
-        <input class="form-input" id="eo-vehicle" value="${ot.vehicle}" ${otClosed ? 'disabled' : ''}>
+        <label class="form-label">${esVehiculo ? 'Vehículo' : 'Activo'}</label>
+        ${esVehiculo ? `<select class="form-select" id="eo-vehicle" ${bloqueado}>
+          ${(App.data.vehicles||[]).some(v => v.id === ot.vehicle_id) ? '' : `<option value="${ot.vehicle_id || ''}" selected>${escapeHtml(ot.vehicle)}</option>`}
+          ${(App.data.vehicles||[]).map(v => `<option value="${v.id}" ${v.id === ot.vehicle_id ? 'selected' : ''}>${escapeHtml(v.code)} — ${escapeHtml(v.plate)}</option>`).join('')}
+        </select>` : `<input class="form-input" value="${escapeHtml(ot.asset || '—')}" readonly>`}
       </div>
       <div class="form-group">
         <label class="form-label">Tipo de trabajo</label>
         <select class="form-select" id="eo-type" ${otClosed ? 'disabled' : ''}>
-          ${typeOpts.map(t=>`<option ${t===ot.type?'selected':''}>${t}</option>`).join('')}
+          ${conActual(typeOpts, ot.type).map(t=>`<option ${t===ot.type?'selected':''}>${t}</option>`).join('')}
         </select>
       </div>
     </div>
@@ -1824,23 +1863,31 @@ function openEditOTModal(id) {
       <div class="form-group">
         <label class="form-label">Prioridad</label>
         <select class="form-select" id="eo-priority" ${otClosed ? 'disabled' : ''}>
-          ${prioOpts.map(p=>`<option ${p===ot.priority?'selected':''}>${p}</option>`).join('')}
+          ${conActual(prioOpts, ot.priority).map(p=>`<option ${p===ot.priority?'selected':''}>${p}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
         <label class="form-label">Estado actual</label>
         <select class="form-select" id="eo-status" ${otClosed ? 'disabled' : ''}>
-          ${statusOpts.map(s=>`<option ${s===ot.status?'selected':''}>${s}</option>`).join('')}
+          ${conActual(statusOpts, ot.status).map(s=>`<option ${s===ot.status?'selected':''}>${s}</option>`).join('')}
         </select>
       </div>
     </div>
-    <div class="form-group">
-      <label class="form-label">Mecánico asignado</label>
-      <input class="form-input" id="eo-mech" value="${ot.mechanic||''}">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Mecánico asignado</label>
+        <input class="form-input" id="eo-mechanic" list="ot-mecanicos-list" value="${escapeHtml(ot.mechanic === '—' ? '' : ot.mechanic || '')}" placeholder="Nombre del responsable" ${bloqueado}>
+        ${_otMecanicosDatalist()}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha límite</label>
+        <input class="form-input" type="date" id="eo-due" value="${ot.due || ''}" ${bloqueado}>
+      </div>
     </div>
+    ${esVehiculo ? `<label class="opcion-check"><input type="checkbox" id="eo-bloquea" ${ot.bloquea ? 'checked' : ''} ${bloqueado}> <span>La unidad no puede salir hasta resolver esta orden</span></label>` : ''}
     <div class="form-group">
       <label class="form-label">Descripción / diagnóstico</label>
-      <textarea class="form-textarea" id="eo-desc" ${otClosed ? 'disabled' : ''}>${ot.desc||''}</textarea>
+      <textarea class="form-textarea" id="eo-desc" ${otClosed ? 'disabled' : ''}>${escapeHtml(ot.desc === '—' ? '' : ot.desc||'')}</textarea>
     </div>
 
     <!-- PARTES DE TRABAJO (opción B) ──────────────────────── -->
@@ -1874,7 +1921,7 @@ function openEditOTModal(id) {
     </div>
     ${(ot.parts||[]).length>0?`
       <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--text3);margin-bottom:12px">
-        ℹ️ Esta OT ya tiene ${ot.parts.length} repuesto/s cargado/s desde la creación.
+        Esta OT ya tiene ${ot.parts.length} repuesto/s cargado/s desde la creación.
       </div>`:''
     }
 
@@ -1895,7 +1942,7 @@ function openEditOTModal(id) {
       </div>
     </div>
   `, otClosed
-    ? [{ label:'Cerrar', cls:'btn-secondary', fn: closeModal }]
+    ? [{ label:'Volver', cls:'btn-secondary', fn: closeModal }]
     : [
         { label:'Guardar cambios', cls:'btn-primary',   fn: () => saveEditOT(id) },
         { label:'Cancelar',        cls:'btn-secondary', fn: closeModal }
@@ -1913,19 +1960,18 @@ function openEditOTModal(id) {
 async function saveEditOT(id) {
   const ot = App.data.workOrders.find(o=>o.id===id);
   if (!ot) return;
-  const status     = document.getElementById('eo-status')?.value   || ot.status;
-  const mechanic   = document.getElementById('eo-mechanic')?.value || '';
-  const desc       = document.getElementById('eo-desc')?.value     || ot.desc;
-  const priority   = document.getElementById('eo-priority')?.value || ot.priority;
-  const labor      = 0;
-  const parts_cost = parseFloat(document.getElementById('eo-parts')?.value)  || ot.parts_cost  || 0;
-  const woUUID = ot._uuid || ot.id;
-  const res = await apiFetch(`/api/workorders/${woUUID}`, {
-    method: 'PUT',
-    body: JSON.stringify({ status, mechanic_id: null, description: desc, labor_cost: 0, parts_cost, priority })
-  });
-  if (!res.ok) { showToast('error', 'Error al actualizar OT'); return; }
-  ot.status = status; ot.desc = desc; ot.priority = priority; ot.labor_cost = 0; ot.parts_cost = parts_cost;
+  const valor = campo => document.getElementById(campo)?.value;
+  const cambios = {
+    status: valor('eo-status'), priority: valor('eo-priority'), type: valor('eo-type'),
+    description: valor('eo-desc'), mechanic: (valor('eo-mechanic') || '').trim(), due_date: valor('eo-due') || null,
+  };
+  if (ot.ot_tipo === 'vehiculo') {
+    cambios.vehicle_id = valor('eo-vehicle') || undefined;
+    cambios.bloquea_salida = !!document.getElementById('eo-bloquea')?.checked;
+  }
+  const res = await apiFetch(`/api/workorders/${ot._uuid || ot.id}`, { method: 'PUT', body: JSON.stringify(cambios) });
+  if (!res) return;
+  if (!res.ok) { const e = await res.json().catch(() => ({})); showToast('error', e.error || 'No se pudo guardar la orden. Probá de nuevo en un momento.'); return; }
   closeModal();
   showToast('ok', `${id} actualizada correctamente`);
   await afterSave({ page: 'workorders' });
@@ -1942,10 +1988,14 @@ function _closeStockOptionsHTML() {
   ).join('');
 }
 
+let _otCierreParts = [];
 function openCloseOTModal(id) {
-  const ot = App.data.workOrders.find(o=>o.id===id);
+  const ot = App.data.workOrders.find(o => o.id === id || o._uuid === id);
   if (!ot) return;
-  if (!ot.closeParts) ot.closeParts = [];
+  id = ot.id;
+  // Los repuestos del cierre viven lo que dura la ventana: antes quedaban en la
+  // OT después de cancelar y volvían a aparecer (y a comprarse) la próxima vez.
+  _otCierreParts = [];
 
   const stockOpts = _closeStockOptionsHTML();
 
@@ -1967,7 +2017,7 @@ function openCloseOTModal(id) {
        </table>`
     : '';
 
-  openModal(`Cerrar OT — ${id}`, `
+  openModal(`Finalizar OT — ${id}`, `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;margin-bottom:14px;font-size:13px">
       <div style="color:var(--text2);margin-bottom:3px;font-family:var(--mono);font-size:11px">${ot.vehicle} · ${ot.type} · ${ot.priority}</div>
       <div style="color:var(--text);font-weight:500">${escapeHtml(ot.desc)}</div>
@@ -1979,7 +2029,7 @@ function openCloseOTModal(id) {
 
     <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;border:1px solid var(--border);margin-bottom:14px">
       <div style="font-size:11px;color:var(--text2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">
-        Agregar repuestos usados al cerrar
+        Agregar repuestos usados
       </div>
       <div id="cl-parts-list" style="margin-bottom:8px"></div>
       <div class="form-row" style="margin-bottom:6px">
@@ -2031,7 +2081,7 @@ function openCloseOTModal(id) {
       Al cerrar: se descuentan del stock los repuestos marcados como "Pañol", se actualiza el historial técnico de ${ot.vehicle} y los costos del período.
     </div>
   `, [
-    { label:'Confirmar cierre', cls:'btn-primary',   fn: () => closeOTConfirmed(id) },
+    { label:'Finalizar OT', cls:'btn-primary',   fn: () => closeOTConfirmed(id) },
     { label:'Cancelar',         cls:'btn-secondary', fn: closeModal }
   ]);
   renderCloseOTPartsList(id);
@@ -2065,13 +2115,13 @@ async function _loadComprasEnStock(otUUID) {
       </div>
       <div>
         <label style="font-size:10px;color:var(--text3)">Usado</label>
-        <input class="form-input" type="number" min="0" max="${disp}" step="0.01" value="${def}" data-compra-idx="${i}" style="text-align:right;padding:6px">
+        <input aria-label="Cantidad usada de ${escapeHtml(c.name)}" class="form-input" type="number" min="0" max="${disp}" step="0.01" value="${def}" data-compra-idx="${i}" style="text-align:right;padding:6px">
       </div>
     </div>`;
   }).join('');
   wrap.innerHTML = `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:12px;margin-bottom:14px">
     <div style="font-size:11px;color:#1e40af;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Repuestos comprados para esta OT (en stock)</div>
-    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Al cerrar se descuenta del stock lo que usaste. Lo que no uses queda en stock.</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Al finalizar se descuenta del stock lo que usaste. Lo que no uses queda en stock.</div>
     ${rows}
   </div>`;
 }
@@ -2101,9 +2151,6 @@ function onCloseStockSelect() {
 }
 
 function addCloseOTPart(otId) {
-  const ot     = App.data.workOrders.find(o=>o.id===otId);
-  if (!ot) return;
-  if (!ot.closeParts) ot.closeParts = [];
   const origin  = document.getElementById('cl-origin').value;
   const qty     = parseInt(document.getElementById('cl-qty').value) || 1;
   const cost    = parseFloat(document.getElementById('cl-unit-cost').value) || 0;
@@ -2115,12 +2162,12 @@ function addCloseOTPart(otId) {
     const item   = (window._closeStockList || [])[parseInt(valIdx, 10)];
     if (!item)   return;
     if (item.qty < qty) { showToast('warn',`Stock insuficiente. Disponible: ${item.qty} ${escapeHtml(item.unit)}`); return; }
-    ot.closeParts.push({ name:item.name, origin:'stock', catalog_id:item.catalog_id, base_location:item.base_location, area:item.area, qty, cost:cost||item.unit_cost, unit:item.unit });
+    _otCierreParts.push({ name:item.name, origin:'stock', catalog_id:item.catalog_id, base_location:item.base_location, area:item.area, qty, cost:cost||item.unit_cost, unit:item.unit });
     sel.value = '';
   } else {
     const name = document.getElementById('cl-part-name')?.value.trim();
     if (!name) { showToast('warn','Escribí el nombre del repuesto o servicio externo'); return; }
-    ot.closeParts.push({ name, origin:'externo', stockId:null, qty, cost:0, unit:'un' });
+    _otCierreParts.push({ name, origin:'externo', stockId:null, qty, cost:0, unit:'un' });
     document.getElementById('cl-part-name').value = '';
   }
   document.getElementById('cl-qty').value = '1';
@@ -2134,9 +2181,9 @@ function renderCloseOTPartsList(otId) {
   const list = document.getElementById('cl-parts-list');
   const totalEl = document.getElementById('cl-parts-total');
   if (!list) return;
-  const parts = ot.closeParts || [];
+  const parts = _otCierreParts;
   if (!parts.length) {
-    list.innerHTML = '<div style="font-size:12px;color:var(--text3)">Sin repuestos agregados en el cierre aún.</div>';
+    list.innerHTML = '<div style="font-size:12px;color:var(--text3)">Todavía no agregaste repuestos.</div>';
   } else {
     list.innerHTML = `<table style="width:100%;font-size:12px;margin-bottom:4px">
       <tbody>${parts.map((p,i)=>`<tr style="border-bottom:1px solid var(--border)">
@@ -2157,8 +2204,8 @@ function renderCloseOTPartsList(otId) {
 }
 
 function removeCloseOTPart(otId, i) {
-  const ot = App.data.workOrders.find(o=>o.id===otId);
-  if (ot?.closeParts) { ot.closeParts.splice(i,1); renderCloseOTPartsList(otId); }
+  _otCierreParts.splice(i, 1);
+  renderCloseOTPartsList(otId);
 }
 
 async function closeOTConfirmed(id) {
@@ -2168,7 +2215,7 @@ async function closeOTConfirmed(id) {
   const labor  = 0;
 
   // Repuestos agregados al cerrar: pañol descuenta stock; externos generan OC para Compras.
-  const parts = (ot.closeParts || []).map(p => ({
+  const parts = _otCierreParts.map(p => ({
     stock_id: null,
     catalog_id: p.origin === 'stock' ? (p.catalog_id || null) : null,
     base_location: p.origin === 'stock' ? (p.base_location || null) : null,
@@ -2201,11 +2248,10 @@ async function closeOTConfirmed(id) {
     method: 'POST',
     body: JSON.stringify({ root_cause: causa, labor_cost: labor, close_parts: parts, consumed_purchases })
   });
-  if (!res.ok) { const e = await res.json(); showToast('error', e.error || 'Error al cerrar OT'); return; }
+  if (!res.ok) { const e = await res.json(); showToast('error', e.error || 'No se pudo finalizar la orden'); return; }
 
-  ot.status = 'Cerrada'; ot.labor_cost = 0;
   closeModal();
-  showToast('ok', `${id} cerrada${descuentos>0?' · '+descuentos+' ítems descontados del stock':''}${externos>0?' · OC generada para externo':''}`);
+  showToast('ok', `${id} finalizada${descuentos>0?' · '+descuentos+' ítems descontados del stock':''}${externos>0?' · OC generada para externo':''}`);
   await afterSave({ page: 'workorders' });
 }
 
@@ -2233,7 +2279,7 @@ async function printOT(id) {
 
   // Si no se pudo traer del backend, caer en los datos de memoria
   if (partsData.length === 0) {
-    partsData = [].concat(ot.parts || [], ot.closeParts || []).map(p => ({
+    partsData = (ot.parts || []).map(p => ({
       name: p.name,
       qty: p.qty || 1,
       unit: p.unit || 'un',
@@ -2609,7 +2655,7 @@ function renderFuel() {
     });
     if (count > 0) {
       rendimiento = (totalRend/count).toFixed(1);
-      rendTrend = `km/litro · basado en ${count} cargas`;
+      rendTrend = `km/litro · basado en ${_cargas(count)}`;
     }
   }
   // Resumen mensual de km/horas por unidad (selector de mes por defecto = el más reciente con cargas).
@@ -2623,7 +2669,7 @@ function renderFuel() {
     <div class="kpi-row" style="margin-bottom:20px">
       <div class="kpi-card ${gasoilClass}"><div class="kpi-label">${fuelTitlePrefix} gasoil</div><div class="kpi-value ${gasoilClass}">${tankLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${gasoilPct}% de capacidad (${tankCap.toLocaleString('es-AR')} L)${tankLevel<10000?' · ⚠ Pedir gasoil / cotizar compra':gasoilPct<20?' · ⚠ Solicitar reposición':''}</div></div>
       <div class="kpi-card ${ureaClass}"><div class="kpi-label">${fuelTitlePrefix} urea</div><div class="kpi-value ${ureaClass}">${ureaLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${ureaPct}% de capacidad (${ureaCap.toLocaleString('es-AR')} L)${ureaPct<20?' · ⚠ Solicitar reposición':''}</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Litros cargados hoy</div><div class="kpi-value ok">${litrosHoy.toLocaleString('es-AR')}</div><div class="kpi-trend">en ${logsHoy.length} cargas · ${App.data.fuelLogs.length} total historial</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Litros cargados hoy</div><div class="kpi-value ok">${litrosHoy.toLocaleString('es-AR')}</div><div class="kpi-trend">en ${_cargas(logsHoy.length)} · ${App.data.fuelLogs.length} total historial</div></div>
       ${(() => {
         // Mientras falta traer el historial completo, el promedio saldría de una
         // porción de las cargas y "bailaría" al completarse (p. ej. 7.2 → 5.2).
@@ -2733,16 +2779,16 @@ function renderFuel() {
     <div class="card" style="padding:0">
       <div class="table-wrap">
         <table class="table-cards"><thead><tr>
-          <th onclick="_fuelSortBy('date')" style="cursor:pointer;user-select:none">Fecha <span id="fuel-sort-date" style="opacity:.3">⇅</span></th>
-          <th onclick="_fuelSortBy('vehicle')" style="cursor:pointer;user-select:none">Unidad <span id="fuel-sort-vehicle" style="opacity:.3">⇅</span></th>
-          <th onclick="_fuelSortBy('driver')" style="cursor:pointer;user-select:none">Chofer <span id="fuel-sort-driver" style="opacity:.3">⇅</span></th>
+          <th id="fuel-sort-date">${_fuelTh('date')}</th>
+          <th id="fuel-sort-vehicle">${_fuelTh('vehicle')}</th>
+          <th id="fuel-sort-driver">${_fuelTh('driver')}</th>
           <th>Tipo</th>
-          <th onclick="_fuelSortBy('liters')" style="cursor:pointer;user-select:none">Litros <span id="fuel-sort-liters" style="opacity:.3">⇅</span></th>
+          <th id="fuel-sort-liters">${_fuelTh('liters')}</th>
           <th title="Odómetro (km) para vehículos, horómetro (h) para autoelevadores">Odóm. / Horóm.</th>
           <th title="Km recorridos desde la carga anterior de la unidad y rendimiento del tramo (solo gasoil)">Rendimiento</th>
           ${_fuelPuedeVerPrecios(App.currentUser?.role) ? `
             <th>Precio/L</th>
-            <th onclick="_fuelSortBy('total')" style="cursor:pointer;user-select:none">Total <span id="fuel-sort-total" style="opacity:.3">⇅</span></th>
+            <th id="fuel-sort-total">${_fuelTh('total')}</th>
           ` : ''}
           <th>Lugar</th>
           <th>Estado</th>
@@ -2752,7 +2798,7 @@ function renderFuel() {
         </table>
       </div>
       <div id="fuel-count-info" style="padding:8px 14px;font-size:11px;color:var(--text3);border-top:1px solid var(--border)">
-        Mostrando <b>${Math.min(10, App.data.fuelLogs.length)}</b> de ${App.data.fuelLogs.length} cargas${App.data.fuelLogs.length > 10 ? ` · <a onclick="_fuelLoadMore()" style="color:var(--accent);cursor:pointer;font-weight:600">Ver más →</a>` : ''}
+        Mostrando <b>${Math.min(10, App.data.fuelLogs.length)}</b> de ${App.data.fuelLogs.length} cargas${App.data.fuelLogs.length > 10 ? ` · <button type="button" class="enlace" onclick="_fuelLoadMore()">Ver más</button>` : ''}
       </div>
     </div>
 
@@ -2799,6 +2845,7 @@ function renderFuel() {
 }
 
 function openFuelLoadModal() {
+  window._ticketImage = null;
   const esGerenteSucursal = _fuelIsGerenteSucursal();
   const branchName = _fuelCurrentBranchName();
   const vehicleOpts = (App.data.vehicles||[]).map(v=>`<option value="${v.id}">${escapeHtml(v.code)} — ${escapeHtml(v.plate)}</option>`).join('');
@@ -2865,7 +2912,8 @@ function updateFuelVehicleMeasure() {
   // Autocompletar el chofer con el asignado a la unidad. Queda editable por si
   // ese día maneja un suplente.
   const driverInput = document.getElementById('fl-driver');
-  if (driverInput && v) driverInput.value = (v.driver && v.driver !== '—') ? v.driver : '';
+  // Al chofer no se le toca: la carga va a su nombre, maneje la unidad que maneje.
+  if (driverInput && v && App.currentUser?.role !== 'chofer') driverInput.value = (v.driver && v.driver !== '—') ? v.driver : '';
   const label = document.getElementById('fl-measure-label');
   const input = document.getElementById('fl-km');
   if (!label || !input) return;
@@ -3054,8 +3102,6 @@ async function saveFuelLoad() {
     showToast('error','La sucursal solo puede cargar desde su tanque interno');
     return;
   }
-
-  window._ticketImage = null;
 
   // Aviso no bloqueante: litros por encima de la capacidad de tanque de la ficha
   // técnica (si la ficha la tiene). Solo alerta — las fichas pueden estar
@@ -3278,7 +3324,7 @@ function openFuelTankEntryTicket(entryOrId) {
   `, [
     ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'Editar', cls:'btn-secondary', fn: () => openEditFuelTankEntry(entry.id) }] : []),
     { label:'Imprimir ticket', cls:'btn-primary', fn: () => printFuelTankEntryTicket(entry.id) },
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
 }
 
@@ -3618,7 +3664,7 @@ function openFuelDispatchTicket(dispatchId) {
     { label:'Imprimir', cls:'btn-primary', fn: () => printFuelDispatchTicket(dispatchId) },
     ...(d.status !== 'recibido' && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? [{ label:'✓ Marcar recibido', cls:'btn-secondary', fn: () => openFuelDispatchReceiveModal(dispatchId) }] : []),
     ...(d.status === 'recibido' && !d.destination_stock_applied && _fuelPuedeRecibirDespachos(App.currentUser?.role) ? [{ label:'↪ Sumar al tanque', cls:'btn-primary', fn: () => applyFuelDispatchToBranchTank(dispatchId) }] : []),
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
 }
 
@@ -4471,7 +4517,7 @@ function renderCosts() {
       <div class="kpi-card">
         <div class="kpi-label">Combustible</div>
         <div class="kpi-value white" title="$${(totalCombustible).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}">$${(totalCombustible).toLocaleString('es-AR',{maximumFractionDigits:0})}</div>
-        <div class="kpi-trend">${Math.round(totalLitros).toLocaleString('es-AR')} L · ${fuelMes.length} cargas</div>
+        <div class="kpi-trend">${Math.round(totalLitros).toLocaleString('es-AR')} L · ${_cargas(fuelMes.length)}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Mantenimiento</div>
@@ -4521,7 +4567,7 @@ function renderCosts() {
     </div>
     <div class="card" style="padding:0">
       <div class="table-wrap">
-        <table id="costs-table">
+        <table id="costs-table" class="tabla-costos fila-compacta">
           <thead><tr>
             <th>Código</th><th>Marca / Modelo</th><th>Km</th><th>Litros</th>
             <th>Combustible</th><th>Urea</th><th>Preventivo</th><th>Correctivo</th>
@@ -4537,7 +4583,7 @@ function renderCosts() {
             const litros = litrosByVeh[v.code] || 0;
             const pctMes = totalGeneral > 0 ? (d.totalMes/totalGeneral*100).toFixed(1) : 0;
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
-              <td class="td-mono td-main">${escapeHtml(v.code)}</td>
+              <td class="td-main"><button type="button" class="enlace" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">${escapeHtml(v.code)}</button></td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
               <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString('es-AR') : '—'}</td>
               <td class="td-mono">${litros > 0 ? Math.round(litros).toLocaleString('es-AR')+' L' : '—'}</td>
@@ -4575,7 +4621,7 @@ function renderCosts() {
     </div>
     <div class="card" style="padding:0">
       <div class="table-wrap">
-        <table id="costs-table-fork">
+        <table id="costs-table-fork" class="tabla-costos fila-compacta">
           <thead><tr>
             <th>Código</th><th>Marca / Modelo</th><th>Horas</th><th>Litros</th>
             <th>Combustible</th><th>Urea</th><th>Preventivo</th><th>Correctivo</th>
@@ -4604,7 +4650,7 @@ function renderCosts() {
               evalCell = `<span class="badge badge-${ev[0]}">${ev[1]}</span>`;
             }
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
-              <td class="td-mono td-main">${escapeHtml(v.code)}</td>
+              <td class="td-main"><button type="button" class="enlace" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">${escapeHtml(v.code)}</button></td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
               <td class="td-mono">${d.kmMes > 0 ? d.kmMes.toLocaleString('es-AR')+' h' : '—'}</td>
               <td class="td-mono">${litros > 0 ? Math.round(litros).toLocaleString('es-AR')+' L' : '—'}</td>
@@ -4646,7 +4692,7 @@ function renderCosts() {
             if (!d || d.totalMes === 0) return '';
             const pctMes = totalGeneral > 0 ? (d.totalMes/totalGeneral*100).toFixed(1) : 0;
             return `<tr style="cursor:pointer" onclick="openCostDrillDown('${escapeJsArg(v.code)}')" title="Clic para ver desglose completo">
-              <td class="td-mono td-main">${escapeHtml(v.code)}</td>
+              <td class="td-main"><button type="button" class="enlace" onclick="event.stopPropagation();openCostDrillDown('${escapeJsArg(v.code)}')">${escapeHtml(v.code)}</button></td>
               <td>${escapeHtml(v.brand || '')} ${escapeHtml(v.model || '')}</td>
               <td class="td-mono">${d.rubros[1].total>0?'$'+(d.rubros[1].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
               <td class="td-mono">${d.rubros[2].total>0?'$'+(d.rubros[2].total).toLocaleString('es-AR',{maximumFractionDigits:0}):'—'}</td>
@@ -4787,7 +4833,7 @@ function openCostDrillDown(vehicleCode) {
     </div>
   `, [
     { label:'Ver historial del vehículo', cls:'btn-primary', fn:()=>{ closeModal(); openVehicleHistoryModal(vehicleCode); } },
-    { label:'Cerrar',                cls:'btn-secondary', fn: closeModal },
+    { label:'Volver',                cls:'btn-secondary', fn: closeModal },
   ]);
 
   // Dibujar gráfico de dona dentro del modal
@@ -4873,22 +4919,49 @@ function toggleCostRubro(vehicleCode, rubroId) {
 function openModal(title, bodyHTML, actions=[]) {
   const overlay = document.getElementById('modal-overlay');
   const modal = overlay.querySelector('.modal');
-  document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = bodyHTML;
+  const body = document.getElementById('modal-body');
+  const titulo = document.getElementById('modal-title');
+  const abierta = overlay.classList.contains('open');
+  const otraVentana = !abierta || titulo.textContent !== title;
+  // Si la ventana se redibuja (ej. cambiar de pestaña en la ficha), el foco vuelve
+  // al mismo botón que se tocó.
+  const tocado = abierta && body.contains(document.activeElement) ? document.activeElement.getAttribute('onclick') : null;
+  titulo.textContent = title;
+  body.innerHTML = bodyHTML;
+  uiNombrarControles(body);
   const footer = document.getElementById('modal-footer');
-  // Hacer que los botones envuelvan en múltiples líneas si no entran
-  footer.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 16px';
   // Un item { spacer:true } empuja los botones que siguen hacia la derecha
   // (separa "utilidad" de "acciones" para que no queden todos amontonados).
+  // Un item { menu:[...] } agrupa acciones poco usadas en "Más acciones".
   footer.innerHTML = actions.map((a,i)=> a.spacer
-    ? `<div style="flex:1 1 8px;min-width:8px"></div>`
-    : `<button class="btn ${a.cls}" id="modal-action-${i}" style="white-space:nowrap">${a.label}</button>`).join('');
-  actions.forEach((a,i) => { if (a.spacer) return; const _b = document.getElementById('modal-action-'+i); if (_b) _b.onclick = a.fn; });
+    ? `<div class="modal-separador"></div>`
+    : a.menu
+      ? `<div class="modal-mas"><button type="button" class="btn btn-secondary" onclick="uiRowMenu(this)" aria-haspopup="true" aria-expanded="false">${a.label}</button><div class="row-menu" hidden>${a.menu.map((m, j) => `<button type="button" class="${m.cls === 'btn-danger' ? 'peligro' : ''}" id="modal-action-${i}-${j}">${m.label}</button>`).join('')}</div></div>`
+      : `<button type="button" class="btn ${a.cls}" id="modal-action-${i}">${a.label}</button>`).join('');
+  const conectar = (a, id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    // "Cancelar" pregunta igual que la ✕ y Escape, aunque lleve a otra ventana.
+    const cancela = a.fn === closeModal || /^cancelar$/i.test(String(a.label).trim());
+    btn.onclick = cancela
+      ? () => { if (a.fn === closeModal) pedirCerrarModal(); else if (_modalPuedeDescartar()) a.fn(); }
+      : () => _modalEjecutar(btn, a.fn);
+  };
+  actions.forEach((a,i) => {
+    if (a.spacer) return;
+    if (a.menu) a.menu.forEach((m, j) => conectar(m, `modal-action-${i}-${j}`));
+    else conectar(a, 'modal-action-' + i);
+  });
   if (modal) modal.style.display = 'block';
-  if (!overlay.classList.contains('open')) _modalVolverA = document.activeElement;
+  if (!abierta) _modalVolverA = document.activeElement;
   _modalTocados.clear();
+  _modalFilas = _contarFilasModal();
   overlay.classList.add('open');
   overlay.style.display = 'flex';
+  // Recién acá: con la ventana oculta el navegador ignora el cambio.
+  if (otraVentana) body.scrollTop = 0;
+  const mismo = tocado && [...body.querySelectorAll('[onclick]')].find(x => x.getAttribute('onclick') === tocado);
+  if (mismo) { mismo.focus({ preventScroll: true }); return; }
   // Con mouse se entra directo al primer campo; en el celular solo a la ventana,
   // para no abrir el teclado sin que lo pidan.
   const conMouse = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
@@ -4897,26 +4970,73 @@ function openModal(title, bodyHTML, actions=[]) {
   (campo || modal)?.focus?.({ preventScroll: true });
 }
 
+// Corre la acción de un botón de la ventana: mientras el servidor contesta los
+// botones quedan bloqueados (un doble toque no carga dos veces) y, si algo
+// falla, se avisa y la ventana sigue abierta con lo escrito.
+async function _modalEjecutar(btn, fn) {
+  if (btn.getAttribute('aria-disabled') === 'true') return;
+  const botones = [...btn.closest('#modal-footer').querySelectorAll('button')];
+  const texto = btn.innerHTML;
+  botones.forEach(b => b.setAttribute('aria-disabled', 'true'));
+  const aviso = setTimeout(() => {
+    if (btn.isConnected) btn.textContent = /^(ver|imprimir|descargar)/i.test(btn.textContent.trim()) ? 'Un momento…' : 'Guardando…';
+  }, 150);
+  try { await fn(); }
+  catch (err) { uiAvisarFallo(err); }
+  finally {
+    clearTimeout(aviso);
+    if (btn.isConnected) btn.innerHTML = texto;
+    botones.forEach(b => b.removeAttribute('aria-disabled'));
+  }
+}
+
+// Lo que se le dice a la persona cuando una acción no se pudo completar.
+function uiAvisarFallo(err) {
+  if (!App.currentUser) return; // la sesión se cerró: ya se volvió al ingreso
+  if (!err?.sinConexion) console.error('[acción]', err);
+  showToast('error', err?.sinConexion
+    ? 'Sin conexión: no se guardó. Lo que cargaste sigue acá; probá de nuevo cuando vuelva internet.'
+    : 'No se pudo completar. Probá de nuevo en un momento.');
+}
+// Red de seguridad para los botones que no pasan por una ventana (panel del
+// chofer, listas, configuración): sin conexión nunca queda en silencio.
+window.addEventListener('unhandledrejection', e => {
+  if (!e.reason?.sinConexion) return;
+  e.preventDefault();
+  if (App.currentUser) showToast('error', 'Sin conexión: la acción no se completó. Revisá internet y probá de nuevo.');
+});
+
 // Campos que la persona cambió en la ventana abierta, con su valor original.
 const _modalTocados = new Map();
 let _modalVolverA = null;
-const _valorCampo = x => (x.type === 'checkbox' || x.type === 'radio') ? x.checked : x.value;
+// Filas agregadas a mano (repuestos, ítems de compra): también son cambios.
+let _modalFilas = 0;
+const _contarFilasModal = () => document.querySelectorAll('#modal-body :is([id^="otp-name-"], [id^="poi-desc-"], #cl-parts-list tr)').length;
+const _valorCampo = x => (x.type === 'checkbox' || x.type === 'radio') ? x.checked : x.type === 'file' ? x.files.length : x.value;
 document.addEventListener('focusin', e => {
   const x = e.target;
   if (x.matches?.('#modal-body :is(input, select, textarea)') && !_modalTocados.has(x)) _modalTocados.set(x, _valorCampo(x));
 });
 
-// Cerrar con la ✕, con Escape o tocando afuera: si hay algo escrito, pregunta.
-// Los botones "Cancelar" y el cierre después de guardar usan closeModal directo.
+function _modalHayCambios() {
+  if (!document.getElementById('modal-overlay')?.classList.contains('open')) return false;
+  return !!window._ticketImage || _contarFilasModal() > _modalFilas
+    || [..._modalTocados].some(([x, antes]) => x.isConnected && _valorCampo(x) !== antes);
+}
+const _modalPuedeDescartar = () => !_modalHayCambios() || confirm('Hay datos sin guardar. ¿Cerrar y perderlos?');
+
+// Cerrar con la ✕, con Escape, con "Cancelar", con "atrás" o tocando afuera: si
+// hay algo escrito, pregunta. El cierre después de guardar usa closeModal directo.
 function pedirCerrarModal() {
-  const hayCambios = [..._modalTocados].some(([x, antes]) => x.isConnected && _valorCampo(x) !== antes);
-  if (hayCambios && !confirm('Hay datos sin guardar. ¿Cerrar y perderlos?')) return;
-  closeModal();
+  if (_modalPuedeDescartar()) closeModal();
 }
 document.addEventListener('keydown', e => {
   const overlay = document.getElementById('modal-overlay');
   if (!overlay?.classList.contains('open') || e.defaultPrevented) return;
-  if (e.key === 'Escape') { e.preventDefault(); pedirCerrarModal(); return; }
+  if (e.key === 'Escape') {
+    if (document.querySelector('.row-menu:not([hidden])')) return; // primero se cierra el menú
+    e.preventDefault(); pedirCerrarModal(); return;
+  }
   if (e.key !== 'Tab') return;
   // El tabulador da la vuelta adentro de la ventana.
   const f = [...overlay.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]')].filter(x => !x.disabled && x.offsetParent);
@@ -4929,6 +5049,9 @@ function closeModal() {
   // Al cerrar, olvidar la OC abierta para que timeline.js no enriquezca otra
   // trazabilidad con datos de la OC anterior.
   if (window.App) App.currentPODetailId = null;
+  // La foto del ticket vive lo que dura la ventana: si quedaba, se pegaba a la
+  // carga siguiente.
+  window._ticketImage = null;
   const overlay = document.getElementById('modal-overlay');
   if (overlay) {
     overlay.classList.remove('open');
@@ -4940,18 +5063,26 @@ function closeModal() {
   if (body) body.innerHTML = '';
   if (footer) footer.innerHTML = '';
   _modalTocados.clear();
+  _modalFilas = 0;
   if (_modalVolverA?.isConnected) _modalVolverA.focus?.({ preventScroll: true });
   _modalVolverA = null;
 }
 
 // ── TOAST ──
+// Los errores se anuncian enseguida (alert) y duran más; el resto espera su turno
+// (la zona es aria-live). Un aviso repetido no se apila y nunca hay más de tres.
 function showToast(type, msg) {
   const container = document.getElementById('toast-container');
+  const error = type === 'error' || type === 'danger';
+  [...container.children].find(x => x.dataset.msg === String(msg))?.remove();
+  while (container.children.length >= 3) container.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.innerHTML = `<span>${type==='ok'?'✓':type==='danger'?'✗':'!'}</span><span>${msg}</span>`;
+  el.dataset.msg = String(msg);
+  if (error) el.setAttribute('role', 'alert');
+  el.innerHTML = `<span aria-hidden="true">${type==='ok'?'✓':error?'✕':'!'}</span><span>${msg}</span>`;
   container.appendChild(el);
-  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(10px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); }, 3500);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(10px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); }, error ? 7000 : type === 'warn' ? 5500 : 3500);
 }
 // ══════════════════════════════════════════════════
 //  MÓDULO: GESTIÓN DE USUARIOS
@@ -5194,7 +5325,7 @@ function checkGasoilLowForCompras(force) {
   `, [
     { label:'Crear OC / cotizar', cls:'btn-primary', fn: () => { closeModal(); navigate('purchase_orders'); setTimeout(() => { if (typeof openNewPOModal === 'function') openNewPOModal(); }, 250); } },
     { label:'Ver cisterna', cls:'btn-secondary', fn: () => { closeModal(); navigate('fuel'); } },
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
 }
 // ═══════════════════════════════════════════════════════════
@@ -5209,7 +5340,7 @@ async function renderUsers() {
         <h2 style="font-size:18px;font-weight:700;color:var(--text);margin:0">Gestión de usuarios</h2>
         <p style="font-size:13px;color:var(--text3);margin:4px 0 0">Crear, administrar y aprobar accesos al sistema</p>
       </div>
-      ${userHasRole('dueno') ? `<button class="btn btn-secondary" onclick="downloadBackupDB()" style="margin-right:8px;background:rgba(59,130,246,.15);color:var(--accent);border:1px solid rgba(59,130,246,.3)" title="Descargar backup completo de la base de datos">Backup DB</button>` : ''}<button class="btn btn-primary" onclick="openNewUserModal()">+ Nuevo usuario</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${userHasRole('dueno') ? `<button class="btn btn-secondary" onclick="downloadBackupDB()" title="Descarga una copia completa de los datos">Descargar copia de seguridad</button>` : ''}<button class="btn btn-primary" onclick="openNewUserModal()">+ Nuevo usuario</button></div>
     </div>
     <div id="pending-wrap"></div>
     <div id="users-table-wrap"><div style="text-align:center;padding:40px;color:var(--text3)">Cargando usuarios...</div></div>
@@ -5252,7 +5383,7 @@ async function renderUsers() {
     }
 
     document.getElementById('users-table-wrap').innerHTML = `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0"><div class="table-wrap">
         <table style="width:100%;border-collapse:collapse">
           <thead>
             <tr style="background:var(--bg3);border-bottom:1px solid var(--border)">
@@ -5271,34 +5402,34 @@ async function renderUsers() {
             ${active.map(u => `
               <tr style="border-bottom:1px solid var(--border)">
                 <td style="padding:12px 16px;font-weight:600;color:var(--text)">${escapeHtml(u.name)}</td>
-                <td style="padding:12px 16px;color:var(--text2);font-size:13px">${escapeHtml(u.email)}</td>
+                <td class="correo" style="padding:12px 16px;color:var(--text2);font-size:13px">${escapeHtml(u.email)}</td>
                 <td style="padding:12px 16px">
-                  <span style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--text2)">
+                  <span class="badge badge-gray">
                     ${ROLES_LIST.find(r=>r.value===u.role)?.label || u.role}
                   </span>
                 </td>
-                <td style="padding:12px 16px;color:var(--text3);font-size:13px">${u.vehicle_code || '—'}</td>
+                <td style="padding:12px 16px;color:var(--text3);font-size:13px;white-space:nowrap">${escapeHtml(u.vehicle_code || '—')}</td>
                 <td style="padding:12px 16px;color:var(--text3);font-size:13px">${escapeHtml(u.sucursal || '—')}</td>
                 <td style="padding:12px 16px;color:var(--text3);font-size:13px">${escapeHtml(u.area || '—')}</td>
                 <td style="padding:12px 16px">
-                  <span style="background:${u.active ? 'rgba(34,197,94,.15)' : 'rgba(239,68,68,.15)'};color:${u.active ? '#22c55e' : '#ef4444'};border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600">
+                  <span class="badge ${u.active ? 'badge-ok' : 'badge-danger'}">
                     ${u.active ? 'Activo' : 'Inactivo'}
                   </span>
                 </td>
                 <td style="padding:12px 16px;color:var(--text3);font-size:12px">${u.last_login ? new Date(u.last_login).toLocaleDateString('es-AR') : 'Nunca'}</td>
-                <td style="padding:12px 16px">
+                <td class="td-acciones" style="padding:12px 16px">
                   <button class="btn btn-secondary btn-sm" onclick="openEditUserModal('${u.id}')">Editar</button>
-                  ${userHasRole('dueno') && u.email !== 'admin@fleetos.com' ? `<button class="btn btn-sm" style="background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);margin-left:6px" onclick="confirmDeleteUser('${u.id}','${escapeJsArg(u.name)}')">Eliminar</button>` : ''}
+                  ${userHasRole('dueno') && u.email !== 'admin@fleetos.com' ? `<button class="btn btn-danger btn-sm" onclick="confirmDeleteUser('${u.id}','${escapeJsArg(u.name)}')">Eliminar</button>` : ''}
                 </td>
               </tr>
             `).join('')}
           </tbody>
         </table>
-      </div>
+      </div></div>
       <p style="font-size:12px;color:var(--text3);margin-top:12px">${active.length} usuario${active.length !== 1 ? 's' : ''} activo${active.length !== 1 ? 's' : ''}</p>
     `;
   } catch(e) {
-    document.getElementById('users-table-wrap').innerHTML = `<div style="color:var(--danger);padding:20px">Error: ${e.message}</div>`;
+    document.getElementById('users-table-wrap').innerHTML = `<div class="card" role="alert">No se pudieron cargar los usuarios. Revisá la conexión.<br><button type="button" class="btn btn-secondary" style="margin-top:12px" onclick="renderUsers()">Reintentar</button></div>`;
   }
 }
 
@@ -5570,7 +5701,7 @@ App.otTable = App.otTable || {
   status: 'all',
   priority: 'all',
   type: 'all',
-  hideClosed: false,
+  hideClosed: true,
   sortKey: 'opened',
   sortDir: 'desc',
 };
@@ -5621,11 +5752,12 @@ function renderWorkOrders() {
       </div>
     </div>
 
-    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div id="ot-filtros" class="${uiFiltrosClase()}" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <input id="ot-search" aria-label="Buscar orden de trabajo" type="text" placeholder="Buscar OT, vehículo o trabajo" value="${App.otTable.search}"
         oninput="App.otTable.search=this.value;_otRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
+      ${uiBotonFiltros()}
       <select id="ot-f-status" aria-label="Filtrar por estado" onchange="App.otTable.status=this.value;_otRenderRows()"
         style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px">
         <option value="all" ${App.otTable.status==='all'?'selected':''}>Estado: Todos</option>
@@ -5649,8 +5781,8 @@ function renderWorkOrders() {
         Ocultar cerradas
       </label>
 
-      <div style="margin-left:auto;display:flex;gap:6px">
-        <button class="btn btn-secondary btn-sm" onclick="_otExportPDF()" title="Descargar PDF con las OTs visibles">PDF</button>
+      <div class="filtros-acciones" style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn btn-secondary" onclick="_otExportPDF()" title="Descargar PDF con las OTs visibles">PDF</button>
         <button class="btn btn-primary" onclick="openNewOTModal()">+ Nueva OT</button>
       </div>
     </div>
@@ -5669,8 +5801,20 @@ function renderWorkOrders() {
   _otRenderRows();
 }
 
+// Al redibujar, el foco vuelve al mismo control (lo identifica su nombre).
+function _conservandoFoco(raiz, dibujar) {
+  const x = raiz?.contains(document.activeElement) ? document.activeElement : null;
+  const nombre = x?.getAttribute('aria-label'), accion = x?.getAttribute('onclick');
+  dibujar();
+  if (!nombre && !accion) return;
+  [...raiz.querySelectorAll('button, select, input')]
+    .find(y => nombre ? y.getAttribute('aria-label') === nombre : y.getAttribute('onclick') === accion)
+    ?.focus({ preventScroll: true });
+}
+
 // Renderiza thead + tbody según filtros y sort actuales
-function _otRenderRows() {
+function _otRenderRows() { _conservandoFoco(document.getElementById('ot-table'), _otDibujarFilas); }
+function _otDibujarFilas() {
   const thead = document.getElementById('ot-thead');
   const tbody = document.getElementById('ot-tbody');
   const footer= document.getElementById('ot-footer');
@@ -5678,10 +5822,11 @@ function _otRenderRows() {
 
   const all = App.data.workOrders || [];
   const T   = App.otTable;
+  uiContarFiltros(document.getElementById('ot-filtros'));
 
   // Filtrar
   let rows = all.filter(o => {
-    if (T.hideClosed && o.status === 'Cerrada') return false;
+    if (T.hideClosed && T.status !== 'Cerrada' && o.status === 'Cerrada') return false;
     if (T.status !== 'all' && o.status !== T.status) return false;
     if (T.priority !== 'all' && o.priority !== T.priority) return false;
     if (T.type !== 'all' && o.type !== T.type) return false;
@@ -5783,21 +5928,22 @@ function _otRenderRow(o) {
 
   return `<tr style="--prio:${priorityBar}">
     <td data-label="OT" class="ot-id"><b>${escapeHtml(o.id||'—')}</b><small>${fechaCorta(o.opened)}</small></td>
-    <td data-label="Vehículo" class="ot-veh"><b>${escapeHtml(o.vehicle||'—')}</b>${uiPatente(o.plate)}</td>
+    <td data-label="Vehículo" class="ot-veh"><b>${escapeHtml(o.ot_tipo === 'vehiculo' ? o.vehicle||'—' : o.asset||'—')}</b>${o.ot_tipo === 'vehiculo' ? uiPatente(o.plate) : ''}</td>
     <td data-label="Trabajo" class="ot-trabajo">
-      <div>${escapeHtml(desc.substring(0,80))}${desc.length>80?'…':''}</div>
-      <small>${[escapeHtml(o.type||''), personas].filter(Boolean).join(' · ')}</small>
+      <div>${escapeHtml(desc)}</div>
+      <small>${[escapeHtml(o.type||''), personas, o.due && !isClosed ? `<span class="${o.due < todayISO() ? 'vencida' : ''}">${o.due < todayISO() ? 'Venció' : 'Para'} el ${fechaCorta(o.due)}</span>` : ''].filter(Boolean).join(' · ')}</small>
+      ${o.bloquea && !isClosed ? '<span class="badge badge-danger">La unidad no puede salir</span>' : ''}
     </td>
     <td data-label="Estado">
       ${canEdit ? `
-        <select aria-label="Estado de ${escapeHtml(o.id||'la OT')}" onchange="_otInlineEdit('${o._uuid||o.id}','status',this.value)">
+        <select aria-label="Estado de ${escapeHtml(o.id||'la OT')}" data-valor="${escapeHtml(o.status||'')}" onpointerdown="this.dataset.teclas=''" onkeydown="_otSelectTecla(event)" onblur="_otSelectConfirmar(this)" onchange="_otSelectCambio(this,'${o._uuid||o.id}','status')">
           ${statusOpts.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
         </select>
       ` : `<span class="badge ${isClosed?'badge-ok':(o.status||'').includes('Esperando')?'badge-warn':o.status==='En proceso'?'badge-info':'badge-gray'}">${escapeHtml(o.status||'—')}</span>`}
     </td>
     <td data-label="Prioridad">
       ${canEdit ? `
-        <select aria-label="Prioridad de ${escapeHtml(o.id||'la OT')}" onchange="_otInlineEdit('${o._uuid||o.id}','priority',this.value)"
+        <select aria-label="Prioridad de ${escapeHtml(o.id||'la OT')}" data-valor="${escapeHtml(o.priority||'')}" onpointerdown="this.dataset.teclas=''" onkeydown="_otSelectTecla(event)" onblur="_otSelectConfirmar(this)" onchange="_otSelectCambio(this,'${o._uuid||o.id}','priority')"
           style="color:${o.priority==='Normal'||o.priority==='Baja'?'var(--text)':priorityBar}">
           ${prioOpts.map(p => `<option value="${p}" ${p===o.priority?'selected':''}>${p}</option>`).join('')}
         </select>
@@ -5807,7 +5953,7 @@ function _otRenderRow(o) {
       ${totalCost>0 ? '$'+(totalCost).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}
     </td>
     <td class="ot-acciones">
-      ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="closeOT('${id}')">Cerrar</button>`
+      ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="closeOT('${id}')">Finalizar</button>`
                 : `<button class="btn btn-secondary btn-sm" onclick="openEditOTModal('${id}')">Ver</button>`}
       <button type="button" class="btn btn-secondary btn-sm" onclick="uiRowMenu(this)" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones de ${escapeHtml(o.id||'la OT')}">⋯</button>
       <div class="row-menu" hidden>
@@ -5819,6 +5965,32 @@ function _otRenderRow(o) {
 }
 
 // Inline edit: cambiar un campo vía API sin abrir modal
+// Con el mouse o el dedo se elige y se guarda. Con el teclado, cada flecha
+// cambia el valor: se guarda recién con Enter o al salir del desplegable, y
+// Escape vuelve atrás. Antes, recorrer la lista grababa cada estado.
+function _otSelectCambio(sel, uuid, field) {
+  sel.dataset.uuid = uuid; sel.dataset.campo = field;
+  if (!sel.dataset.teclas) _otSelectConfirmar(sel);
+}
+function _otSelectTecla(e) {
+  const sel = e.target;
+  if (e.key === 'Enter') { sel.dataset.teclas = ''; if (sel.dataset.uuid) { e.preventDefault(); _otSelectConfirmar(sel); } }
+  else if (e.key === 'Escape') { sel.value = sel.dataset.valor; }
+  else if (e.key !== 'Tab') sel.dataset.teclas = '1';
+}
+function _otSelectConfirmar(sel) {
+  if (!sel.dataset.uuid || sel.value === sel.dataset.valor) return;
+  const { uuid, campo } = sel.dataset, nuevo = sel.value;
+  if (campo === 'status' && nuevo === 'Cerrada') {
+    // Finalizar pide diagnóstico y descuenta repuestos: no es un cambio más.
+    sel.value = sel.dataset.valor;
+    openCloseOTModal(uuid);
+    return;
+  }
+  sel.dataset.valor = nuevo;
+  _otInlineEdit(uuid, campo, nuevo);
+}
+
 async function _otInlineEdit(uuid, field, newValue) {
   const ot = (App.data.workOrders || []).find(o => (o._uuid||o.id) === uuid);
   if (!ot) { showToast?.('error','OT no encontrada'); return; }
@@ -5827,14 +5999,7 @@ async function _otInlineEdit(uuid, field, newValue) {
   const oldValue = ot[field];
   ot[field] = newValue;
 
-  const body = {
-    status:       ot.status,
-    mechanic_id: null,
-    description:  ot.desc,
-    labor_cost:   parseFloat(ot.labor_cost) || 0,
-    parts_cost:   parseFloat(ot.parts_cost) || 0,
-    priority:     ot.priority,
-  };
+  const body = { [field]: newValue }; // solo lo que cambió
 
   try {
     const res = await apiFetch(`/api/workorders/${uuid}`, {
@@ -5847,7 +6012,7 @@ async function _otInlineEdit(uuid, field, newValue) {
       const { closed_at } = await res.json().catch(() => ({}));
       ot.closed_at = closed_at || null;
       ot.closed = closed_at ? FleetTime.displayAR(closed_at) : null;
-      renderWorkOrders(); // las tarjetas de arriba también cambian
+      _conservandoFoco(document.getElementById('page-workorders'), renderWorkOrders); // las tarjetas de arriba también cambian
     } else {
       _otRenderRows();
     }
@@ -5873,7 +6038,7 @@ function _otExportPDF() {
 
   // Aplicar mismos filtros que la tabla
   let rows = all.filter(o => {
-    if (T.hideClosed && o.status === 'Cerrada') return false;
+    if (T.hideClosed && T.status !== 'Cerrada' && o.status === 'Cerrada') return false;
     if (T.status !== 'all' && o.status !== T.status) return false;
     if (T.priority !== 'all' && o.priority !== T.priority) return false;
     if (T.type !== 'all' && o.type !== T.type) return false;
@@ -6271,9 +6436,7 @@ function openNewOTModal(preselectedVehicle) {
         <div class="form-row">
           <div class="form-group"><label class="form-label">Responsable / mecánico</label>
             <input class="form-input" list="ot-mecanicos-list" id="ot-mechanic" placeholder="Nombre del responsable">
-            <datalist id="ot-mecanicos-list">
-              ${(App.data.users||[]).filter(u=>['mecanico','jefe_mantenimiento','encargado_taller'].includes(u.role)).map(u=>`<option value="${escapeHtml(u.name)}">`).join('')}
-            </datalist>
+            ${_otMecanicosDatalist()}
           </div>
           <div class="form-group"><label class="form-label">Fecha límite</label>
             <input class="form-input" type="date" id="ot-due">
@@ -6409,16 +6572,16 @@ function addOTPart() {
   if (!container) return;
   const div = document.createElement('div');
   div.id = 'ot-part-row-' + idx;
-  div.style.cssText = 'display:grid;grid-template-columns:90px 1fr 60px 60px 110px 32px;gap:6px;margin-bottom:6px;align-items:start;position:relative';
+  div.className = 'fila-item fila-ot';
   div.innerHTML = `
-    <select class="form-select" id="otp-origin-${idx}"
+    <select class="form-select" id="otp-origin-${idx}" aria-label="Origen del repuesto"
       onchange="changeOTPartOrigin(${idx}, this.value)"
       style="font-size:12px;padding:6px">
       <option value="externo">Externo / genera OC</option>
       <option value="stock">Pañol</option>
     </select>
-    <div style="position:relative">
-      <input class="form-input" placeholder="Descripción del repuesto" id="otp-name-${idx}"
+    <div class="fila-desc">
+      <input class="form-input" aria-label="Descripción del repuesto" placeholder="Descripción del repuesto" id="otp-name-${idx}"
         oninput="onOTPartNameInput(${idx}, this.value)" autocomplete="off"
         style="font-size:13px;width:100%">
       <div id="otp-suggestions-${idx}" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:0 0 var(--radius) var(--radius);z-index:100;max-height:200px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.25)"></div>
@@ -6426,14 +6589,13 @@ function addOTPart() {
         <span id="otp-stock-msg-${idx}"></span>
       </div>
     </div>
-    <input class="form-input" type="number" value="1" min="0.01" id="otp-qty-${idx}"
+    <input class="form-input" type="number" value="1" min="0.01" aria-label="Cantidad" id="otp-qty-${idx}"
       oninput="onOTPartQtyChange(${idx})" style="font-size:13px;text-align:center">
-    <input class="form-input" value="un" id="otp-unit-${idx}"
+    <input class="form-input" value="un" aria-label="Unidad de medida" id="otp-unit-${idx}"
       oninput="updateOTPartField(${idx},'unit',this.value)" style="font-size:13px;text-align:center">
-    <input class="form-input" type="number" value="0" placeholder="Precio" id="otp-cost-${idx}"
+    <input class="form-input" type="number" value="0" placeholder="Precio" aria-label="Precio unitario" id="otp-cost-${idx}"
       oninput="updateOTPartField(${idx},'unit_cost',parseFloat(this.value)||0)" style="font-size:13px;text-align:right">
-    <button type="button" onclick="removeOTPart(${idx})"
-      style="background:none;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--danger);font-size:16px;padding:0 6px;height:36px">✕</button>`;
+    <button type="button" class="fila-quitar" aria-label="Quitar repuesto" onclick="removeOTPart(${idx})">✕</button>`;
   container.appendChild(div);
   document.getElementById('ot-parts-total').style.display = 'block';
   updateOTTotal();
@@ -6519,18 +6681,10 @@ function onOTPartNameInput(idx, val) {
 
   sugEl.innerHTML = sugg.map(s => {
     const safeName = String(s.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    return `<div onclick="selectOTCatalogItem(${idx},'${s.catalog_id}','${safeName}','${escapeJsArg(s.unit)}',${s.unit_cost},${s.qty},'${escapeJsArg(s.base_location)}','${escapeJsArg(s.area)}')"
-      style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center"
-      onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">
-      <div>
-        <div style="font-weight:600">${escapeHtml(s.name)}</div>
-        <div style="color:var(--text3);font-size:11px"><span style="font-family:monospace">${escapeHtml(s.code)}</span> · ${escapeHtml(s.base_location)} / ${escapeHtml(s.area)}</div>
-      </div>
-      <div style="text-align:right">
-        <div style="font-weight:700;color:var(--accent)">$${(s.unit_cost).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}/${escapeHtml(s.unit)}</div>
-        <div style="font-size:10px;color:var(--ok);font-weight:700">Stock: ${s.qty} ${escapeHtml(s.unit)}</div>
-      </div>
-    </div>`;
+    return `<button type="button" class="sugerencia" onclick="selectOTCatalogItem(${idx},'${s.catalog_id}','${safeName}','${escapeJsArg(s.unit)}',${s.unit_cost},${s.qty},'${escapeJsArg(s.base_location)}','${escapeJsArg(s.area)}')">
+      <span><strong>${escapeHtml(s.name)}</strong><small>${escapeHtml(s.code)} · ${escapeHtml(s.base_location)} / ${escapeHtml(s.area)}</small></span>
+      <span class="num"><strong>$${(s.unit_cost).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}/${escapeHtml(s.unit)}</strong><small>Stock: ${s.qty} ${escapeHtml(s.unit)}</small></span>
+    </button>`;
   }).join('');
   sugEl.style.display = 'block';
 }
@@ -6628,22 +6782,7 @@ async function syncGPSNow(btn) {
     // Recargar vehículos con datos actualizados
     const res = await apiFetch('/api/vehicles');
     if (res.ok) {
-      const vehicles = await res.json();
-      // Mapear igual que en loadInitialData
-      App.data.vehicles = vehicles.map(v => ({
-        id: v.id, code: v.code, plate: v.plate, brand: v.brand, model: v.model,
-        year: v.year, type: v.type, status: v.status || 'ok',
-        km: v.km_current || 0, base: v.base || 'Central',
-        driver: v.driver_name || '—', cost_km: parseFloat(v.cost_km) || 0,
-        vin: v.vin, engine_no: v.engine_no, cost_center: v.cost_center,
-        driver_id: v.driver_id,
-        gps_lat: parseFloat(v.gps_lat) || null,
-        gps_lng: parseFloat(v.gps_lng) || null,
-        gps_speed: parseFloat(v.gps_speed) || 0,
-        gps_status: v.gps_status || 'unknown',
-        gps_updated: v.gps_updated_at || null,
-        tech_spec: v.tech_spec || {},
-      }));
+      App.data.vehicles = (await res.json()).map(_mapVehicle);
       renderFleet();
       renderDashboard();
       showToast('ok', `Datos actualizados — ${App.data.vehicles.length} unidades`);
@@ -6651,9 +6790,9 @@ async function syncGPSNow(btn) {
       showToast('warn', 'No se pudieron actualizar los datos');
     }
   } catch(e) {
-    showToast('warn', 'Error al sincronizar');
+    uiAvisarFallo(e);
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = 'Sync GPS'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Actualizar GPS'; }
   }
 }
 
@@ -6840,7 +6979,7 @@ async function openVerificacionTickets() {
       <div style="text-align:center;padding:24px">
         <div style="font-weight:600;font-size:15px">No hay tickets pendientes de verificación</div>
         <div style="font-size:13px;color:var(--text3);margin-top:8px">Todas las cargas con foto han sido verificadas</div>
-      </div>`, [{ label:'Cerrar', cls:'btn-secondary', fn: closeModal }]);
+      </div>`, [{ label:'Volver', cls:'btn-secondary', fn: closeModal }]);
     return;
   }
 
@@ -6881,7 +7020,7 @@ async function openVerificacionTickets() {
 
   openModal(`Ticket 1 de ${pendientes.length}`, '', [
     { label:'Saltar', cls:'btn-secondary', fn: () => { idx++; renderTicket(); } },
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
   renderTicket();
 }
@@ -7003,11 +7142,12 @@ async function renderPurchaseOrders() {
 
     <div id="po-status-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${_poStatusChipsHTML()}</div>
 
-    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div id="po-filtros" class="${uiFiltrosClase()}" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <input id="po-search" type="text" placeholder="Buscar código, proveedor, factura..." value="${App.poTable.search}"
         oninput="App.poTable.search=this.value;_poRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
+      ${uiBotonFiltros()}
       <select id="po-f-sucursal" onchange="App.poTable.sucursal=this.value;_poRenderRows()"
         style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px">
         <option value="all">Sucursal: Todas</option>
@@ -7033,6 +7173,8 @@ async function renderPurchaseOrders() {
   await loadPOList();
 }
 
+const _filaReintentar = (columnas, texto, accion) => `<tr><td colspan="${columnas}" style="text-align:center;padding:40px 16px;color:var(--text2)" role="alert">${texto}<br><button type="button" class="btn btn-secondary" style="margin-top:12px" onclick="${accion}">Reintentar</button></td></tr>`;
+
 async function loadPOList(append = false) {
   try {
     // Cache-busting para que el navegador siempre traiga datos frescos del server
@@ -7042,7 +7184,8 @@ async function loadPOList(append = false) {
     const res = await apiFetch(`/api/purchase-orders?limit=${pageSize}&offset=${offset}&_t=${ts}`);
     if (!res.ok) {
       const tbody = document.getElementById('po-tbody');
-      if (tbody && !append) tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--danger)">Error al cargar OCs</td></tr>`;
+      if (tbody && !append) tbody.innerHTML = _filaReintentar(11, 'No se pudieron cargar las órdenes de compra.', 'loadPOList()');
+      else showToast('error', 'No se pudieron cargar más órdenes. Probá de nuevo.');
       return;
     }
     const rows = await res.json();
@@ -7061,7 +7204,8 @@ async function loadPOList(append = false) {
     _poRenderRows();
   } catch(err) {
     const tbody = document.getElementById('po-tbody');
-    if (tbody && !append) tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--danger)">Error: ${err.message}</td></tr>`;
+    if (tbody && !append) tbody.innerHTML = _filaReintentar(11, 'No se pudieron cargar las órdenes de compra. Revisá la conexión.', 'loadPOList()');
+    else uiAvisarFallo(err);
   }
 }
 
@@ -7137,6 +7281,7 @@ function _poRenderRows() {
     return true;
   });
 
+  uiContarFiltros(document.getElementById('po-filtros'));
   const getSortVal = (p, k) => {
     if (k === 'total') { const tr = parseFloat(p.total_real||0); return tr > 0 ? tr : parseFloat(p.total_estimado||0); }
     if (k === 'created_at') return p.created_at || '';
@@ -7168,11 +7313,7 @@ function _poRenderRows() {
     ['actions',    '', true],
   ];
   thead.innerHTML = `<tr style="background:var(--bg3);border-bottom:2px solid var(--border)">${cols.map(([k,label,noSort]) => {
-    const isSorted = !noSort && T.sortKey === k;
-    const arrow = isSorted ? (T.sortDir === 'asc' ? ' ↑' : ' ↓') : '';
-    const cls = isSorted ? 'color:var(--accent)' : 'color:var(--text3)';
-    const cursor = noSort ? 'default' : 'pointer';
-    return `<th onclick="${noSort?'':'_poSort(\''+k+'\')'}" style="text-align:left;padding:10px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;cursor:${cursor};white-space:nowrap;font-family:var(--mono);${cls}">${label}${arrow}</th>`;
+    return `<th style="text-align:${k === 'total' ? 'right' : 'left'};padding:10px 12px;white-space:nowrap">${noSort ? label : uiThOrden(label, `_poSort('${k}')`, T.sortKey === k && T.sortDir)}</th>`;
   }).join('')}</tr>`;
 
   if (rows.length === 0) {
@@ -7188,7 +7329,7 @@ function _poRenderRows() {
     // Si la última página vino completa, probablemente haya más OCs viejas para traer.
     const hayMas = (App.poTable.lastCount || 0) >= (App.poTable.pageSize || 100);
     const cargarMas = hayMas
-      ? ` · <a onclick="loadPOList(true)" style="color:var(--accent);cursor:pointer;font-weight:600">Cargar más →</a>`
+      ? ` · <button type="button" class="enlace" onclick="loadPOList(true)">Cargar más</button>`
       : '';
     footer.innerHTML = `
       <span>Mostrando <b style="color:var(--text)">${rows.length}</b> de ${all.length} cargadas${cargarMas}</span>
@@ -7206,6 +7347,7 @@ function _poSort(key) {
     T.sortDir = 'asc';
   }
   _poRenderRows();
+  document.querySelector('#po-thead .th-sort.activa')?.focus();
 }
 
 function _ocPrioridadBadge(po) {
@@ -7591,22 +7733,21 @@ async function openNewPOModal() {
 }
 function buildPOItemRow(idx) {
   return `<div id="po-item-${idx}" style="margin-bottom:6px">
-    <div style="display:grid;grid-template-columns:1fr 80px 80px 120px 32px;gap:6px;align-items:center">
-      <div style="position:relative">
-        <input class="form-input" placeholder="Descripción o buscá del stock..." id="poi-desc-${idx}"
+    <div class="fila-item fila-oc">
+      <div class="fila-desc">
+        <input class="form-input" aria-label="Descripción del artículo" placeholder="Descripción o buscá del stock..." id="poi-desc-${idx}"
           oninput="searchPOStock(${idx})" autocomplete="off" style="font-size:13px;width:100%">
         <div id="poi-suggestions-${idx}" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg2);
           border:1px solid var(--border2);border-radius:0 0 var(--radius) var(--radius);z-index:100;max-height:160px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)">
         </div>
       </div>
-      <input class="form-input" type="number" placeholder="Cant." id="poi-qty-${idx}" value="1"
+      <input class="form-input" type="number" placeholder="Cant." aria-label="Cantidad" id="poi-qty-${idx}" value="1"
         min="0.01" step="0.01" oninput="updatePOTotal()" style="font-size:13px;text-align:center">
-      <input class="form-input" placeholder="Unidad" id="poi-unit-${idx}" value="un"
+      <input class="form-input" placeholder="Unidad" aria-label="Unidad de medida" id="poi-unit-${idx}" value="un"
         style="font-size:13px;text-align:center">
-      <input class="form-input" type="number" placeholder="Precio unit." id="poi-price-${idx}" value="0"
+      <input class="form-input" type="number" placeholder="Precio unit." aria-label="Precio unitario" id="poi-price-${idx}" value="0"
         min="0" oninput="updatePOTotal()" style="font-size:13px;text-align:right">
-      <button style="background:none;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--danger);font-size:16px;padding:0 6px;height:36px"
-        onclick="removePOItem(${idx})">✕</button>
+      <button type="button" class="fila-quitar" aria-label="Quitar artículo" onclick="removePOItem(${idx})">✕</button>
     </div>
     <div id="poi-stock-hint-${idx}" style="font-size:10px;color:var(--text3);padding:2px 4px;display:none">
       Stock disponible: <span id="poi-stock-qty-${idx}"></span>
@@ -8315,7 +8456,7 @@ async function openPODetail(id) {
         ${canEditItems ? `
           <!-- MODO EDITABLE INLINE -->
           <div style="padding:10px 16px">
-            <div style="display:grid;grid-template-columns:1fr 70px 65px 110px 100px 30px;gap:6px;margin-bottom:6px;font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px">
+            <div class="fila-item fila-ocd fila-titulos" style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px">
               <div>Descripción</div>
               <div style="text-align:center">Cant.</div>
               <div style="text-align:center">Unid.</div>
@@ -8398,7 +8539,7 @@ async function openPODetail(id) {
         const btns = [];
 
         // Siempre presente
-        btns.push({ label:'Cerrar', cls:'btn-secondary', fn: closeModal });
+        btns.push({ label:'Volver', cls:'btn-secondary', fn: closeModal });
         btns.push({ label:'Imprimir', cls:'btn-secondary', fn: () => { closeModal(); printPO(id); } });
 
         // 📎 Presupuesto adjunto — se trae aparte (carga diferida) para no
@@ -8413,7 +8554,7 @@ async function openPODetail(id) {
         }
 
         // Si la OC está rechazada/cerrada, solo cerrar/imprimir (+ reabrir si corresponde).
-        if (esTerminal) return btns;
+        if (esTerminal) return btns.length <= 3 ? btns : [btns[0], { label: 'Más acciones', menu: btns.slice(1) }];
 
         // Separador: utilidad (Cerrar/Imprimir) a la izquierda, acciones a la derecha.
         btns.push({ spacer: true });
@@ -8522,8 +8663,18 @@ async function openPODetail(id) {
         // otra acción quedan en blanco cuando ya hay un paso principal.
         const principales = btns.filter(b => b.cls === 'btn-primary');
         const siguiente = principales.find(b => b.label !== 'Guardar cambios') || principales[0];
-        principales.forEach(b => { if (b !== siguiente) b.cls = 'btn-secondary'; });
-        return btns;
+        // Al pie quedan salir, guardar y el paso siguiente; el resto va a "Más acciones".
+        const volver = btns[0], guardar = btns.find(b => b.label === 'Guardar cambios');
+        const resto = btns.filter(b => !b.spacer && ![volver, guardar, siguiente].includes(b));
+        // Lo escrito y no guardado se pierde al cambiar de paso: preguntar antes.
+        [...resto, siguiente].forEach(b => {
+          if (!b || b === guardar || /^(Aprobar|Dividir|Ver presupuesto)/.test(b.label)) return;
+          const accion = b.fn;
+          b.fn = () => (_modalPuedeDescartar() ? accion() : undefined);
+        });
+        if (guardar && guardar !== siguiente) guardar.cls = 'btn-secondary';
+        return [volver, ...(resto.length ? [{ label: 'Más acciones', menu: resto }] : []), { spacer: true },
+          guardar !== siguiente && guardar, siguiente].filter(Boolean);
       })()
     );
 
@@ -8565,6 +8716,18 @@ async function verPresupuestoOC(id) {
     // Liberar la URL después de un rato (ya se abrió en la otra pestaña).
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (err) { showToast('error', err.message); }
+}
+
+// Guarda los artículos tal como están en pantalla. true = guardados (o no había
+// nada editable); false = no se guardó y ya se avisó.
+async function _guardarItemsOC(id) {
+  if (!window._poItemsEditable || !document.querySelector('[id^="podi-desc-"]')) return true;
+  const items = readPODetailItems();
+  if (!items.length) { showToast('warn', 'Debe haber al menos un artículo con descripción'); return false; }
+  const res = await apiFetch(`/api/purchase-orders/${id}/items`, { method: 'PUT', body: JSON.stringify({ items }) });
+  if (!res) return false;
+  if (!res.ok) { const e = await res.json().catch(() => ({})); showToast('error', e.error || 'No se pudieron guardar los artículos'); return false; }
+  return true;
 }
 
 async function savePODetail(id) {
@@ -9107,14 +9270,13 @@ function buildPODetailItemRow(idx, item) {
       </select>
     </div>`;
   }
-  return `<div id="podi-row-${idx}" data-stock-item-id="${stockItemId}" data-work-order-part-id="${woPartId}" style="display:grid;grid-template-columns:1fr 70px 65px 110px 100px 30px;gap:6px;margin-bottom:6px;align-items:center">
-    <input class="form-input" id="podi-desc-${idx}" value="${desc}" placeholder="Descripción" style="font-size:12px" oninput="updatePODetailItemsTotal()">
-    <input class="form-input" type="number" id="podi-qty-${idx}" value="${qty}" min="0.01" step="0.01" style="font-size:12px;text-align:center" oninput="updatePODetailItemsTotal()">
-    <input class="form-input" id="podi-unit-${idx}" value="${unit}" style="font-size:12px;text-align:center" oninput="updatePODetailItemsTotal()">
-    <input class="form-input" type="number" id="podi-price-${idx}" value="${price}" min="0" step="0.01" style="font-size:12px;text-align:right" oninput="updatePODetailItemsTotal()">
-    <div id="podi-sub-${idx}" style="font-size:12px;text-align:right;font-family:monospace;color:var(--text2);padding:4px 8px">$${sub.toLocaleString('es-AR')}</div>
-    <button onclick="removePODetailItem(${idx})" title="Quitar"
-      style="background:none;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--danger);font-size:14px;padding:0;width:28px;height:28px">✕</button>
+  return `<div id="podi-row-${idx}" data-stock-item-id="${stockItemId}" data-work-order-part-id="${woPartId}" class="fila-item fila-ocd">
+    <input class="form-input fila-desc" aria-label="Descripción del artículo" id="podi-desc-${idx}" value="${desc}" placeholder="Descripción" style="font-size:12px" oninput="updatePODetailItemsTotal()">
+    <input class="form-input" type="number" aria-label="Cantidad" id="podi-qty-${idx}" value="${qty}" min="0.01" step="0.01" style="font-size:12px;text-align:center" oninput="updatePODetailItemsTotal()">
+    <input class="form-input" aria-label="Unidad de medida" id="podi-unit-${idx}" value="${unit}" style="font-size:12px;text-align:center" oninput="updatePODetailItemsTotal()">
+    <input class="form-input" type="number" aria-label="Precio unitario" id="podi-price-${idx}" value="${price}" min="0" step="0.01" style="font-size:12px;text-align:right" oninput="updatePODetailItemsTotal()">
+    <div id="podi-sub-${idx}" class="fila-sub" style="font-size:12px;text-align:right;font-family:monospace;color:var(--text2);padding:4px 8px">$${sub.toLocaleString('es-AR')}</div>
+    <button type="button" class="fila-quitar" aria-label="Quitar artículo" onclick="removePODetailItem(${idx})">✕</button>
     ${supRow}
   </div>`;
 }
@@ -9292,18 +9454,11 @@ function searchPOStock(idx) {
   if (!matches.length) { sug.style.display = 'none'; return; }
 
   sug.innerHTML = matches.map(function(s) {
-    var sucLabel = s.sucursal ? '<span style="color:var(--accent);font-size:10px;margin-left:6px">['+s.sucursal+']</span>' : '';
-    var critColor = s.is_critical ? 'var(--danger)' : 'var(--text3)';
-    return '<div onclick="selectPOStockItem('+idx+',\''+s.id+'\',\''+s.name.replace(/'/g,"\\'").replace(/"/g,'&quot;')+'\',\''+s.unit+'\','+parseFloat((s.unit_cost ?? s.cost) || 0)+','+parseFloat((s.qty_current ?? s.qty) || 0)+')"'
-      +' style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center"'
-      +' onmouseover="this.style.background=\'var(--bg3)\'" onmouseout="this.style.background=\'\'">'
-      +'<div><span style="font-weight:600">'+s.name+'</span>'
-      +'<span style="color:var(--text3);margin-left:8px;font-family:monospace;font-size:11px">'+s.code+'</span>'
-      +sucLabel+'</div>'
-      +'<div style="text-align:right">'
-      +'<div style="font-weight:700;color:var(--accent)">$'+Math.round((s.unit_cost ?? s.cost) || 0).toLocaleString('es-AR')+'/'+s.unit+'</div>'
-      +'<div style="font-size:10px;color:'+critColor+'">Stock: '+parseFloat((s.qty_current ?? s.qty) || 0)+' '+s.unit+'</div>'
-      +'</div></div>';
+    var costo = parseFloat((s.unit_cost ?? s.cost) || 0), hay = parseFloat((s.qty_current ?? s.qty) || 0);
+    return `<button type="button" class="sugerencia" onclick="selectPOStockItem(${idx},'${s.id}','${escapeJsArg(s.name)}','${escapeJsArg(s.unit)}',${costo},${hay})">
+      <span><strong>${escapeHtml(s.name)}</strong><small>${escapeHtml([s.code, s.sucursal].filter(Boolean).join(' · '))}</small></span>
+      <span class="num"><strong>$${Math.round(costo).toLocaleString('es-AR')}/${escapeHtml(s.unit)}</strong><small${s.is_critical ? ' style="color:var(--danger)"' : ''}>Stock: ${hay} ${escapeHtml(s.unit)}</small></span>
+    </button>`;
   }).join('');
   sug.style.display = 'block';
 }
@@ -9344,7 +9499,7 @@ async function openSucursalesConfigModal() {
   window._sucList = (App.config?.bases || []).slice();
   renderSucursalesModalBody();
   openModal('Sucursales', '<div id="suc-modal-body"></div>', [
-    { label: 'Cerrar', cls: 'btn-secondary', fn: closeModal },
+    { label:'Volver', cls: 'btn-secondary', fn: closeModal },
   ]);
   setTimeout(renderSucursalesModalBody, 0);
 }
@@ -9746,17 +9901,20 @@ async function aprobarOC(id) {
 
   // Confirmación con resumen
   const resumen = [
-    '¿Aprobar esta OC para enviar al proveedor?',
+    '¿Guardar los precios y aprobar esta OC?',
     '',
     'Proveedor: ' + pod_prov,
     'Forma de pago: ' + _ocFormaPagoLabel(pod_fp, pod_cc),
-    'Moneda: ' + (pod_mon || 'ARS'),
+    'Total: ' + (document.getElementById('pod-total-display')?.textContent.trim() || '—'),
     '',
     'La factura la cargará el proveedor cuando entregue la mercadería.',
   ];
   if (!confirm(resumen.join('\n'))) return;
 
   try {
+    // Primero los precios que se ven en pantalla: el servidor aprueba lo que tiene
+    // guardado, no lo que está escrito.
+    if (!(await _guardarItemsOC(id))) return;
     const body = {
       proveedor: pod_prov,
       iva_pct: pod_iva,
@@ -9779,12 +9937,11 @@ async function aprobarOC(id) {
       showToast('error', err.error || 'Error al aprobar la OC');
       return;
     }
-    showToast('ok', 'OC aprobada y enviada al proveedor');
+    showToast('ok', 'OC aprobada. El paso siguiente es enviarla al proveedor y marcarla como enviada.');
     closeModal();
     await renderPurchaseOrders();
   } catch (err) {
-    console.error('[aprobarOC]', err);
-    showToast('error', 'Error al aprobar la OC');
+    uiAvisarFallo(err);
   }
 }
 
@@ -9905,7 +10062,7 @@ async function loadSuppliersList() {
     _supRenderRows();
   } catch(err) {
     const tbody = document.getElementById('sup-tbody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--danger)">Error: ${err.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = _filaReintentar(9, 'No se pudieron cargar los proveedores. Revisá la conexión.', 'renderSuppliers()');
   }
 }
 
@@ -9959,11 +10116,7 @@ function _supRenderRows() {
     ['actions',        '', true],
   ];
   thead.innerHTML = `<tr style="background:var(--bg3);border-bottom:2px solid var(--border)">${cols.map(([k,label,noSort]) => {
-    const isSorted = !noSort && T.sortKey === k;
-    const arrow = isSorted ? (T.sortDir === 'asc' ? ' ↑' : ' ↓') : '';
-    const cls = isSorted ? 'color:var(--accent)' : 'color:var(--text3)';
-    const cursor = noSort ? 'default' : 'pointer';
-    return `<th onclick="${noSort?'':'_supSort(\''+k+'\')'}" style="text-align:left;padding:10px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;cursor:${cursor};white-space:nowrap;font-family:var(--mono);${cls}">${label}${arrow}</th>`;
+    return `<th style="text-align:${k === 'total' ? 'right' : 'left'};padding:10px 12px;white-space:nowrap">${noSort ? label : uiThOrden(label, `_supSort('${k}')`, T.sortKey === k && T.sortDir)}</th>`;
   }).join('')}</tr>`;
 
   if (rows.length === 0) {
@@ -9984,6 +10137,7 @@ function _supSort(key) {
   if (T.sortKey === key) T.sortDir = T.sortDir === 'asc' ? 'desc' : 'asc';
   else { T.sortKey = key; T.sortDir = 'asc'; }
   _supRenderRows();
+  document.querySelector('#sup-thead .th-sort.activa')?.focus();
 }
 
 function _supRenderRow(s) {
@@ -10430,7 +10584,7 @@ async function openSupplierDetail(id) {
     `Proveedor: ${escapeHtml(sup.name)}`,
     body,
     [
-      { label: 'Cerrar', cls: 'btn-secondary', fn: closeModal },
+      { label:'Volver', cls: 'btn-secondary', fn: closeModal },
       ...(['dueno','gerencia','paniol','proveedores'].includes(App.currentUser?.role) ?
         [{ label: 'Editar', cls: 'btn-primary', fn: () => { closeModal(); openEditSupplierModal(id); } }] : []),
     ]
@@ -10548,6 +10702,7 @@ function _labRender(partes) {
 function _labAddRow() {
   if (!window._labCurrentOtId) return showToast('error', 'Abrí una OT primero');
   if (window._labCurrentOtClosed) return showToast('info', 'La OT está cerrada: no se puede modificar');
+  if (!_modalPuedeDescartar()) return;
 
   // Lista de mecánicos del sistema (users con rol mecanico, jefe_mantenimiento o el que sea)
   const mechanics = (App.data.users || []).filter(u =>
@@ -10831,6 +10986,7 @@ async function _saveConsumirCompra(partId) {
 function _partsAddExternalLabor() {
   if (!window._labCurrentOtId) return showToast('error', 'Abrí una OT primero');
   if (window._labCurrentOtClosed) return showToast('info', 'La OT está cerrada: no se puede modificar');
+  if (!_modalPuedeDescartar()) return;
   const body = `
     <div style="margin-bottom:14px;padding:10px;background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.25);border-radius:var(--radius);font-size:12px;color:var(--text3)">
       Esto genera una OC pendiente para Compras. El costo se verá en la OT cuando Compras apruebe proveedor y precio.
@@ -10875,6 +11031,7 @@ async function _partsSaveExternalLabor() {
 async function _partsAddRow() {
   if (!window._labCurrentOtId) return showToast('error', 'Abrí una OT primero');
   if (window._labCurrentOtClosed) return showToast('info', 'La OT está cerrada: no se puede modificar');
+  if (!_modalPuedeDescartar()) return;
   // El buscador de pañol usa el catálogo; asegurarlo cargado.
   if (!Array.isArray(App.data.stockCatalog)) {
     try { const r = await apiFetch('/api/stock/catalog'); App.data.stockCatalog = r.ok ? await r.json() : []; } catch (e) { App.data.stockCatalog = []; }
@@ -11344,7 +11501,7 @@ function openVehicleHistoryModal(vehicleCode) {
   `, [
     { label: 'Ir a OTs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('workorders'); } },
     { label: 'Ir a OCs', cls: 'btn-secondary', fn: () => { closeModal(); navigate('purchase_orders'); } },
-    { label: 'Cerrar', cls: 'btn-primary', fn: closeModal },
+    { label:'Volver', cls: 'btn-primary', fn: closeModal },
   ]);
 }
 
@@ -11420,7 +11577,7 @@ function openFuelVehicleTicket(logId) {
   `, [
     ...(_fuelPuedeEditarTickets(App.currentUser?.role) ? [{ label:'Editar', cls:'btn-secondary', fn: () => openEditFuelLog(logId) }] : []),
     { label:'Imprimir ticket', cls:'btn-primary', fn: () => printFuelVehicleTicket(logId) },
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
 }
 
@@ -11622,7 +11779,7 @@ function _filterFuelLogs() {
     // Mostramos "Ver más" si quedan filas cargadas por revelar, o si el backend
     // todavía puede tener más cargas para traer (historial completo).
     const verMasBtn = (filtered.length > window._fuelPageSize || !window._fuelAllLoaded)
-      ? ` · <a onclick="_fuelLoadMore()" style="color:var(--accent);cursor:pointer;font-weight:600">Ver más →</a>`
+      ? ` · <button type="button" class="enlace" onclick="_fuelLoadMore()">Ver más</button>`
       : '';
 
     if (filtered.length === total) {
@@ -11757,7 +11914,7 @@ function viewTicket(logId) {
           Litros: <b>${f.liters} L</b> · Total: <b>$${(f.total||0).toLocaleString('es-AR')}</b>
         </div>
       </div>
-    `, [{ label:'Cerrar', cls:'btn-primary', fn: closeModal }]);
+    `, [{ label:'Volver', cls:'btn-primary', fn: closeModal }]);
     return;
   }
 
@@ -11776,7 +11933,7 @@ function viewTicket(logId) {
       Click derecho → "Guardar imagen como..." para descargar
     </div>
   `, [
-    { label:'Cerrar', cls:'btn-primary', fn: closeModal },
+    { label:'Volver', cls:'btn-primary', fn: closeModal },
   ]);
 }
 
@@ -11823,6 +11980,9 @@ function sortIcon(tableKey, fieldKey) {
 }
 
 // Ordenamiento de la tabla de combustible por campo
+const _FUEL_ORDEN = { date: 'Fecha', vehicle: 'Unidad', driver: 'Chofer', liters: 'Litros', total: 'Total' };
+const _fuelTh = f => uiThOrden(_FUEL_ORDEN[f], `_fuelSortBy('${f}')`, window._fuelSort?.field === f && window._fuelSort.dir);
+
 function _fuelSortBy(field) {
   window._fuelSort = window._fuelSort || { field: null, dir: 'desc' };
 
@@ -11851,19 +12011,11 @@ function _fuelSortBy(field) {
     return window._fuelSort.dir === 'asc' ? cmp : -cmp;
   });
 
-  // Resetear todos los iconos
-  ['date','vehicle','driver','liters','total'].forEach(f => {
-    const el = document.getElementById('fuel-sort-' + f);
-    if (el) { el.textContent = '⇅'; el.style.opacity = '.3'; el.style.color = ''; }
+  Object.keys(_FUEL_ORDEN).forEach(f => {
+    const th = document.getElementById('fuel-sort-' + f);
+    if (th) th.innerHTML = _fuelTh(f);
   });
-
-  // Marcar el campo activo
-  const icon = document.getElementById('fuel-sort-' + field);
-  if (icon) {
-    icon.textContent = window._fuelSort.dir === 'asc' ? '↑' : '↓';
-    icon.style.opacity = '1';
-    icon.style.color = 'var(--accent)';
-  }
+  document.querySelector(`#fuel-sort-${field} button`)?.focus();
 
   // Re-renderizar la tabla con los filtros actuales
   _filterFuelLogs();

@@ -25,7 +25,7 @@ function dashboard(plans) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js/ui-shell.js'),'utf8'), context);
   const source = fs.readFileSync(path.join(__dirname,'../public/js/app.js'),'utf8');
   vm.runInContext(source.slice(source.indexOf('function maintResumen()'), source.indexOf('function getPageTitle')), context);
-  vm.runInContext(source.slice(source.indexOf('function renderDashboard()'), source.indexOf('// ── FLOTA ──')), context);
+  vm.runInContext(source.slice(source.indexOf('function _cargas('), source.indexOf('// ── FLOTA ──')), context);
   return {render:context.renderDashboard, nodes, context};
 }
 
@@ -61,7 +61,7 @@ test('actualizar un plan compartido actualiza las alertas del panel', async () =
 
 test('el total de pendientes coincide con la suma de los renglones visibles', async () => {
   const d = dashboard([{unidad:'TEST-2', nombre:'Aceite', estado:'vencido', restante:-25, unidad_medida:'km'}]);
-  d.context.App.data.stock = [{qty_current:0, qty_min:2}, {qty_current:1, qty_min:2}];
+  d.context.App.data.stockCatalogo = [{is_critical:true, qty_min:'2'}, {is_critical:true, qty_min:'2'}, {is_critical:false, qty_min:'2'}];
   d.context.App.data.purchaseOrders = [{status:'en_cotizacion', code:'OC-1'}];
   const panel = () => {
     const html = d.nodes.get('page-dashboard').innerHTML;
@@ -76,4 +76,14 @@ test('el total de pendientes coincide con la suma de los renglones visibles', as
   d.context.App.currentUser.roleData.modules = ['dashboard', 'maintenance'];
   await d.render();
   assert.deepEqual(panel(), { total: 1, filas: [1] });
+});
+
+test('"puede salir" exige estado mecánico, papeles al día y ningún aviso crítico', () => {
+  const { uiNoPuedeSalir } = dashboard([]).context;
+  const motivos = v => [...uiNoPuedeSalir(v)];
+  assert.deepEqual(motivos({ status:'ok', docs_vencidos:[], ot_bloqueo:null }), []);
+  assert.deepEqual(motivos({ status:'warn' }), []);
+  assert.deepEqual(motivos({ status:'taller' }), ['En taller']);
+  assert.deepEqual(motivos({ status:'ok', docs_vencidos:['Seguro', 'VTV'] }), ['Vencido: Seguro, VTV']);
+  assert.deepEqual(motivos({ status:'ok', ot_bloqueo:'OT-00040' }), ['Aviso crítico (OT-00040)']);
 });

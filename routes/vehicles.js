@@ -139,7 +139,16 @@ router.get('/', authenticate, async (req, res) => {
     await ensureVehicleSchema();
     const { status, type, base } = req.query;
     let sql = `
-      SELECT v.*, COALESCE(v.driver_name, u.name, '—') AS driver_name
+      SELECT v.*, COALESCE(v.driver_name, u.name, '—') AS driver_name,
+             -- Lo que impide salir además del estado mecánico (ver uiPuedeSalir en
+             -- el front). Se calcula acá para que todos los roles vean lo mismo,
+             -- aunque no puedan abrir Documentación u Órdenes de trabajo.
+             (SELECT COALESCE(json_agg(DISTINCT d.doc_type), '[]') FROM documents d
+               WHERE d.entity_type = 'vehicle' AND d.entity_id = v.id
+                 AND d.expiry_date < (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date) AS docs_vencidos,
+             (SELECT wo.code FROM work_orders wo
+               WHERE wo.vehicle_id = v.id AND wo.bloquea_salida AND wo.status <> 'Cerrada'
+               ORDER BY wo.opened_at DESC LIMIT 1) AS ot_bloqueo
       FROM vehicles v
       LEFT JOIN users u ON u.id = v.driver_id
       WHERE v.active = TRUE
