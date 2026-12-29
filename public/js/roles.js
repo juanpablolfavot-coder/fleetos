@@ -70,14 +70,14 @@ async function _tryAutoLogin(attempt = 1) {
     });
 
     if (!res.ok) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
       _showLoginForm();
       return;
     }
 
     const data = await res.json();
     if (!data.accessToken || !data.user) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
       _showLoginForm();
       return;
     }
@@ -111,7 +111,7 @@ async function _tryAutoLogin(attempt = 1) {
       setTimeout(() => _tryAutoLogin(attempt + 1), delay);
     } else {
       // Agotó los reintentos — mostrar login limpio
-      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
       if (errDiv) errDiv.textContent = '';
       _showLoginForm();
     }
@@ -152,7 +152,7 @@ function toggleAuthMode(e) {
   if (elToggleTxt) elToggleTxt.textContent = isReg ? '¿Ya tenés cuenta?' : '¿Sos chofer y no tenés cuenta?';
   if (elToggleLnk) elToggleLnk.textContent = isReg ? 'Iniciá sesión' : 'Registrate acá';
   if (btn) {
-    btn.textContent = isReg ? 'Solicitar acceso' : 'Ingresar al sistema';
+    btn.textContent = isReg ? 'Solicitar acceso' : 'Ingresar';
     btn.onclick = isReg ? doRegister : doLogin;
   }
   if (elLoginErr) elLoginErr.textContent = '';
@@ -231,7 +231,7 @@ async function doLogin() {
 
     if (!res.ok) {
       if (errorDiv) errorDiv.textContent = data.error || 'Error al iniciar sesión';
-      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
       return;
     }
 
@@ -259,7 +259,7 @@ async function doLogin() {
   } catch(err) {
     console.error('[doLogin]', err);
     if (errorDiv) errorDiv.textContent = 'Error de conexión. Intentá de nuevo.';
-    if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
   }
 }
 
@@ -340,7 +340,7 @@ function logout() {
   if (passEl)  passEl.value  = '';
   if (errEl)   errEl.textContent = '';
   const btn = document.getElementById('btn-login');
-  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar al sistema'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar'; }
   // Llamar al servidor para invalidar refresh token
   fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
 }
@@ -951,7 +951,7 @@ function buildNavForRole(role) {
       item.className = 'nav-item';
       item.dataset.page = 'proveedor_panel';
       item.style.cursor = 'pointer';
-      item.innerHTML = '<span class="nav-icon">📄</span><span>Mis Órdenes de Compra</span>';
+      item.innerHTML = '<span class="nav-icon"></span><span>Mis Órdenes de Compra</span>';
       item.onclick = () => navigate('proveedor_panel');
       firstSection.insertBefore(item, firstSection.firstChild);
     }
@@ -966,7 +966,7 @@ function buildNavForRole(role) {
       item.className = 'nav-item';
       item.dataset.page = 'tesoreria_panel';
       item.style.cursor = 'pointer';
-      item.innerHTML = '<span class="nav-icon">💳</span><span>Pagos / Tesorería</span>';
+      item.innerHTML = '<span class="nav-icon"></span><span>Pagos / Tesorería</span>';
       item.onclick = () => navigate('tesoreria_panel');
       lastSection.appendChild(item);
     }

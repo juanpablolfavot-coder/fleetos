@@ -164,7 +164,7 @@
                     <div style="margin-top:6px;margin-left:8px;border-left:1px dashed var(--border2);padding-left:8px">
                       ${pagos.map(p => `
                         <div style="font-size:12px;padding:3px 0">
-                          <strong style="color:var(--ok)">💰 $${fmt(p.monto)}</strong> · ${escapeHtml(p.metodo)}${p.comprobante_nro?' #'+escapeHtml(p.comprobante_nro):''}
+                          <strong style="color:var(--ok)">$${fmt(p.monto)}</strong> · ${escapeHtml(p.metodo)}${p.comprobante_nro?' #'+escapeHtml(p.comprobante_nro):''}
                           <div style="font-size:11px;color:var(--text3)">${escapeHtml(p.paid_by_name||'—')} · ${fmtDate(p.paid_at)}</div>
                           ${detallesPago(p)}
                         </div>

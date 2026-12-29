@@ -75,7 +75,7 @@ window.verCuentaProveedor = async function (id) {
     <div style="background:#fff;border-radius:12px;max-width:980px;width:100%;max-height:90vh;overflow-y:auto;color:var(--text);border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <div style="padding:20px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10">
         <div>
-          <div style="font-size:18px;font-weight:700">📒 Cuenta corriente · ${esc(supplier.name || '—')}</div>
+          <div style="font-size:18px;font-weight:700">Cuenta corriente · ${esc(supplier.name || '—')}</div>
           ${supplier.cuit ? `<div style="font-size:13px;color:var(--text3);margin-top:4px">CUIT ${esc(supplier.cuit)}</div>` : ''}
         </div>
         <div style="display:flex;gap:8px;align-items:center">

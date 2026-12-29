@@ -99,15 +99,12 @@ async function renderChoferPanel() {
           <div style="color:var(--danger);font-weight:600;font-size:14px">Reportar novedad</div>
         </button>
         <button onclick="openChoferCargaModal('diesel')" style="background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(59,130,246,.25)'" onmouseout="this.style.background='rgba(59,130,246,.15)'">
-          <div style="font-size:28px;margin-bottom:8px">⛽</div>
           <div style="color:var(--accent);font-weight:600;font-size:14px">Cargar combustible</div>
         </button>
         <button onclick="openChoferChecklistModal()" style="background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(34,197,94,.25)'" onmouseout="this.style.background='rgba(34,197,94,.15)'">
-          <div style="font-size:28px;margin-bottom:8px">✅</div>
           <div style="color:var(--ok);font-weight:600;font-size:14px">Checklist salida</div>
         </button>
         <button onclick="openChoferCargaModal('urea')" style="background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);border-radius:var(--radius);padding:24px 16px;cursor:pointer;text-align:center;transition:.2s" onmouseover="this.style.background='rgba(99,102,241,.25)'" onmouseout="this.style.background='rgba(99,102,241,.15)'">
-          <div style="font-size:28px;margin-bottom:8px">🔵</div>
           <div style="color:var(--info);font-weight:600;font-size:14px">Cargar urea</div>
         </button>
       </div>
@@ -274,7 +271,7 @@ function openChoferChecklistModal() {
     </div>
     <div style="margin-top:8px;font-size:11px;color:var(--text3)">● ítems críticos — si están sin marcar se genera una OT automáticamente</div>
   `, [
-    { label:'Confirmar salida ✅', cls:'btn-primary', fn: () => saveChoferChecklist(myVehicle, items) },
+    { label:'Confirmar salida', cls:'btn-primary', fn: () => saveChoferChecklist(myVehicle, items) },
     { label:'Cancelar', cls:'btn-secondary', fn: closeModal }
   ]);
 }
@@ -315,7 +312,7 @@ async function saveChoferChecklist(myVehicle, items) {
 
   closeModal();
   const msg = allOk
-    ? '✅ Checklist OK — Buen viaje!'
+    ? 'Checklist OK — Buen viaje!'
     : `⚠ Checklist guardado con ${criticalFailed.length} problema(s) — OT generada automáticamente`;
   showToast(allOk ? 'ok' : 'warn', msg);
   await afterSave({ page: 'chofer_panel' });

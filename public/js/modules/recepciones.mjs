@@ -61,7 +61,7 @@
       <div style="background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow-y:auto;color:var(--text);border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.3)">
         <div style="padding:20px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10">
           <div>
-            <div style="font-size:18px;font-weight:700">📦 Recepciones · ${oc.code || ''}</div>
+            <div style="font-size:18px;font-weight:700">Recepciones · ${oc.code || ''}</div>
             <div style="font-size:13px;color:var(--text3);margin-top:4px">${escapeHtml(oc.proveedor || 'Sin proveedor')} · Estado entrega: <strong style="color:${statusColor}">${statusLabel}</strong></div>
           </div>
           <button onclick="this.closest('.modal-recepciones-overlay').remove()" style="background:transparent;border:none;color:var(--text3);font-size:28px;cursor:pointer;line-height:1">×</button>
@@ -147,14 +147,14 @@
                       <div style="font-size:11px;color:var(--text3)">${isOpen ? 'libre' : '/ ' + parseFloat(i.pendiente).toFixed(2)} ${unidad}</div>
                     </div>
                     <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--text2);cursor:pointer">
-                      <input type="checkbox" id="recep-stk-${i.id}" onchange="recepToggleStock('${i.id}')" style="width:15px;height:15px;cursor:pointer"> 📦 Ingresar al stock
+                      <input type="checkbox" id="recep-stk-${i.id}" onchange="recepToggleStock('${i.id}')" style="width:15px;height:15px;cursor:pointer"> Ingresar al stock
                     </label>
                     <div id="recep-stkbox-${i.id}" style="display:none;margin-top:8px;padding:10px;background:#fff;border:1px solid var(--border2);border-radius:6px">
                       <label style="font-size:11px;color:var(--text3)">Artículo de stock</label>
                       <select id="recep-art-${i.id}" class="form-select" onchange="recepArtChanged('${i.id}')">
                         <option value="">— Elegir artículo del catálogo —</option>
                         ${catalogOpts ? `<optgroup label="Catálogo">${catalogOpts}</optgroup>` : ''}
-                        <option value="__new__">➕ Crear artículo nuevo</option>
+                        <option value="__new__">Crear artículo nuevo</option>
                       </select>
                       <div id="recep-new-${i.id}" style="display:none;margin-top:8px">
                         <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px">
@@ -193,7 +193,7 @@
               return `<div style="background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:12px;margin-bottom:8px">
                 <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
                   <div style="flex:1">
-                    <div style="font-weight:600">📥 ${new Date(r.received_at).toLocaleString('es-AR')}</div>
+                    <div style="font-weight:600">${new Date(r.received_at).toLocaleString('es-AR')}</div>
                     <div style="font-size:12px;color:var(--text3)">por ${escapeHtml(r.received_by_name || '—')} · Destino: <strong>${escapeHtml(r.destino)}</strong>${r.remito_nro ? ' · Remito: '+escapeHtml(r.remito_nro) : ''}</div>
                   </div>
                   ${puedeAnular ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);border-color:var(--danger)" onclick="anularRecepcion('${poId}','${r.id}')">Anular</button>` : ''}

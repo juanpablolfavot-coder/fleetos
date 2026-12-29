@@ -115,42 +115,76 @@ function uiVideoIntro() {
   setTimeout(close, 7000);            // red de seguridad si el video no arranca
 }
 
-function uiHeading(title, subtitle) {
-  return `<header class="overview-heading"><div><div class="eyebrow">EXPRESO BILETTA · FLEETOS</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></div><span class="overview-date">${new Date().toLocaleDateString('es-AR', {day:'numeric',month:'long',year:'numeric'})}</span></header>`;
+// Patente dibujada como la chapa: Mercosur (AB123CD) blanca con franja azul y
+// la anterior (ABC123) negra. Lo que no tiene formato de patente (un código
+// interno de autoelevador, un "—") se muestra como texto común.
+function uiPatente(plate) {
+  const texto = String(plate ?? '').trim();
+  const limpia = texto.toUpperCase().replace(/[\s.-]/g, '');
+  const mercosur = limpia.match(/^([A-Z]{2})(\d{3})([A-Z]{2})$/);
+  const anterior = limpia.match(/^([A-Z]{3})(\d{3})$/);
+  if (!mercosur && !anterior) return `<span class="sin-chapa">${escapeHtml(texto || '—')}</span>`;
+  return `<span class="chapa${mercosur ? '' : ' chapa-anterior'}">${(mercosur || anterior).slice(1).join(' ')}</span>`;
 }
 
-function uiAttentionRow(icon, title, detail, page, action) {
-  return `<div class="attention-row"><span class="attention-icon">${uiIcon(icon)}</span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p></div><button class="btn btn-secondary" onclick="navigate('${page}')">${escapeHtml(action)} <span aria-hidden="true">→</span></button></div>`;
+// "INT-01, INT-04, INT-07 y 2 más"
+function uiResumirLista(valores, max = 3) {
+  const unicos = [...new Set(valores.filter(x => x && x !== '—'))];
+  const resto = unicos.length - max;
+  return unicos.slice(0, max).join(', ') + (resto > 0 ? ` y ${resto} más` : '');
+}
+
+function uiFechaHoy() {
+  const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return hoy.charAt(0).toUpperCase() + hoy.slice(1);
+}
+
+function uiHeading(title, subtitle) {
+  return `<header class="overview-heading"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></div></header>`;
+}
+
+// Toda la fila es el botón: en el celular se toca cualquier parte.
+function uiAttentionRow(icon, title, detail, page, action, tone = 'danger') {
+  return `<button type="button" class="attention-row" data-tone="${tone}" onclick="navigate('${page}')"><span class="attention-icon">${uiIcon(icon)}</span><span class="attention-texto"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span><span class="attention-accion">${escapeHtml(action)} <span aria-hidden="true">→</span></span></button>`;
+}
+
+// Unidades que hoy no pueden salir, con su chapa.
+function _homeFueraDeServicio(vehiculos) {
+  const paradas = vehiculos.filter(v => v.status === 'taller' || v.status === 'detenida');
+  if (!paradas.length) return '';
+  const destino = uiAllowed('fleet') ? 'fleet' : 'dashboard';
+  const filas = paradas.slice(0, 6).map(v => `<li>${uiPatente(v.plate)}<span><strong>${escapeHtml(v.code || '')}</strong><small>${escapeHtml([v.brand, v.model].filter(x => x && x !== '—').join(' '))}</small></span><em>${v.status === 'taller' ? 'En taller' : 'Detenida'}</em></li>`).join('');
+  const resto = paradas.length - 6;
+  return `<section class="attention-panel"><h2>No pueden salir hoy</h2><ul class="lista-unidades">${filas}</ul><button type="button" class="btn btn-secondary btn-sm" onclick="navigate('${destino}')">${resto > 0 ? `Ver las otras ${resto}` : 'Ver la flota'}</button></section>`;
 }
 
 function renderModernHome() {
   const root = document.getElementById('page-home');
   if (!root) return;
   const modules = App.currentUser?.roleData?.modules || [];
-  const isDriver = App.currentUser?.role === 'chofer';
-  const heroCopy = isDriver
-    ? {
-        eyebrow: 'TU JORNADA EN RUTA',
-        description: 'Tu unidad, novedades y tareas del día, en un mismo lugar.',
-      }
-    : {
-        eyebrow: 'TU CENTRO DE OPERACIONES',
-        description: 'Vehículos, mantenimiento y gestión, en un mismo lugar.',
-      };
   const pending = _homePendientes(modules);
   const maintenance = maintResumen();
-  const attention = pending.length ? `<section class="attention-panel"><h2>Requiere tu atención</h2><div class="attention-grid">${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.tone === 'danger' ? 'Requiere revisión' : 'Próximo a resolver', p.nav, 'Revisar')).join('')}</div></section>` : '';
-  // El saludo va DENTRO de la portada, que es baja: así los pendientes y los
-  // accesos entran en la primera pantalla sin perder la imagen de la empresa.
+  const vehiculos = App.data.vehicles || [];
+  const veFlota = (uiAllowed('fleet') || uiAllowed('dashboard')) && App.currentUser?.role !== 'chofer' && vehiculos.length > 0;
+  const operativas = vehiculos.filter(v => v.status === 'ok').length;
+  const nombre = (App.currentUser?.name || '').split(' ')[0];
+  // El título es el dato del día. Quien no ve la flota recibe su saludo.
+  const titulo = veFlota
+    ? `<h1><b>${operativas}</b> de ${vehiculos.length} unidades pueden salir hoy</h1>`
+    : `<h1>Hola, ${escapeHtml(nombre)}</h1>`;
+  const attention = pending.length
+    ? `<section class="attention-panel"><h2>Para resolver</h2><div class="attention-lista">${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.detalle || '', p.nav, 'Ver', p.tone)).join('')}</div></section>`
+    : '';
+  const paradas = veFlota ? _homeFueraDeServicio(vehiculos) : '';
+  const accesos = _homeAccesos(modules);
   root.innerHTML = `
-    <section class="home-welcome"><div class="home-copy"><span class="eyebrow">${heroCopy.eyebrow}</span><h1>Hola, ${escapeHtml((App.currentUser?.name || '').split(' ')[0])}</h1><p>${heroCopy.description}</p>${uiAllowed('dashboard') ? '<button class="btn btn-primary" onclick="navigate(\'dashboard\')">Ver resumen operativo →</button>' : ''}</div><figure class="home-truck"><video src="/videos/inicio-portada.mp4" poster="/images/portada-final.jpg" muted playsinline autoplay preload="auto" width="1280" height="720" aria-label="Camión de Expreso Biletta"></video></figure></section>
-    ${attention}
+    <section class="home-welcome"><div class="home-copy"><p>${escapeHtml(uiFechaHoy())}</p>${titulo}${uiAllowed('dashboard') ? '<button class="btn btn-primary" onclick="navigate(\'dashboard\')">Ver panel ejecutivo</button>' : ''}</div><figure class="home-truck"><video src="/videos/inicio-portada.mp4" poster="/images/portada-final.jpg" muted playsinline autoplay preload="auto" width="1280" height="720" aria-label="Camión de Expreso Biletta"></video></figure></section>
+    ${attention || paradas ? `<div class="home-columnas${attention && paradas ? '' : ' una'}">${attention}${paradas}</div>` : ''}
     ${uiAllowed('maintenance') && !maintenance.disponible ? '<p class="card">No se pudieron cargar los planes. Los pendientes de mantenimiento no están confirmados.</p>' : ''}
-    <div class="section-header"><h2 class="section-title">Tus accesos</h2><span class="muted">${escapeHtml(App.currentUser?.roleData?.label || '')}</span></div>
-    <div class="home-shortcuts">${_homeAccesos(modules)}</div>
-    ${App.currentUser?.role === 'dueno' ? '<section class="home-notifications"><div><strong>La flota también te avisa</strong><p>Recibí alertas de velocidad aunque tengas la app cerrada. En iPhone, agregá primero FleetOS a la pantalla de inicio.</p></div><div class="home-notifications-actions"><button class="btn btn-secondary" id="btn-speed-alerts" onclick="enableSpeedAlerts()">Activar alertas de velocidad</button><button class="btn btn-secondary" id="btn-speed-test" onclick="probarNotificacion()" style="display:none" title="Manda una notificación de prueba a este dispositivo">Probar notificación</button></div></section>' : ''}`;
+    ${accesos.html ? `<section class="home-seccion${accesos.fueraDelMenu ? '' : ' solo-celular'}"><h2 class="section-title">Accesos</h2><div class="home-shortcuts">${accesos.html}</div></section>` : ''}
+    ${App.currentUser?.role === 'dueno' ? '<section class="home-notifications"><div><strong>Alertas de velocidad en este dispositivo</strong><p>Llegan aunque la app esté cerrada. En iPhone, agregá primero FleetOS a la pantalla de inicio.</p></div><div class="home-notifications-actions"><button class="btn btn-secondary" id="btn-speed-alerts" onclick="enableSpeedAlerts()">Activar alertas de velocidad</button><button class="btn btn-secondary" id="btn-speed-test" onclick="probarNotificacion()" style="display:none" title="Manda una notificación de prueba a este dispositivo">Probar notificación</button></div></section>' : ''}`;
   if (App.currentUser?.role === 'dueno') _refreshSpeedAlertBtn();
-  // El video se reproduce una sola vez y queda en el último cuadro (el lema).
+  // El video se reproduce una sola vez y queda en el último cuadro.
   // Con "reducir movimiento" no se anima: se ve directamente el cuadro final (el poster).
   const hero = root.querySelector('.home-truck video');
   if (!hero) return;

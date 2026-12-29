@@ -44,7 +44,7 @@ function renderDocuments() {
             const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
             const tipoLabel = d.isUser ? 'Chofer' : 'Vehículo';
             return `<tr>
-              <td class="td-main">${escapeHtml(d.vehicle || '—')}<small class="td-sub">${tipoLabel}${d.plate && d.plate !== '—' ? ' · ' + escapeHtml(d.plate) : ''}</small></td>
+              <td class="td-main">${escapeHtml(d.vehicle || '—')}<small class="td-sub">${tipoLabel}</small>${d.plate && d.plate !== '—' ? uiPatente(d.plate) : ''}</td>
               <td>${escapeHtml(d.type)}</td>
               <td class="td-mono">${window.fechaCorta(d.expiry)}</td>
               <td class="td-mono" style="color:var(--${d.status==='danger'?'danger':d.status==='warn'?'warn':'ok'})">
@@ -193,7 +193,7 @@ function openNewDocModal() {
 
   openModal('Cargar nuevo documento', `
     <div style="background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text3)">
-      💡 Cargá el documento de un <b>vehículo</b> (VTV, seguro, RTO, etc.) o de un <b>chofer</b> (registro profesional, curso CNRT, libreta sanitaria, etc.)
+      Cargá el documento de un <b>vehículo</b> (VTV, seguro, RTO, etc.) o de un <b>chofer</b> (registro profesional, curso CNRT, libreta sanitaria, etc.)
     </div>
 
     <div class="form-row">

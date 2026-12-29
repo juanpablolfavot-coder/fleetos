@@ -410,7 +410,7 @@ function _renderMovementsInline(list) {
     // Detalle del movimiento: a dónde fue (OT vinculada o motivo del despacho/egreso)
     // y el valor al costo actual. Así el historial dice "qué pasó" de un vistazo.
     const cost = num(m.qty) * num(m.unit_cost);
-    const dest = m.wo_code ? ('🔧 OT ' + escapeHtml(m.wo_code)) : (m.reason ? escapeHtml(m.reason) : '');
+    const dest = m.wo_code ? ('OT ' + escapeHtml(m.wo_code)) : (m.reason ? escapeHtml(m.reason) : '');
     const costStr = cost > 0 ? ('$' + Math.round(cost).toLocaleString('es-AR')) : '';
     const detail = [dest, costStr].filter(Boolean).join(' · ');
     // Fila clickeable: abre el detalle del movimiento (con opción de imprimir).
@@ -450,7 +450,7 @@ function openMovementDetail(id) {
   const cost = num(m.qty) * num(m.unit_cost);
   const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--border)">
     <span style="color:var(--text3)">${k}</span><span style="font-weight:600;text-align:right">${v}</span></div>`;
-  const dest = m.wo_code ? ('🔧 OT ' + escapeHtml(m.wo_code)) : (m.reason ? escapeHtml(m.reason) : '—');
+  const dest = m.wo_code ? ('OT ' + escapeHtml(m.wo_code)) : (m.reason ? escapeHtml(m.reason) : '—');
   const body = `
     <div style="text-align:center;margin-bottom:14px">
       <span class="badge badge-${info.color}" style="font-size:16px;padding:6px 14px">${info.sign} ${num(m.qty)} ${escapeHtml(m.unit || '')}</span>

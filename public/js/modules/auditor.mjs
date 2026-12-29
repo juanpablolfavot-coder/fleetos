@@ -31,17 +31,17 @@ async function renderAuditorPanel() {
     </div>
     <div id="auditor-tabs" style="display:flex;flex-wrap:wrap;gap:4px 2px;margin-bottom:20px;border-bottom:1px solid var(--border2);padding-bottom:0">
       ${[
-        ['resumen',    '📊 Resumen'],
-        ['visual',     '📈 Indicadores visuales'],
-        ['combustible','⛽ Anomalías combustible'],
-        ['ots',        '🔧 Anomalías OTs'],
-        ['trazabilidad','📋 Trazabilidad'],
-        ['comparativo','📈 Comparativo mensual'],
-        ['eficiencia', '⚡ Rendimiento por unidad'],
-        ['historial',  '🧾 Cargas por unidad'],
-        ['excesos',    '🚨 Excesos de velocidad'],
-        ['ralenti',    '🕒 Ralentí'],
-        ['log',        '🗂 Log de acciones'],
+        ['resumen',    'Resumen'],
+        ['visual',     'Indicadores visuales'],
+        ['combustible','Anomalías combustible'],
+        ['ots',        'Anomalías OTs'],
+        ['trazabilidad','Trazabilidad'],
+        ['comparativo','Comparativo mensual'],
+        ['eficiencia', 'Rendimiento por unidad'],
+        ['historial',  'Cargas por unidad'],
+        ['excesos',    'Excesos de velocidad'],
+        ['ralenti',    'Ralentí'],
+        ['log',        'Log de acciones'],
       ].map(([id,label]) => `
         <button id="atab-${id}" onclick="showAuditorTab('${id}')"
           style="padding:8px 14px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);border-bottom:2px solid transparent;transition:.15s;white-space:nowrap">
@@ -70,7 +70,7 @@ async function showAuditorTab(tab) {
   const content = document.getElementById('auditor-content');
   if (!content) return;
   content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text3)">
-    <div style="font-size:24px;margin-bottom:8px">⏳</div>Cargando datos...
+Cargando datos...
   </div>`;
 
   try {
@@ -527,23 +527,23 @@ async function _renderAuditorStacked() {
             label: 'Combustible',
             data: meses.map(m => Math.round(m.costo_combustible)),
             fill: true,
-            backgroundColor: 'rgba(37,99,235,0.22)',
-            borderColor: 'rgba(37,99,235,1)',
+            backgroundColor: 'rgba(29,31,33,.16)',
+            borderColor: '#1d1f21',
             borderWidth: 2,
             tension: 0.35,
             pointRadius: 3,
-            pointBackgroundColor: 'rgba(37,99,235,1)',
+            pointBackgroundColor: '#1d1f21',
           },
           {
             label: 'Mantenimiento',
             data: meses.map(m => Math.round(m.costo_mantenimiento)),
             fill: true,
-            backgroundColor: 'rgba(217,119,6,0.22)',
-            borderColor: 'rgba(217,119,6,1)',
+            backgroundColor: 'rgba(244,96,15,.18)',
+            borderColor: '#f4600f',
             borderWidth: 2,
             tension: 0.35,
             pointRadius: 3,
-            pointBackgroundColor: 'rgba(217,119,6,1)',
+            pointBackgroundColor: '#f4600f',
           },
         ],
       },
@@ -569,13 +569,13 @@ async function _renderAuditorStacked() {
             beginAtZero: true,
             ticks: {
               callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'k' : v),
-              font: { family: 'JetBrains Mono' },
+              font: { family: 'Inter' },
             },
             grid: { color: 'rgba(148,163,184,0.15)' },
           },
           x: {
             stacked: true,
-            ticks: { font: { family: 'JetBrains Mono' } },
+            ticks: { font: { family: 'Inter' } },
             grid: { display: false },
           },
         },
@@ -585,8 +585,8 @@ async function _renderAuditorStacked() {
     if (legend) {
       const totalGeneral = meses.reduce((a,m)=>a+m.costo_combustible+m.costo_mantenimiento,0);
       legend.innerHTML = `
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:rgba(37,99,235,0.6);border:2px solid rgba(37,99,235,1);border-radius:2px"></span>Combustible</span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:rgba(217,119,6,0.6);border:2px solid rgba(217,119,6,1);border-radius:2px"></span>Mantenimiento</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:rgba(29,31,33,.5);border:2px solid #1d1f21;border-radius:2px"></span>Combustible</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:rgba(244,96,15,.6);border:2px solid #f4600f;border-radius:2px"></span>Mantenimiento</span>
         <span style="color:var(--text3);margin-left:12px">Total 6 meses: <strong style="color:var(--text);font-family:var(--mono)">$${(totalGeneral).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></span>
       `;
     }
@@ -605,7 +605,6 @@ async function renderAuditorCombustible(el) {
 
   if (d.total_anomalias === 0) {
     el.innerHTML = `<div class="card" style="text-align:center;padding:40px">
-      <div style="font-size:32px;margin-bottom:12px">✅</div>
       <div style="font-weight:600;color:var(--ok)">Sin anomalías detectadas</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">No se encontraron irregularidades en las cargas de combustible</div>
     </div>`; return;
@@ -639,7 +638,7 @@ async function renderAuditorCombustible(el) {
     return `
     <div class="card" style="margin-bottom:16px;border-left:4px solid var(--${a.severidad==='alta'?'danger':a.severidad==='baja'?'text3':'warn'})">
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px">
-        <span style="font-size:20px;line-height:1.2">${a.severidad==='alta'?'🔴':a.severidad==='baja'?'⚪':'🟡'}</span>
+        <span class="dot" style="margin-top:6px;background:var(--${a.severidad==='alta'?'danger':a.severidad==='baja'?'text3':'warn'})"></span>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;font-size:14px">${escapeHtml(a.titulo)}</div>
           <div style="font-size:12px;color:var(--text3);margin-top:2px">${escapeHtml(a.descripcion)}</div>
@@ -666,7 +665,6 @@ async function renderAuditorOTs(el) {
 
   if (d.total_anomalias === 0) {
     el.innerHTML = `<div class="card" style="text-align:center;padding:40px">
-      <div style="font-size:32px;margin-bottom:12px">✅</div>
       <div style="font-weight:600;color:var(--ok)">Sin anomalías en OTs</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">No se detectaron irregularidades en órdenes de trabajo. A medida que haya más historial, el análisis será más preciso.</div>
     </div>`; return;
@@ -675,7 +673,7 @@ async function renderAuditorOTs(el) {
   el.innerHTML = d.anomalias.map(a => `
     <div class="card" style="margin-bottom:16px;border-left:4px solid var(--${a.severidad==='alta'?'danger':'warn'})">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-        <span style="font-size:20px">${a.severidad==='alta'?'🔴':'🟡'}</span>
+        <span class="dot" style="background:var(--${a.severidad==='alta'?'danger':'warn'})"></span>
         <div>
           <div style="font-weight:700;font-size:14px">${a.titulo}</div>
           <div style="font-size:12px;color:var(--text3)">${escapeHtml(a.descripcion)}</div>
@@ -733,11 +731,10 @@ async function loadAuditorTrazabilidad() {
         <table>
           <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Usuario</th><th>Monto</th></tr></thead>
           <tbody>${d.timeline.map(e => {
-            const iconos = { combustible:'⛽', ot_apertura:'🔧', ot_cierre:'✅', checklist:'📋' };
             const colores = { combustible:'#3b82f6', ot_apertura:'#f59e0b', ot_cierre:'#22c55e', checklist:'#94a3b8' };
             return `<tr>
               <td class="td-mono" style="font-size:11px">${new Date(e.fecha).toLocaleString('es-AR')}</td>
-              <td><span style="color:${colores[e.tipo]||'var(--text3)'};">${iconos[e.tipo]||'•'} ${e.tipo.replace(/_/g,' ')}</span></td>
+              <td><span style="color:${colores[e.tipo]||'var(--text3)'};">${e.tipo.replace(/_/g,' ')}</span></td>
               <td style="font-size:12px">${escapeHtml(e.detalle)}</td>
               <td style="font-size:12px;color:var(--text3)">${escapeHtml(e.usuario||'—')}</td>
               <td class="td-mono" style="font-size:12px;color:${e.monto>0?'var(--danger)':'var(--text3)'}">${e.monto>0?'$'+(e.monto).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
@@ -798,11 +795,11 @@ async function renderAuditorComparativo(el) {
               : '';
             const kmCell = kmG > 0
               ? `<span style="font-weight:600" title="Odómetro del GPS: última lectura del mes menos la del mes anterior">${f0(kmG)} km</span>
-                 <div style="font-size:10px;color:${m.gps_parcial ? 'var(--warn)' : 'var(--text3)'}">🛰 GPS · ${m.gps_unidades} unid.${cob}</div>
+                 <div style="font-size:10px;color:${m.gps_parcial ? 'var(--warn)' : 'var(--text3)'}">GPS · ${m.gps_unidades} unid.${cob}</div>
                  ${m.gps_sin_litros > 0 ? `<div style="font-size:10px;color:var(--text3)" title="Unidades con km del GPS pero sin combustible registrado en FleetOS: su km no entra al rendimiento">para rendimiento: ${f0(kmGr)} km (${m.gps_sin_litros} unid. sin cargas afuera)</div>` : ''}
                  <div style="font-size:10px;color:var(--text3)">odómetro cargas: ${km > 0 ? f0(km) : '—'}</div>
-                 ${m.gps_semi > 0 ? `<div style="font-size:10px;color:var(--text2);margin-top:3px" title="Semis y acoplados: sin motor, recorren los km del tractor que los arrastra. Van aparte, no se suman al km de la flota">🚛 semis (aparte): ${f0(m.km_gps_semi || 0)} km · ${m.gps_semi} unid.</div>` : ''}
-                 ${m.gps_autoelev > 0 ? `<div style="font-size:10px;color:var(--text2)${m.gps_semi > 0 ? '' : ';margin-top:3px'}" title="Autoelevadores: van aparte, no se suman al km de la flota ni a su rendimiento">🏗 autoelevadores (aparte): ${f0(m.km_gps_autoelev || 0)} km · ${m.gps_autoelev} unid.</div>` : ''}`
+                 ${m.gps_semi > 0 ? `<div style="font-size:10px;color:var(--text2);margin-top:3px" title="Semis y acoplados: sin motor, recorren los km del tractor que los arrastra. Van aparte, no se suman al km de la flota">semis (aparte): ${f0(m.km_gps_semi || 0)} km · ${m.gps_semi} unid.</div>` : ''}
+                 ${m.gps_autoelev > 0 ? `<div style="font-size:10px;color:var(--text2)${m.gps_semi > 0 ? '' : ';margin-top:3px'}" title="Autoelevadores: van aparte, no se suman al km de la flota ni a su rendimiento">autoelevadores (aparte): ${f0(m.km_gps_autoelev || 0)} km · ${m.gps_autoelev} unid.</div>` : ''}`
               : (km > 0 ? `${f0(km)} km<div style="font-size:10px;color:var(--text3)">odómetro cargas</div>` : '—');
             // ── Rendimiento ───────────────────────────────────────────────────
             // Con GPS: km exactos del mes ÷ litros de ESAS MISMAS unidades. Sin GPS,
@@ -817,7 +814,7 @@ async function renderAuditorComparativo(el) {
             ].filter(Boolean).join(' · ');
             const rendCell = (kmGr > 0 && lGr > 0)
               ? `<span style="font-weight:600" title="Km del GPS de las unidades que registran combustible ÷ los litros que cargaron ese mes">${f1(kmGr / lGr)} km/L</span>
-                 <div style="font-size:10px;color:var(--text3)">🛰 ${f1(lGr / kmGr * 100)} L/100km${refs ? ' · ' + refs : ''}</div>`
+                 <div style="font-size:10px;color:var(--text3)">${f1(lGr / kmGr * 100)} L/100km${refs ? ' · ' + refs : ''}</div>`
               : (kmT > 0 && lT > 0)
                 ? `<span title="Por tramos: el gasoil se asigna al mes en que se quemó">${f1(kmT / lT)} km/L</span><div style="font-size:10px;color:var(--text3)">${f1(lT / kmT * 100)} L/100km · calendario: ${(km > 0 && l > 0) ? f1(km / l) : '—'}</div>`
                 : (km > 0 && l > 0)
@@ -842,7 +839,7 @@ async function renderAuditorComparativo(el) {
         </table>
       </div>
       <div style="padding:10px 20px;font-size:11px;color:var(--text3);border-top:1px solid var(--border2);line-height:1.6">
-        <b>🛰 Km del GPS:</b> odómetro satelital del último día del mes menos el del último día del mes anterior. Mide el mes
+        <b>Km del GPS:</b> odómetro satelital del último día del mes menos el del último día del mes anterior. Mide el mes
         calendario exacto y no depende de cuándo tanqueó cada unidad — es el mismo número que ve el satelital.
         <b>Km "odómetro cargas"</b> es el cálculo anterior (diferencia entre la primera y la última lectura anotada en las cargas):
         queda como contraste, y difiere del GPS porque los km del camión que carga a fin de mes se reparten entre dos meses.<br>
@@ -916,8 +913,8 @@ function renderKmGpsPorUnidad(gps) {
           <tbody>
             ${flota.map(fila).join('')}
             ${filaTotal('TOTAL FLOTA', gps.totales)}
-            ${seccion('🚛 Semis y acoplados', 'sin motor: repiten el km del tractor, no suman a la flota', semis, 'TOTAL SEMIS', gps.totales_semi)}
-            ${seccion('🏗 Autoelevadores', 'aparte, no suman al km de la flota', autoelev, 'TOTAL AUTOELEVADORES', gps.totales_autoelev)}
+            ${seccion('Semis y acoplados', 'sin motor: repiten el km del tractor, no suman a la flota', semis, 'TOTAL SEMIS', gps.totales_semi)}
+            ${seccion('Autoelevadores', 'aparte, no suman al km de la flota', autoelev, 'TOTAL AUTOELEVADORES', gps.totales_autoelev)}
           </tbody>
         </table>
       </div>
@@ -1020,7 +1017,7 @@ async function renderAuditorEficiencia(el) {
         Rendimiento por unidad calculado con las cargas de combustible. Los km surgen de la diferencia de odómetro
         (primera y última lectura del período, ≥2 cargas). Se excluye la urea. Las autoelevadoras operan por horas,
         por eso no muestran km/L.<br>
-        🛰 <b>Los km medidos por el satelital</b> (mes calendario exacto, unidad por unidad) están en
+        <b>Los km medidos por el satelital</b> (mes calendario exacto, unidad por unidad) están en
         <b>Comparativo mensual → Km del GPS por unidad</b>. Difieren de estos porque acá el corte lo pone la fecha de
         cada carga, no el fin de mes.
       </div>
@@ -1055,7 +1052,6 @@ function _renderEficienciaTable() {
 
   if (!_efi.unidades.length) {
     wrap.innerHTML = `<div class="card" style="text-align:center;padding:40px;color:var(--text3)">
-      <div style="font-size:32px;margin-bottom:12px">⛽</div>
       Sin cargas de combustible en el período seleccionado.
     </div>`;
     return;
@@ -1275,10 +1271,10 @@ async function renderAuditorHistorial(el) {
             const camiones = us.filter(u => !u.es_autoelev);
             const km = camiones.reduce((a, u) => a + (u.km_tramos || 0), 0);
             const litT = camiones.reduce((a, u) => a + (u.litros_tramos || 0), 0);
-            const rend = (km > 0 && litT > 0) ? (km / litT).toFixed(2) + ' km/L' : '—';
+            const rend = (km > 0 && litT > 0) ? (km / litT).toFixed(2).replace('.', ',') + ' km/L' : '—';
             const header = `
               <tr style="background:var(--bg2, rgba(59,130,246,.06))">
-                <td colspan="4" style="font-weight:700;font-size:12px;padding:8px 12px">📍 ${escapeHtml(baseNombre)} <span style="font-weight:400;color:var(--text3)">· ${us.length} unidad${us.length !== 1 ? 'es' : ''} · ${cargas} cargas</span></td>
+                <td colspan="4" style="font-weight:700;font-size:12px;padding:8px 12px">${escapeHtml(baseNombre)} <span style="font-weight:400;color:var(--text3)">· ${us.length} unidad${us.length !== 1 ? 'es' : ''} · ${cargas} cargas</span></td>
                 <td class="td-mono" style="text-align:right;font-weight:700">${fmt(litros)} L</td>
                 <td class="td-mono" style="text-align:right;font-weight:700">${fAr(costo)}</td>
                 <td class="td-mono" style="text-align:right;font-weight:700">${km > 0 ? fmt(km) + ' km' : '—'}</td>
@@ -1296,7 +1292,7 @@ async function renderAuditorHistorial(el) {
                 <td class="td-mono" style="text-align:right">${fmt(u.litros)} L</td>
                 <td class="td-mono" style="text-align:right">${u.costo > 0 ? fAr(u.costo) : '—'}</td>
                 <td class="td-mono" style="text-align:right">${u.km_tramos > 0 ? fmt(u.km_tramos) + (u.es_autoelev ? ' h' : ' km') : '—'}</td>
-                <td class="td-mono" style="text-align:right;font-weight:600">${u.km_l != null ? (u.es_autoelev ? (1 / u.km_l).toFixed(1) + ' L/h' : u.km_l.toFixed(2) + ' km/L') : '—'}</td>
+                <td class="td-mono" style="text-align:right;font-weight:600">${u.km_l != null ? (u.es_autoelev ? (1 / u.km_l).toFixed(1).replace('.', ',') + ' L/h' : u.km_l.toFixed(2).replace('.', ',') + ' km/L') : '—'}</td>
                 <td class="td-mono" style="text-align:right">${u.costo_km != null ? fAr(u.costo_km) : '—'}</td>
                 <td class="td-mono" style="text-align:right;color:${u.respaldo_pct >= 90 ? 'var(--ok)' : (u.respaldo_pct >= 60 ? 'var(--warn)' : 'var(--danger)')}">${u.respaldo_pct}%</td>
                 <td class="td-mono" style="text-align:right;color:${(u.sospechosos + (u.irreales||0)) > 0 ? 'var(--warn)' : 'var(--text3)'}">${(u.sospechosos + (u.irreales||0)) > 0 ? '⚠ ' + (u.sospechosos + (u.irreales||0)) : '—'}</td>
@@ -1335,7 +1331,7 @@ async function loadAuditorHistorialUnidad(unidad) {
     if (c.km_tramo == null) return '—';
     if (c.km_tramo <= 0) return `<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">⚠ odóm.</span>`;
     if (c.km_tramo > 20000) return `<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">⚠ salto</span>`;
-    if (d.es_autoelev) return `${(c.litros / c.km_tramo).toFixed(1)} L/h`;
+    if (d.es_autoelev) return `${(c.litros / c.km_tramo).toFixed(1).replace('.', ',')} L/h`;
     if (!c.km_l) return '—';
     const color = c.km_l >= 3 ? 'var(--ok)' : (c.km_l >= 2 ? 'var(--warn)' : 'var(--danger)');
     const sosp = c.sospechoso ? ` <span title="Consumo &gt; 1,5× la mediana histórica de esta unidad: revisar carga/ticket">⚠</span>`
@@ -1392,7 +1388,7 @@ async function loadAuditorHistorialUnidad(unidad) {
           <span><b>Total cargado:</b> ${fmt(litrosTotal)} L · ${fAr(costoTotal)}</span>
           <span><b>Σ tramos sanos:</b> ${kmS > 0 ? '+' + fmt(kmS) + ' ' + unit : '—'} <span style="color:var(--text3)">(${fmt(litS)} L · ${fAr(cosS)})</span></span>
           <span><b>Δ primer→último odómetro:</b> ${delta != null ? fmt(delta) + ' ' + unit : '—'}</span>
-          <span><b>Rendimiento (tramos sanos):</b> ${(kmS > 0 && litS > 0) ? (d.es_autoelev ? (litS / kmS).toFixed(1) + ' L/h' : (kmS / litS).toFixed(2) + ' km/L · ' + (litS / kmS * 100).toFixed(1) + ' L/100km') : '—'}</span>
+          <span><b>Rendimiento (tramos sanos):</b> ${(kmS > 0 && litS > 0) ? (d.es_autoelev ? (litS / kmS).toFixed(1).replace('.', ',') + ' L/h' : (kmS / litS).toFixed(2) + ' km/L · ' + (litS / kmS * 100).toFixed(1) + ' L/100km') : '—'}</span>
           <span><b>$/km (apareado):</b> ${(kmS > 0 && cosS > 0) ? fAr(cosS / kmS) + '/' + unit : '—'}</span>
           ${nAlertas > 0 ? `<span style="color:var(--warn)"><b>⚠ ${nAlertas} carga${nAlertas !== 1 ? 's' : ''} fuera del cálculo o a revisar</b></span>` : ''}
         </div>`;
@@ -1417,8 +1413,8 @@ function exportHistorialPDF() {
     if (c.km_tramo == null) return '—';
     if (c.km_tramo <= 0) return '⚠ odómetro';
     if (c.km_tramo > 20000) return '⚠ salto';
-    if (_hist.es_autoelev) return (c.litros / c.km_tramo).toFixed(1) + ' L/h';
-    return c.km_l != null ? c.km_l.toFixed(2) + ' km/L' : '—';
+    if (_hist.es_autoelev) return (c.litros / c.km_tramo).toFixed(1).replace('.', ',') + ' L/h';
+    return c.km_l != null ? c.km_l.toFixed(2).replace('.', ',') + ' km/L' : '—';
   };
   const fAr = n => '$' + Math.round(n || 0).toLocaleString('es-AR');
   const body = _hist.cargas.map((c, i) => [
@@ -1448,7 +1444,7 @@ function exportHistorialPDF() {
     foot: [[
       '', 'TOTAL', fmt(litrosTotal) + ' L', fAr(costoTotal), '',
       kmSanos > 0 ? '+' + fmt(kmSanos) : '—',
-      (kmSanos > 0 && litrosSanos > 0) ? (_hist.es_autoelev ? (litrosSanos / kmSanos).toFixed(1) + ' L/h' : (kmSanos / litrosSanos).toFixed(2) + ' km/L') : '—',
+      (kmSanos > 0 && litrosSanos > 0) ? (_hist.es_autoelev ? (litrosSanos / kmSanos).toFixed(1).replace('.', ',') + ' L/h' : (kmSanos / litrosSanos).toFixed(2).replace('.', ',') + ' km/L') : '—',
       (kmSanos > 0 && litrosSanos > 0 && !_hist.es_autoelev) ? (litrosSanos / kmSanos * 100).toFixed(1) : '—',
       (kmSanos > 0 && costoSanos > 0) ? fAr(costoSanos / kmSanos) + '/' + unit : 'tramos sanos',
       nSosp > 0 ? nSosp + ' ⚠' : '', '',
@@ -1507,7 +1503,6 @@ async function loadAuditorExcesos() {
 
   if (!eventos || !eventos.length) {
     el.innerHTML = `<div class="card" style="text-align:center;padding:40px">
-      <div style="font-size:32px;margin-bottom:12px">✅</div>
       <div style="font-weight:600;color:var(--ok)">Sin excesos de velocidad registrados${_excesosMes ? ' en ese mes' : ''}</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">Se registran automáticamente cuando una unidad supera el límite. Requiere las alertas de velocidad configuradas.</div>
     </div>`;
@@ -1676,7 +1671,6 @@ async function loadAuditorRalenti() {
 
   if (!d.por_unidad || !d.por_unidad.length) {
     wrap.innerHTML = `<div class="card" style="text-align:center;padding:40px">
-      <div style="font-size:32px;margin-bottom:12px">🕒</div>
       <div style="font-weight:600;color:var(--ok)">Sin ralentí registrado en ${nombreMes}</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">Se registra automáticamente cuando una unidad queda con el motor encendido y detenida más de ${d.umbral_min} min. Requiere el dato de ignición del GPS.</div>
     </div>`;
@@ -1808,7 +1802,6 @@ function _auditLogRender() {
 
   if (_auditLog.nota) {
     el.innerHTML = `<div class="card" style="text-align:center;padding:32px">
-      <div style="font-size:24px;margin-bottom:12px">🗂</div>
       <div style="font-weight:600">${escapeHtml(_auditLog.nota)}</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">Las acciones críticas (crear/cerrar OTs, bajas de stock, dar de baja vehículos) quedan registradas con usuario y timestamp.</div>
     </div>`; return;

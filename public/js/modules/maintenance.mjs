@@ -184,7 +184,6 @@ async function _cargar() {
   if (!planes.length) {
     root.innerHTML = _cabecera(resumen) + `
       <div class="card" style="text-align:center;padding:40px;color:var(--text3)">
-        <div style="font-size:32px;margin-bottom:12px">🔧</div>
         <div style="font-weight:600;margin-bottom:8px">Todavía no hay planes cargados</div>
         <div style="font-size:13px;max-width:460px;margin:0 auto;line-height:1.6">
           Un plan es "cada cuánto toca": cambio de aceite cada 15.000 km, correa cada 60.000,
@@ -248,7 +247,7 @@ function _dibujarLista() {
         <td data-label="" class="mant-acciones">
           ${puedeEditar() ? `
             <button class="btn btn-secondary btn-sm" onclick="marcarMantRealizado('${p.id}')" title="Mover la línea de base al contador actual">✓ Ya se hizo</button>
-            <button class="btn btn-secondary btn-sm" onclick="openPlanMantModal('${p.id}')" title="Editar" aria-label="Editar plan de ${escapeHtml(p.unidad)}">✎</button>
+            <button class="btn btn-secondary btn-sm" onclick="openPlanMantModal('${p.id}')" title="Editar" aria-label="Editar plan de ${escapeHtml(p.unidad)}">${window.uiIcon('edit')}</button>
             <button class="btn btn-secondary btn-sm" onclick="bajaPlanMant('${p.id}')" title="Dar de baja" aria-label="Dar de baja plan de ${escapeHtml(p.unidad)}">${window.uiIcon('trash')}</button>` : ''}
         </td>
       </tr>`;
