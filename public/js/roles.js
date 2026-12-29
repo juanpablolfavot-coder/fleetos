@@ -119,13 +119,10 @@ async function _tryAutoLogin(attempt = 1) {
 }
 
 function _showLoginForm() {
-  const btn  = document.getElementById('btn-login');
-  const eml  = document.getElementById('login-email');
-  const pwd  = document.getElementById('login-password');
-  if (btn) btn.addEventListener('click', doLogin);
-  [eml, pwd].forEach(el => {
-    if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-  });
+  // El formulario se envía solo (onsubmit): tanto el botón como Enter pasan por
+  // ahí. Antes el botón tenía además un listener propio y cada clic entraba dos
+  // veces: datos cargados en paralelo y cada contraseña mal escrita contada doble.
+  document.getElementById('login-email')?.focus({ preventScroll: true });
 }
 
 let _authMode = 'login'; // 'login' | 'register'
@@ -153,7 +150,7 @@ function toggleAuthMode(e) {
   if (elToggleLnk) elToggleLnk.textContent = isReg ? 'Iniciá sesión' : 'Registrate acá';
   if (btn) {
     btn.textContent = isReg ? 'Solicitar acceso' : 'Ingresar';
-    btn.onclick = isReg ? doRegister : doLogin;
+    btn.setAttribute('form', isReg ? 'register-form' : 'login-form');
   }
   if (elLoginErr) elLoginErr.textContent = '';
   if (elRegErr)   elRegErr.textContent = '';
@@ -180,6 +177,7 @@ async function doRegister() {
     return;
   }
 
+  if (btn?.disabled) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Enviando solicitud...'; }
   try {
     const res = await fetch('/api/auth/register', {
@@ -194,13 +192,13 @@ async function doRegister() {
       return;
     }
     if (okDiv) {
-      okDiv.textContent = '✓ Solicitud enviada. El administrador debe aprobar tu cuenta antes de que puedas ingresar.';
+      okDiv.textContent = 'Solicitud enviada. El administrador debe aprobar tu cuenta antes de que puedas ingresar.';
       okDiv.style.display = 'block';
     }
     if (btn) btn.textContent = 'Solicitud enviada';
-    setTimeout(() => { toggleAuthMode(null); if (btn) btn.disabled = false; }, 4000);
+    setTimeout(() => { if (_authMode === 'register') toggleAuthMode(null); if (btn) btn.disabled = false; }, 4000);
   } catch(e) {
-    if (errDiv) errDiv.textContent = 'Error de conexión';
+    if (errDiv) errDiv.textContent = 'Sin conexión: la solicitud no se envió. Revisá la señal y probá de nuevo.';
     if (btn) { btn.disabled = false; btn.textContent = 'Solicitar acceso'; }
   }
 }
@@ -216,6 +214,7 @@ async function doLogin() {
     return;
   }
 
+  if (btn?.disabled) return; // ya hay un ingreso en curso
   if (btn) { btn.disabled = true; btn.textContent = 'Ingresando...'; }
   if (errorDiv) errorDiv.textContent = '';
 
@@ -281,15 +280,134 @@ window._autoRefreshSuppressPatterns = [
   '/api/admin/backup',  // streaming de backup
 ];
 
-window.apiFetch = async function(url, options = {}) {
-  const token = window._getToken ? window._getToken() : null;
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(url, { ...options, headers });
+// Error de red con texto para la persona: así cualquier pantalla que muestre
+// `err.message` dice algo entendible y no "Failed to fetch".
+function _errorSinConexion() {
+  const e = new Error('Sin conexión con el servidor. Revisá internet y probá de nuevo.');
+  e.sinConexion = true;
+  return e;
+}
+
+// Renueva la sesión con la cookie refreshToken. El token de refresco es de un
+// solo uso, así que todos los pedidos que vencieron juntos comparten el intento.
+// true = renovada · false = hay que volver a poner la contraseña.
+let _renovandoSesion = null;
+function _renovarSesion() {
+  _renovandoSesion = _renovandoSesion || (async () => {
+    let res;
+    try { res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' }); }
+    catch (_) { throw _errorSinConexion(); }
+    if (res.status === 401) return false;
+    if (!res.ok) throw new Error('El servidor no respondió. Probá de nuevo en un momento.');
+    const data = await res.json().catch(() => ({}));
+    if (!data.accessToken || String(data.user?.id) !== String(App.currentUser?.id)) return false;
+    _saveToken(data.accessToken);
+    return true;
+  })().finally(() => { _renovandoSesion = null; });
+  return _renovandoSesion;
+}
+
+// Sesión vencida de verdad: se pide la contraseña ENCIMA de lo que la persona
+// estaba haciendo, sin borrarle el formulario. Al reingresar, el pedido sigue.
+let _reingreso = null;
+function _pedirReingreso() {
+  _reingreso = _reingreso || new Promise(resolve => {
+    const antes = document.activeElement;
+    const capa = document.createElement('div');
+    capa.className = 'reingreso';
+    capa.innerHTML = `
+      <form class="reingreso-caja" role="dialog" aria-modal="true" aria-labelledby="reingreso-titulo">
+        <h2 id="reingreso-titulo">Tu sesión venció</h2>
+        <p>Poné tu contraseña para seguir. Lo que estabas haciendo no se perdió.</p>
+        <input type="email" class="form-input" autocomplete="username" aria-label="Email" readonly>
+        <label class="form-label" for="reingreso-clave">Contraseña</label>
+        <input type="password" class="form-input" id="reingreso-clave" autocomplete="current-password" required>
+        <p class="reingreso-error" role="alert"></p>
+        <div class="reingreso-acciones">
+          <button type="button" class="btn btn-secondary">Salir</button>
+          <button type="submit" class="btn btn-primary">Continuar</button>
+        </div>
+      </form>`;
+    const [salir, seguir] = capa.querySelectorAll('button');
+    const clave = capa.querySelector('#reingreso-clave');
+    const error = capa.querySelector('.reingreso-error');
+    const email = App.currentUser?.email || '';
+    capa.querySelector('[type="email"]').value = email;
+    const terminar = (ok) => {
+      _reingreso = null;
+      capa.remove();
+      if (ok) antes?.focus?.({ preventScroll: true });
+      resolve(ok);
+    };
+    salir.onclick = () => {
+      if (!confirm('Si salís ahora se pierde lo que no guardaste. ¿Salir?')) return;
+      terminar(false);
+    };
+    // El teclado queda adentro: atrás hay una ventana que también escucha Tab y Escape.
+    capa.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key !== 'Tab') return;
+      const f = [clave, salir, seguir];
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+    });
+    capa.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (seguir.disabled) return;
+      seguir.disabled = true; error.textContent = '';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: clave.value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.accessToken) { _saveToken(data.accessToken); terminar(true); return; }
+        error.textContent = data.error || 'No se pudo ingresar. Probá de nuevo.';
+      } catch (_) { error.textContent = _errorSinConexion().message; }
+      seguir.disabled = false;
+      clave.select();
+    };
+    document.body.appendChild(capa);
+    clave.focus();
+  });
+  return _reingreso;
+}
+
+// Dos toques seguidos en "Guardar" mandan el mismo pedido: se envía uno solo y
+// los dos reciben la misma respuesta.
+const _escriturasEnCurso = new Map();
+window.apiFetch = function(url, options = {}) {
+  const metodo = (options.method || 'GET').toUpperCase();
+  if (metodo === 'GET') return _apiPedir(url, options);
+  const clave = `${metodo} ${url} ${typeof options.body === 'string' ? options.body : ''}`;
+  if (!_escriturasEnCurso.has(clave)) {
+    _escriturasEnCurso.set(clave, _apiPedir(url, options).finally(() => _escriturasEnCurso.delete(clave)));
+  }
+  return _escriturasEnCurso.get(clave).then(r => (r ? r.clone() : r));
+};
+
+async function _apiPedir(url, options) {
+  const enviar = async () => {
+    const token = window._getToken ? window._getToken() : null;
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    try { return { token, res: await fetch(url, { ...options, headers }) }; }
+    catch (err) { if (err?.name === 'AbortError') throw err; throw _errorSinConexion(); }
+  };
+  let { token, res } = await enviar();
   if (res.status === 401) {
-    // Token expirado — volver al login
-    logout();
-    return null;
+    if (!App.currentUser) return null;
+    // Si otro pedido ya renovó el token mientras este viajaba, alcanza con repetirlo.
+    const yaRenovado = token !== window._getToken?.();
+    if (!yaRenovado && !(await _renovarSesion()) && !(await _pedirReingreso())) {
+      logout();
+      return null;
+    }
+    ({ res } = await enviar());
+    // Con la sesión recién renovada, otro 401 ya no es la sesión: es la respuesta
+    // del pedido (por ejemplo, "contraseña actual incorrecta").
   }
 
   // Auto-refresh después de acciones exitosas de modificación
@@ -309,8 +427,7 @@ window.apiFetch = async function(url, options = {}) {
         }
         // Re-renderizar la pantalla actual SOLO si no hay un modal abierto
         // (si el usuario tiene un modal abierto, no queremos interrumpirlo)
-        const modalOpen = document.getElementById('modal-overlay')?.classList.contains('active')
-                       || document.querySelector('.modal-overlay.active');
+        const modalOpen = document.getElementById('modal-overlay')?.classList.contains('open');
         if (!modalOpen && typeof renderPage === 'function' && window.App && App.currentPage) {
           try { renderPage(App.currentPage); } catch(e) { /* silent */ }
         }
@@ -320,11 +437,13 @@ window.apiFetch = async function(url, options = {}) {
   }
 
   return res;
-};
+}
 
 function logout() {
   _clearToken();
   App.data = {};
+  App.currentUser = null;
+  if (typeof closeModal === 'function') closeModal();
   if (window._keepaliveInterval) {
     clearInterval(window._keepaliveInterval);
     window._keepaliveInterval = null;
@@ -386,23 +505,12 @@ function getRoleData(role) {
   return roles[role] || roles['auditor'];
 }
 
-function getRoleColor(role) {
-  const map = {
-    dueno:                 '#7c3aed',
-    gerencia:              '#2563eb',
-    jefe_mantenimiento:    '#d97706',
-    mecanico:              '#0891b2',
-    chofer:                '#16a34a',
-    encargado_combustible: '#ea580c',
-    paniol:                '#059669',
-    contador:              '#db2777',
-    auditor:               '#dc2626',
-    compras:               '#0ea5e9',
-    tesoreria:             '#14b8a6',
-    gerente_sucursal:      '#0f766e',
-    proveedores:           '#a855f7'
-  };
-  return map[role] || '#2563eb';
+function verClave(btn) {
+  const campo = btn.previousElementSibling;
+  const ver = campo.type === 'password';
+  campo.type = ver ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', ver);
+  btn.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
 }
 
 // ── ARRANCAR APP ──
@@ -416,11 +524,13 @@ function bootApp() {
   const av = document.getElementById('user-avatar');
   if (av) {
     av.textContent = u.initials;
-    av.style.background = getRoleColor(u.role);
   }
 
   const logoutBtn = document.getElementById('btn-logout');
   if (logoutBtn) logoutBtn.onclick = logout;
+
+  // La configuración de la cuenta es solo del dueño: al resto no se le ofrece.
+  document.querySelectorAll('#btn-account-config, [data-solo-dueno]').forEach(x => { x.hidden = u.role !== 'dueno'; });
 
   buildNavForRole(role);
 
@@ -435,14 +545,17 @@ function bootApp() {
   }
 
   // Cargar datos iniciales desde la API
+  const inicio = document.getElementById('page-home');
+  if (inicio && !inicio.innerHTML.trim()) inicio.innerHTML = '<p class="cargando" role="status">Cargando los datos…</p>';
   loadInitialData().then(() => {
+    if (!App.currentUser) return; // salió mientras cargaba
     // Todos aterrizan en la pantalla de Inicio (logo EB, sin datos sensibles).
     // Desde ahí cada uno entra a su sección. El "Panel ejecutivo" (gastos/
     // totales) quedó solo para Dueño/Gerencia.
     // Excepción: si la URL trae ?ir=<sección>, se aterriza ahí. Es lo que abre
     // el service worker cuando se toca una notificación push — antes caía en
     // Inicio y había que buscar a mano de qué avisaba.
-    navigate(_destinoInicial());
+    navigate(_destinoInicial(), { reemplazar: true });
 
     // Aviso automático para Compras cuando la cisterna de gasoil queda baja.
     setTimeout(() => {
@@ -536,6 +649,8 @@ function _mapVehicle(v) {
     gps_status:  v.gps_status || 'unknown',
     gps_updated: v.gps_updated_at || null,
     tech_spec:   v.tech_spec || {},
+    docs_vencidos: v.docs_vencidos || [],
+    ot_bloqueo:  v.ot_bloqueo || null,
   };
 }
 
@@ -543,12 +658,17 @@ function _mapWorkOrder(o) {
   return {
     id:         o.code || o.id,
     vehicle:    o.vehicle_code || '—',
+    vehicle_id: o.vehicle_id || null,
+    ot_tipo:    o.asset_id ? 'activo' : 'vehiculo',
+    asset:      [o.asset_code, o.asset_name].filter(Boolean).join(' — ') || null,
     plate:      o.plate || '—',
     type:       o.type || 'Correctivo',
     status:     o.status || 'Pendiente',
     priority:   o.priority || 'Normal',
     desc:       o.description || '—',
     mechanic:   o.mechanic_name || '—',
+    due:        o.due_date ? String(o.due_date).slice(0, 10) : null,
+    bloquea:    !!o.bloquea_salida,
     reporter:   o.reporter_name || '—',
     reporter_id:o.reporter_id || null,
     opened:     o.opened_at ? (window.FleetTime?.displayAR(o.opened_at) || String(o.opened_at).slice(0,16).replace('T',' ')) : '—',
@@ -748,9 +868,25 @@ function _unirPorId(a, b, campo) {
 }
 
 // ── CARGAR DATOS DESDE LA API ──
-async function loadInitialData() {
+// Una sola carga a la vez. Dos cargas en paralelo escribían sobre los mismos
+// listados y los duplicaban (64 órdenes donde había 36). Si se pide otra
+// mientras hay una en curso, se hace una más al terminar: así incluye lo que se
+// acaba de guardar. Devuelve true si llegó todo, false si algo falló.
+let _cargaEnCurso = null;
+let _cargaPendiente = null;
+function loadInitialData() {
+  if (window._autoRefreshTimer) { clearTimeout(window._autoRefreshTimer); window._autoRefreshTimer = null; }
+  if (!_cargaEnCurso) {
+    _cargaEnCurso = _cargarDatos().finally(() => { _cargaEnCurso = null; });
+    return _cargaEnCurso;
+  }
+  _cargaPendiente = _cargaPendiente || _cargaEnCurso.then(() => { _cargaPendiente = null; return loadInitialData(); });
+  return _cargaPendiente;
+}
+
+async function _cargarDatos() {
+  const usuario = App.currentUser?.id;
   try {
-    showToast('ok', 'Cargando datos...');
 
     // /api/users solo lo puede consumir dueño/gerencia (requireRole en el backend).
     // Para otros roles devolvemos un response "vacío" en vez de disparar un 403 que ensucia la consola.
@@ -782,10 +918,11 @@ async function loadInitialData() {
       delMes(`/api/purchase-orders?mes=${mesActual}&abiertas=1`),
     ]);
 
-    const [vehiclesRes, workordersRes, fuelRes, stockRes, docsRes, configRes, tanksRes, usersRes, tiresRes, tireHistoryRes, suppliersRes, assetsRes, stockHistRes, tankEntriesRes, dispatchesRes, purchaseOrdersRes, mantRes] = await Promise.all([
+    const [vehiclesRes, workordersRes, fuelRes, catalogRes, stockRes, docsRes, configRes, tanksRes, usersRes, tiresRes, tireHistoryRes, suppliersRes, assetsRes, stockHistRes, tankEntriesRes, dispatchesRes, purchaseOrdersRes, mantRes] = await Promise.all([
       apiFetch('/api/vehicles'),
       apiFetch('/api/workorders?limit=100'),
       apiFetch('/api/fuel?limit=100'),
+      apiFetch('/api/stock/catalog'),
       apiFetch('/api/stock'),
       apiFetch('/api/documents'),
       apiFetch('/api/config'),
@@ -802,69 +939,38 @@ async function loadInitialData() {
       mantFetch,
     ]);
 
-    if (vehiclesRes?.ok)    App.data.vehicles    = await vehiclesRes.json();
-    else App.data.vehicles = App.data.vehicles || [];
-
-    if (usersRes?.ok)       App.data.users       = await usersRes.json();
-    else App.data.users = App.data.users || [];
-
-    if (tiresRes?.ok) {
-      const rawTires = await tiresRes.json();
-      App.data.tires = rawTires.map(_mapTire);
-    } else {
-      App.data.tires = App.data.tires || [];
-    }
-    if (tireHistoryRes?.ok) {
-      const rawHist = await tireHistoryRes.json();
-      App.data.tireHistory = rawHist.map(_mapTireMovement);
-    } else {
-      App.data.tireHistory = App.data.tireHistory || [];
-    }
-    if (workordersRes?.ok)  App.data.workOrders  = await workordersRes.json();
-    else App.data.workOrders = App.data.workOrders || [];
-
-    if (fuelRes?.ok)        App.data.fuelLogs    = await fuelRes.json();
-    else App.data.fuelLogs = App.data.fuelLogs || [];
-
-    if (stockRes?.ok)       App.data.stock       = await stockRes.json();
-    else App.data.stock = App.data.stock || [];
-
-    if (docsRes?.ok)        App.data.documents   = await docsRes.json();
-    else App.data.documents = App.data.documents || [];
-
-    if (tanksRes?.ok)       App.data.tanks       = await tanksRes.json();
-    else App.data.tanks = App.data.tanks || [];
-
-    if (tankEntriesRes?.ok) App.data.tankEntries = await tankEntriesRes.json();
-    else App.data.tankEntries = App.data.tankEntries || [];
-
-    if (dispatchesRes?.ok)  App.data.fuelDispatches = await dispatchesRes.json();
-    else App.data.fuelDispatches = App.data.fuelDispatches || [];
-
-    if (suppliersRes?.ok)   App.data.suppliers   = await suppliersRes.json();
-    else App.data.suppliers = App.data.suppliers || [];
-
-    if (assetsRes?.ok)      App.data.assets      = await assetsRes.json();
-    else App.data.assets = App.data.assets || [];
-
+    // Se arma todo aparte y se publica junto al final: mientras viaja la respuesta
+    // las pantallas siguen leyendo los datos anteriores, ya normalizados. Lo que
+    // falla conserva lo que había.
+    const D = {};
+    const tomar = async (res, campo, mapa) => {
+      if (res?.ok) { const filas = await res.json(); D[campo] = mapa ? filas.map(mapa) : filas; }
+      else D[campo] = App.data[campo] || [];
+    };
+    await tomar(vehiclesRes, 'vehicles', _mapVehicle);
+    await tomar(usersRes, 'users');
+    await tomar(tiresRes, 'tires', _mapTire);
+    await tomar(tireHistoryRes, 'tireHistory', _mapTireMovement);
+    await tomar(stockRes, 'stock', _mapStockItem);
+    await tomar(docsRes, 'documents', _mapDocument);
+    await tomar(tanksRes, 'tanks');
+    await tomar(tankEntriesRes, 'tankEntries', _mapTankEntry);
+    await tomar(dispatchesRes, 'fuelDispatches', _mapFuelDispatch);
+    await tomar(suppliersRes, 'suppliers');
+    await tomar(assetsRes, 'assets');
     // Historial de movimientos del pañol (Ingreso/Egreso/Ajuste/Baja)
-    if (stockHistRes?.ok) {
-      const rawHist = await stockHistRes.json();
-      App.data.stockHistory = rawHist.map(_mapStockMovement);
-    } else {
-      App.data.stockHistory = App.data.stockHistory || [];
-    }
-
-    // Alias usado por algunos renders
-    App.data.fuel = App.data.fuelLogs;
-    if (purchaseOrdersRes?.ok) App.data.purchaseOrders = await purchaseOrdersRes.json();
-    else App.data.purchaseOrders = App.data.purchaseOrders || [];
+    await tomar(stockHistRes, 'stockHistory', _mapStockMovement);
+    // Artículos del catálogo: de acá sale "bajo el mínimo" en Inicio y en el
+    // Panel. Antes leían la tabla vieja (/api/stock) y daban siempre 0.
+    // `undefined` = no se pudo consultar.
+    D.stockCatalogo = catalogRes?.ok ? await catalogRes.json() : App.data.stockCatalogo;
 
     // Si la llamada falló se conserva lo que había (si había): mostrar 0
     // vencidos por un error de red sería mentir; `undefined` se dibuja como "—".
+    D.maintPlanes = App.data.maintPlanes;
     if (mantRes?.ok) {
       const planes = await mantRes.json().catch(() => null);
-      if (Array.isArray(planes)) App.data.maintPlanes = planes;
+      if (Array.isArray(planes)) D.maintPlanes = planes;
     }
     if (configRes?.ok) {
       const cfg = await configRes.json();
@@ -878,46 +984,33 @@ async function loadInitialData() {
     }
 
     const [otsMes, cargasMes, ocsMes] = await mesFetch;
-    if (workordersRes?.ok && otsMes) App.data.workOrders = _unirPorId(App.data.workOrders, otsMes, 'opened_at');
-    if (fuelRes?.ok && cargasMes) App.data.fuelLogs = _unirPorId(App.data.fuelLogs, cargasMes, 'logged_at');
-    if (purchaseOrdersRes?.ok && ocsMes) App.data.purchaseOrders = _unirPorId(App.data.purchaseOrders, ocsMes, 'created_at');
-    App.data.fuel = App.data.fuelLogs;
+    // Últimos 100 + el mes entero, unidos por id ANTES de normalizar.
+    const listado = async (res, delMesRows, campo, orden, mapa) => {
+      if (!res?.ok) { D[campo] = App.data[campo] || []; return; }
+      const filas = await res.json();
+      const todas = delMesRows ? _unirPorId(filas, delMesRows, orden) : filas;
+      D[campo] = mapa ? todas.map(mapa) : todas;
+    };
+    await listado(workordersRes, otsMes, 'workOrders', 'opened_at', _mapWorkOrder);
+    await listado(fuelRes, cargasMes, 'fuelLogs', 'logged_at', _mapFuelLog);
+    await listado(purchaseOrdersRes, ocsMes, 'purchaseOrders', 'created_at');
+    D.fuel = D.fuelLogs; // alias usado por algunos renders
+
+    // Cerró sesión (o entró otra persona) mientras viajaban los datos.
+    if (App.currentUser?.id !== usuario) return false;
+    Object.assign(App.data, D);
+
     // Si faltó algo, decirlo: un total corto parece correcto y no lo es.
     if ((workordersRes?.ok && !otsMes) || (fuelRes?.ok && !cargasMes) || (purchaseOrdersRes?.ok && !ocsMes)) {
       showToast('warn', 'No se pudo traer el mes completo: los totales pueden estar incompletos. Tocá Actualizar.');
     }
     App._otsMeses = new Set(otsMes ? [mesActual] : []); // meses de OT ya completos (Costos)
-
-    // Inicializar arrays si alguna API falló
-    if (!App.data.vehicles)    App.data.vehicles    = [];
-    if (!App.data.workOrders)  App.data.workOrders  = [];
-    if (!App.data.fuelLogs)    App.data.fuelLogs    = [];
-    if (!App.data.stock)       App.data.stock       = [];
-    if (!App.data.documents)   App.data.documents   = [];
-    if (!App.data.users)       App.data.users       = [];
-    if (!App.data.suppliers)   App.data.suppliers   = [];
-    if (!App.data.tankEntries) App.data.tankEntries = [];
-    if (!App.data.fuelDispatches) App.data.fuelDispatches = [];
-    if (!App.data.assets)      App.data.assets      = [];
-    if (!App.data.tires || !App.data.tires.length) App.data.tires = [];
-    if (!App.data.tireHistory) App.data.tireHistory = [];
-    if (!App.data.stockHistory) App.data.stockHistory = [];
-    if (!App.config) App.config = { bases: ['Central','Norte','Sur'], vehicle_types: _rolesMergeVehicleTypes(DEFAULT_VEHICLE_TYPES_ROLES), labor_rate: 0 };
-    if (App.config.labor_rate === undefined) App.config.labor_rate = 0;
-
-    // Normalizar campos de la API al formato que usa el frontend
-    App.data.vehicles   = App.data.vehicles.map(_mapVehicle);
-    App.data.workOrders = App.data.workOrders.map(_mapWorkOrder);
-    App.data.fuelLogs   = App.data.fuelLogs.map(_mapFuelLog);
     // Se recargó la primera página de cargas (100): marcar que falta traer el resto,
     // para que Combustible/Costos vuelvan a cargar TODO antes de calcular rendimiento/km.
-    if (typeof window !== 'undefined') window._fuelAllLoaded = false;
-    App.data.tankEntries = (App.data.tankEntries || []).map(_mapTankEntry);
-    App.data.fuelDispatches = (App.data.fuelDispatches || []).map(_mapFuelDispatch);
-    App.data.stock      = App.data.stock.map(_mapStockItem);
-    App.data.documents  = App.data.documents.map(_mapDocument);
+    if (fuelRes?.ok) window._fuelAllLoaded = false;
 
-    showToast('ok', `${App.data.vehicles.length} vehículos · ${App.data.workOrders.length} OTs cargadas`);
+    if (!App.config) App.config = { bases: ['Central','Norte','Sur'], vehicle_types: _rolesMergeVehicleTypes(DEFAULT_VEHICLE_TYPES_ROLES), labor_rate: 0 };
+    if (App.config.labor_rate === undefined) App.config.labor_rate = 0;
 
     // Actualizar contador de unidades en el sidebar
     const logoSub = document.querySelector('.logo-sub');
@@ -925,9 +1018,13 @@ async function loadInitialData() {
     const logoSubApp = document.getElementById('sidebar-fleet-count');
     if (logoSubApp) logoSubApp.textContent = `${App.data.vehicles.length} unidades`;
 
+    // Un 403 es un permiso que el rol no tiene, no una falla.
+    const fallo = r => r && r.status && !r.ok && r.status !== 403;
+    return ![vehiclesRes, workordersRes, fuelRes, catalogRes, docsRes, tanksRes, tiresRes, assetsRes, purchaseOrdersRes, mantRes, configRes].some(fallo);
   } catch(err) {
     console.error('[loadInitialData]', err.message || err, err.stack);
-    showToast('warn', 'Error cargando datos de la API');
+    if (App.currentUser?.id !== usuario) return false;
+    showToast('error', err.sinConexion ? 'Sin conexión: los datos en pantalla pueden estar viejos.' : 'No se pudieron traer todos los datos. Tocá Actualizar.');
     // Inicializar vacíos para que la app no crashee
     App.data.vehicles    = App.data.vehicles    || [];
     App.data.workOrders  = App.data.workOrders  || [];
@@ -938,6 +1035,7 @@ async function loadInitialData() {
     App.data.tireHistory = App.data.tireHistory || [];
     App.data.stockHistory = App.data.stockHistory || [];
     App.data.fuelDispatches = App.data.fuelDispatches || [];
+    return false;
   }
 }
 

@@ -1852,7 +1852,7 @@ function openAuditorIA() {
       <button class="btn btn-primary" onclick="sendAuditorIA()">Enviar</button>
     </div>
   `, [
-    { label:'Cerrar', cls:'btn-secondary', fn: closeModal }
+    { label:'Volver', cls:'btn-secondary', fn: closeModal }
   ]);
 }
 

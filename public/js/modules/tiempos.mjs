@@ -70,13 +70,13 @@ async function renderTiemposPanel() {
           <input class="form-input" type="date" id="tr-to" style="width:auto">
           <button class="btn btn-secondary btn-sm" onclick="tiemposCargar()">Aplicar</button>
         </span>
-        <button class="btn btn-secondary btn-sm" onclick="tiemposCargar()">↻ Actualizar</button>
+        <button class="btn btn-secondary btn-sm" onclick="tiemposCargar()">Actualizar</button>
         ${(App.currentUser?.role === 'dueno' || App.currentUser?.role === 'gerencia') ? `<button class="btn btn-secondary btn-sm" onclick="navigate('config')" title="Cambiar los días objetivo por etapa">Plazos objetivo</button>` : ''}
       </div>
     </div>
     <div id="tiempos-tabs" style="display:flex;flex-wrap:wrap;gap:4px 2px;margin-bottom:16px;border-bottom:1px solid var(--border2)">
       ${[['resumen', 'Cómo venimos'], ['personas', 'Por persona'], ['oc', 'Órdenes de compra'], ['ot', 'Taller (OT)'], ['cadena', 'OT con compra: cadena completa'], ['pendientes', 'Pendiente ahora'], ['otros', 'Combustible y despachos']]
-        .map(([id, label]) => `<button id="ttab-${id}" onclick="tiemposTab('${id}')" style="padding:8px 14px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);border-bottom:2px solid transparent;white-space:nowrap">${label}</button>`).join('')}
+        .map(([id, label]) => `<button id="ttab-${id}" onclick="tiemposTab('${id}')" style="padding:8px 14px;border:none;background:transparent;cursor:pointer;font:600 12px var(--font);color:var(--text3);border-bottom:2px solid transparent;white-space:nowrap">${label}</button>`).join('')}
     </div>
     <div id="tiempos-content"><div style="text-align:center;padding:40px;color:var(--text3)">Calculando tiempos…</div></div>`;
   await tiemposCargar();

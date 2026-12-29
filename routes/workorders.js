@@ -85,6 +85,21 @@ function normPrioridad(v) {
   return 'Normal';
 }
 
+// "Crítica" se guarda como Urgente, pero además frena la unidad.
+const esCritica = (v) => ['critica', 'crítica'].includes(String(v || '').trim().toLowerCase());
+
+const fechaValida = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(new Date(v)) ? v : null);
+
+// Responsable escrito en el formulario → { id, nombre }. Si coincide con un
+// usuario activo se guarda la referencia; si no (taller externo, ayudante sin
+// cuenta) queda el nombre.
+async function resolverMecanico(q, texto) {
+  const nombre = String(texto || '').trim().slice(0, 150);
+  if (!nombre || nombre === '—') return { id: null, nombre: null };
+  const r = await q('SELECT id FROM users WHERE LOWER(TRIM(name)) = LOWER($1) AND active = TRUE ORDER BY (role IN (\'mecanico\',\'jefe_mantenimiento\')) DESC LIMIT 1', [nombre]);
+  return { id: r.rows[0]?.id || null, nombre };
+}
+
 async function createPOFromOT(client, { woId, woCode, reqUserId, vehicleId, assetId, sucursal, area, tipo, notes, items, prioridad }) {
   await ensureExternalPOFields(client);
   const cleanItems = (items || []).filter(i => String(i.descripcion || i.name || '').trim());
@@ -187,7 +202,7 @@ router.get('/', authenticate, async (req, res) => {
       SELECT wo.*,
              v.code AS vehicle_code, v.plate, v.brand, v.model,
              a.code AS asset_code, a.name AS asset_name, a.type AS asset_type,
-             m.name AS mechanic_name,
+             COALESCE(m.name, wo.mechanic_nombre) AS mechanic_name,
              reporter.name AS reporter_name
       FROM work_orders wo
       LEFT JOIN vehicles v ON v.id = wo.vehicle_id
@@ -240,7 +255,7 @@ router.get('/:id', authenticate, validateUUID('id'), async (req, res) => {
   try {
     const wo = await query(
       `SELECT wo.*, v.code AS vehicle_code, v.plate, v.brand, v.model,
-              v.km_current, v.base, m.name AS mechanic_name,
+              v.km_current, v.base, COALESCE(m.name, wo.mechanic_nombre) AS mechanic_name,
               reporter.name AS reporter_name
        FROM work_orders wo
        LEFT JOIN vehicles v ON v.id = wo.vehicle_id
@@ -305,7 +320,7 @@ async function descontarCatalogoOT(client, { catalog_id, base_location, area, qt
 router.post('/', authenticate, requireRole('dueno','gerencia','jefe_mantenimiento','mecanico','chofer','paniol','gerente_sucursal'), async (req, res) => {
   const client = await require('../db/pool').pool.connect();
   try {
-    const { vehicle_id, asset_id, ot_tipo = 'vehiculo', type, priority, description, mechanic_id, parts = [], external_required = false, external_description = '' } = req.body;
+    const { vehicle_id, asset_id, ot_tipo = 'vehiculo', type, priority, description, mechanic_id, mechanic, due_date, parts = [], external_required = false, external_description = '' } = req.body;
 
     // Validación: según ot_tipo se requiere vehicle_id o asset_id
     if (!description) {
@@ -369,13 +384,15 @@ router.post('/', authenticate, requireRole('dueno','gerencia','jefe_mantenimient
 
     const woType = req.user.role === 'chofer' ? 'Correctivo' : (type || 'Correctivo');
 
+    const responsable = await resolverMecanico(client.query.bind(client), mechanic);
     const wo = await client.query(
-      `INSERT INTO work_orders (code, vehicle_id, asset_id, ot_tipo, type, priority, description, mechanic_id, reporter_id, labor_cost, km_at_open, external_required)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,0,$10,$11) RETURNING *`,
+      `INSERT INTO work_orders (code, vehicle_id, asset_id, ot_tipo, type, priority, description, mechanic_id, reporter_id, labor_cost, km_at_open, external_required, mechanic_nombre, due_date, bloquea_salida)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,0,$10,$11,$12,$13,$14) RETURNING *`,
       [code,
        ot_tipo === 'vehiculo' ? vehicle_id : null,
        ot_tipo !== 'vehiculo' ? asset_id   : null,
-       ot_tipo, woType, normPrioridad(priority), description, mechanic_id||null, req.user.id, km, !!external_required]
+       ot_tipo, woType, normPrioridad(priority), description, mechanic_id || responsable.id, req.user.id, km, !!external_required,
+       responsable.nombre, fechaValida(due_date), ot_tipo === 'vehiculo' && esCritica(priority)]
     );
     const woId = wo.rows[0].id;
 
@@ -477,26 +494,54 @@ router.post('/', authenticate, requireRole('dueno','gerencia','jefe_mantenimient
 // PUT /api/workorders/:id — editar OT
 router.put('/:id', authenticate, requireRole('dueno','gerencia','jefe_mantenimiento','mecanico'), validateUUID('id'), async (req, res) => {
   try {
-    const { status, mechanic_id, description, parts_cost, priority } = req.body;
-    const check = await query('SELECT status FROM work_orders WHERE id=$1', [req.params.id]);
+    // Solo cambia lo que viene en el pedido: antes, cambiar la prioridad desde la
+    // lista borraba el mecánico asignado.
+    const b = req.body;
+    const viene = (k) => Object.prototype.hasOwnProperty.call(b, k);
+    const check = await query('SELECT status, ot_tipo, vehicle_id FROM work_orders WHERE id=$1', [req.params.id]);
     if (!check.rows[0]) return res.status(404).json({ error: 'OT no encontrada' });
     if (check.rows[0].status === 'Cerrada' && req.user.role !== 'dueno') {
       return res.status(409).json({ error: 'No se puede editar una OT cerrada. Solo el dueño puede modificarla.' });
     }
-    const newPartsCost = (parts_cost !== undefined && parts_cost !== null && parts_cost !== '') ? parseFloat(parts_cost) : null;
+    if (viene('type') && !['Correctivo', 'Preventivo', 'Predictivo'].includes(b.type)) {
+      return res.status(400).json({ error: 'Tipo de trabajo inválido' });
+    }
+    let vehicleId = null;
+    if (b.vehicle_id && b.vehicle_id !== check.rows[0].vehicle_id) {
+      if (!check.rows[0].vehicle_id) return res.status(400).json({ error: 'Esta OT no es de un vehículo' });
+      const v = await query('SELECT id FROM vehicles WHERE id::text=$1 AND active=TRUE', [String(b.vehicle_id)]);
+      if (!v.rows[0]) return res.status(400).json({ error: 'Esa unidad no existe o está dada de baja' });
+      vehicleId = v.rows[0].id;
+    }
+    // Un mechanic_id vacío sin nombre viene de una pantalla vieja en caché: no
+    // significa "sacar al mecánico".
+    const cambiaMecanico = viene('mechanic') || !!b.mechanic_id;
+    const mec = viene('mechanic') ? await resolverMecanico(query, b.mechanic) : { id: b.mechanic_id || null, nombre: null };
+    const newPartsCost = (b.parts_cost !== undefined && b.parts_cost !== null && b.parts_cost !== '') ? parseFloat(b.parts_cost) : null;
     // $1 lleva ::text porque se usa como valor y en comparaciones: sin el tipo
     // explícito Postgres rechaza la consulta ("inconsistent types deduced").
     const result = await query(
-      `UPDATE work_orders SET status=$1::text, mechanic_id=$2, description=$3, labor_cost=0, priority=$4,
+      `UPDATE work_orders SET status=COALESCE($1::text, status),
+         mechanic_id = CASE WHEN $7::boolean THEN $2::uuid ELSE mechanic_id END,
+         mechanic_nombre = CASE WHEN $7::boolean THEN $8::text ELSE mechanic_nombre END,
+         description=COALESCE($3::text, description), labor_cost=0, priority=COALESCE($4::text, priority),
          parts_cost = COALESCE($6, parts_cost),
+         type = COALESCE($9::text, type),
+         vehicle_id = COALESCE($10::uuid, vehicle_id),
+         due_date = CASE WHEN $11::boolean THEN $12::date ELSE due_date END,
+         bloquea_salida = COALESCE($13::boolean, bloquea_salida),
          started_at = COALESCE(started_at, CASE WHEN $1::text = 'En proceso' THEN NOW() END),
          closed_at = CASE WHEN $1::text = 'Cerrada' AND status IS DISTINCT FROM 'Cerrada' THEN NOW() ELSE closed_at END
        WHERE id = $5 RETURNING *, parts_cost AS total_cost`,
-      [status, mechanic_id||null, description, normPrioridad(priority), req.params.id, newPartsCost]
+      [b.status || null, mec.id, viene('description') ? b.description : null, viene('priority') ? normPrioridad(b.priority) : null,
+       req.params.id, newPartsCost, cambiaMecanico, mec.nombre, b.type || null, vehicleId,
+       viene('due_date'), fechaValida(b.due_date),
+       typeof b.bloquea_salida === 'boolean' ? b.bloquea_salida : (esCritica(b.priority) && check.rows[0].vehicle_id ? true : null)]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'OT no encontrada' });
     res.json(result.rows[0]);
   } catch (err) {
+    console.error('PUT workorder error:', err.message);
     res.status(500).json({ error: 'Error al actualizar OT' });
   }
 });

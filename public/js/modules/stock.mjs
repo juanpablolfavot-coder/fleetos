@@ -129,7 +129,7 @@ function _renderStockCatalog() {
 
   // Vista activa: catálogo (por artículo) o por sucursal (cada sucursal con su stock).
   const view = (App.stockView === 'sucursal') ? 'sucursal' : 'catalogo';
-  const tabBtn = (id, label) => `<button onclick="App.stockView='${id}';_renderStockCatalog()" style="padding:6px 14px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:${view === id ? 'var(--accent)' : 'transparent'};color:${view === id ? '#fff' : 'var(--text3)'}">${label}</button>`;
+  const tabBtn = (id, label) => `<button onclick="App.stockView='${id}';_renderStockCatalog()" style="padding:6px 14px;border:none;cursor:pointer;font:600 13px var(--font);min-height:36px;background:${view === id ? 'var(--accent)' : 'transparent'};color:${view === id ? '#fff' : 'var(--text3)'}">${label}</button>`;
   const toggle = `<div style="display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden">${tabBtn('catalogo', 'Catálogo')}${tabBtn('sucursal', 'Por sucursal')}</div>`;
 
   page.innerHTML = `
@@ -140,9 +140,9 @@ function _renderStockCatalog() {
     </div>
     <div class="section-header">
       <div><div class="section-title">${view === 'sucursal' ? 'Stock por sucursal' : 'Catálogo de artículos'}</div><div class="section-sub">${view === 'sucursal' ? 'Cada sucursal con su stock' : (locActive ? 'Mostrando solo: ' + escapeHtml(scopeLabel) : 'Un artículo = un código único · saldo por sucursal/área')}</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div id="stock-filtros" class="${window.uiFiltrosClase()}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         ${toggle}
-        ${view === 'catalogo' ? `${sucSelect}${areaSelect}<select class="form-select" style="width:200px" onchange="App.stockCatFilter.cat=this.value;_renderStockCatalog()">${catOpts}</select>
+        ${view === 'catalogo' ? `${window.uiBotonFiltros()}${sucSelect}${areaSelect}<select class="form-select" style="width:200px" onchange="App.stockCatFilter.cat=this.value;_renderStockCatalog()">${catOpts}</select>
         <input class="form-input" style="max-width:240px" placeholder="Buscar código, artículo…" value="${escapeHtml(f.q || '')}" oninput="App.stockCatFilter.q=this.value;_renderStockCatalog()">` : ''}
         ${_stockCanSend() ? '<button class="btn btn-secondary btn-sm" onclick="openDispatchNew()">Despachar</button>' : ''}
         ${canManage ? '<button class="btn btn-primary btn-sm" onclick="openNewCatalogItem()">+ Nuevo artículo</button>' : ''}
@@ -150,11 +150,12 @@ function _renderStockCatalog() {
     </div>
     ${view === 'sucursal'
       ? _renderStockPorSucursal(all, num)
-      : `<div class="card" style="padding:0"><div class="table-wrap"><table class="stock-cat-table">
+      : `<div class="card" style="padding:0"><div class="table-wrap"><table class="stock-cat-table fila-compacta">
       <thead><tr><th>Código</th><th>Artículo</th><th>Categoría</th><th>${locActive ? 'Stock acá' : 'Stock total'}</th><th>Por sucursal/área</th><th>Estado</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div></div>`}
     ${_stockInlinePanels()}`;
+  window.uiContarFiltros(document.getElementById('stock-filtros'));
 }
 
 // Vista "Por sucursal": agrupa los saldos del catálogo por sucursal (base_location),
@@ -323,7 +324,7 @@ function openDispatchDetail(id) {
     </div>`;
   openModal('Detalle del despacho', body, [
     { label: 'Imprimir', cls: 'btn-primary', fn: () => printDispatch(id) },
-    { label: 'Cerrar', cls: 'btn-secondary', fn: () => closeModal() },
+    { label: 'Volver', cls: 'btn-secondary', fn: () => closeModal() },
   ]);
 }
 
@@ -468,7 +469,7 @@ function openMovementDetail(id) {
     </div>`;
   openModal('Detalle del movimiento', body, [
     { label: 'Imprimir', cls: 'btn-primary', fn: () => printStockMovement(id) },
-    { label: 'Cerrar', cls: 'btn-secondary', fn: () => closeModal() },
+    { label: 'Volver', cls: 'btn-secondary', fn: () => closeModal() },
   ]);
 }
 

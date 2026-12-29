@@ -575,7 +575,7 @@ function openAssetDetailModal(id) {
     </div>
   `, [
     ...(canEdit ? [{ label: 'Editar activo', cls: 'btn-secondary', fn: () => { closeModal(); openEditAssetModal(id); } }] : []),
-    { label: 'Cerrar', cls: 'btn-primary', fn: closeModal },
+    { label: 'Volver', cls: 'btn-primary', fn: closeModal },
   ]);
 }
 

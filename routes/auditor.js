@@ -395,7 +395,7 @@ auditorRouter.get('/anomalias-ots', authenticate, canAudit, async (req, res) => 
 
     if (avgLabor > 0 && umbral > 0) {
       const caras = await query(`
-        SELECT wo.*, v.code as vehicle_code, u.name as mechanic_name, rep.name as reporter_name
+        SELECT wo.*, v.code as vehicle_code, COALESCE(u.name, wo.mechanic_nombre) as mechanic_name, rep.name as reporter_name
         FROM work_orders wo
         JOIN vehicles v ON v.id = wo.vehicle_id
         LEFT JOIN users u ON u.id = wo.mechanic_id
@@ -426,7 +426,7 @@ auditorRouter.get('/anomalias-ots', authenticate, canAudit, async (req, res) => 
 
     // b) OTs abiertas y cerradas el mismo día
     const mismoDia = await query(`
-      SELECT wo.*, v.code as vehicle_code, u.name as mechanic_name
+      SELECT wo.*, v.code as vehicle_code, COALESCE(u.name, wo.mechanic_nombre) as mechanic_name
       FROM work_orders wo
       JOIN vehicles v ON v.id = wo.vehicle_id
       LEFT JOIN users u ON u.id = wo.mechanic_id
@@ -490,7 +490,7 @@ auditorRouter.get('/trazabilidad/:vehicleId', authenticate, canAudit, async (req
     const [veh, fuel, ots, checklists, docs, tires] = await Promise.all([
       query('SELECT * FROM vehicles WHERE id=$1', [id]),
       query('SELECT fl.*, u.name as driver_name FROM fuel_logs fl LEFT JOIN users u ON u.id=fl.driver_id WHERE fl.vehicle_id=$1 ORDER BY fl.logged_at DESC LIMIT 100', [id]),
-      query('SELECT wo.*, u.name as mechanic_name, r.name as reporter_name FROM work_orders wo LEFT JOIN users u ON u.id=wo.mechanic_id LEFT JOIN users r ON r.id=wo.reporter_id WHERE wo.vehicle_id=$1 ORDER BY wo.opened_at DESC LIMIT 100', [id]),
+      query('SELECT wo.*, COALESCE(u.name, wo.mechanic_nombre) as mechanic_name, r.name as reporter_name FROM work_orders wo LEFT JOIN users u ON u.id=wo.mechanic_id LEFT JOIN users r ON r.id=wo.reporter_id WHERE wo.vehicle_id=$1 ORDER BY wo.opened_at DESC LIMIT 100', [id]),
       query('SELECT c.*, u.name as driver_name FROM checklists c LEFT JOIN users u ON u.id=c.driver_id WHERE c.vehicle_id=$1 ORDER BY c.created_at DESC LIMIT 100', [id]),
       query('SELECT * FROM documents WHERE entity_id=$1 ORDER BY expiry_date ASC', [id]),
       query('SELECT t.*, tm.type as last_move_type, tm.created_at as last_move_date FROM tires t LEFT JOIN tire_movements tm ON tm.tire_id=t.id WHERE t.current_vehicle_id=$1 ORDER BY t.serial_no', [id]),

@@ -149,7 +149,7 @@ html, body {
 .page { padding: 24px; display: none; overflow: visible; }
 .page.active { display: block !important; overflow: visible; }
 </style>
-  <link rel="stylesheet" href="css/modern.css?v=4">
+  <link rel="stylesheet" href="css/modern.css?v=5">
 </head>
 <body>
 
@@ -159,7 +159,7 @@ html, body {
     <div class="login-logo">
       <img src="/images/logo-biletta.png" alt="Expreso Biletta" width="330" height="106">
     </div>
-    <div class="login-title" id="auth-title">Iniciar sesión</div>
+    <h1 class="login-title" id="auth-title">Iniciar sesión</h1>
     <div class="login-sub" id="auth-sub">Gestión de flota de Expreso Biletta</div>
     <form id="login-form" class="login-form" onsubmit="doLogin();return false;" autocomplete="on">
       <div style="margin-bottom:14px">
@@ -168,9 +168,10 @@ html, body {
       </div>
       <div style="margin-bottom:6px">
         <label class="form-label" for="login-password">Contraseña</label>
-        <input class="form-input" type="password" id="login-password" autocomplete="current-password" placeholder="••••••••">
+        <div class="campo-clave"><input class="form-input" type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="ver-clave" aria-label="Mostrar la contraseña" aria-pressed="false" onclick="verClave(this)"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div>
-      <div id="login-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
+      <div id="login-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px" role="alert"></div>
+      <p class="login-olvido">¿Olvidaste la contraseña? Pedísela al administrador.</p>
     </form>
     <form id="register-form" class="login-form" onsubmit="doRegister();return false;" style="display:none" autocomplete="off">
       <div style="margin-bottom:10px">
@@ -183,16 +184,16 @@ html, body {
       </div>
       <div style="margin-bottom:10px">
         <label class="form-label" for="reg-password">Contraseña</label>
-        <input class="form-input" type="password" id="reg-password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+        <div class="campo-clave"><input class="form-input" type="password" id="reg-password" placeholder="Mínimo 8 caracteres" autocomplete="new-password"><button type="button" class="ver-clave" aria-label="Mostrar la contraseña" aria-pressed="false" onclick="verClave(this)"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div>
       <div style="margin-bottom:6px">
         <label class="form-label" for="reg-vehicle">Patente del vehículo asignado (opcional)</label>
         <input class="form-input" type="text" id="reg-vehicle" placeholder="Ej: AD235FE">
       </div>
-      <div id="reg-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
-      <div id="reg-success" style="color:var(--ok);font-size:12px;min-height:18px;margin-bottom:8px;display:none"></div>
+      <div id="reg-error" role="alert" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
+      <div id="reg-success" role="status" style="color:var(--ok);font-size:12px;min-height:18px;margin-bottom:8px;display:none"></div>
     </form>
-    <button class="btn-login" id="btn-login" onclick="doLogin()">Ingresar</button>
+    <button class="btn-login" id="btn-login" type="submit" form="login-form">Ingresar</button>
     <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--text3)">
       <span id="auth-toggle-text">¿Sos chofer y no tenés cuenta?</span>
       <a href="#" id="auth-toggle-link" onclick="toggleAuthMode(event)" style="color:var(--accent);text-decoration:none;margin-left:4px;font-weight:500">Registrate acá</a>
@@ -243,7 +244,7 @@ html, body {
           <div class="user-role" id="user-role">—</div>
         </div>
       </div>
-      <a class="nav-item" id="btn-account-config" style="cursor:pointer" onclick="openAccountConfigModal()"><span class="nav-icon">⚙</span><span>Config. cuenta</span></a>
+      <a class="nav-item" id="btn-account-config" style="cursor:pointer" onclick="openAccountConfigModal()"><span class="nav-icon">⚙</span><span>Configurar cuenta</span></a>
       <a class="nav-item" id="btn-logout" style="cursor:pointer"><span class="nav-icon">←</span><span>Cerrar sesión</span></a>
     </div>
   </nav>
@@ -251,12 +252,12 @@ html, body {
     <div class="topbar">
       <button class="btn btn-secondary menu-toggle" data-menu-toggle aria-controls="main-navigation" aria-expanded="false" onclick="uiToggleMenu()" aria-label="Abrir menú">☰</button>
       <div>
-        <div class="topbar-title" id="topbar-title">Panel</div>
+        <h1 class="topbar-title" id="topbar-title">Panel</h1>
         <div class="topbar-sub"   id="topbar-sub"></div>
       </div>
       <div class="topbar-actions">
         <button id="btn-refresh" class="btn btn-secondary btn-sm" onclick="manualRefresh(this)" title="Recargar los datos sin recargar la página ni perder la sesión"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6"/></svg> Actualizar</button>
-        <button class="btn btn-secondary btn-sm topbar-mobile-only" onclick="openAccountConfigModal()" title="Configuración de cuenta">⚙</button>
+        <button class="btn btn-secondary btn-sm topbar-mobile-only" data-solo-dueno onclick="openAccountConfigModal()" title="Configurar cuenta">⚙</button>
         <button class="btn btn-secondary btn-sm topbar-mobile-only" onclick="logout()" title="Cerrar sesión">← Salir</button>
       </div>
     </div>
@@ -298,12 +299,12 @@ html, body {
   </div>
 </div>
 
-<div class="toast-container" id="toast-container"></div>
+<div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
 <script src="js/timezone.js?v=dev"></script>
 <script src="js/roles.js?v=dev"></script>
 <script src="js/app.js?v=dev"></script>
-<script src="js/ui-shell.js?v=3"></script>
+<script src="js/ui-shell.js?v=4"></script>
 <!-- ES modules nuevos (Fase 3). En dev el navegador los carga nativo; el build
      los bundlea con esbuild y el server reemplaza este tag por el bundle. -->
 <script type="module" src="js/modules/index.mjs?v=1"></script>
