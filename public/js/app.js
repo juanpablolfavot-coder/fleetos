@@ -251,7 +251,8 @@ App.data.stockHistory= App.data.stockHistory|| [];
 // ── NAVEGACIÓN ──
 // `reemplazar`: no suma un paso al historial (primera pantalla, o "atrás").
 function navigate(page, { reemplazar = false } = {}) {
-  if (reemplazar) history.replaceState({ pagina: page }, '');
+  // Si quedó el paso de una ventana ya cerrada, la pantalla nueva ocupa su lugar.
+  if (reemplazar || (history.state?.capa && page !== App.currentPage)) history.replaceState({ pagina: page }, '');
   else if (page !== App.currentPage || history.state?.pagina !== page) history.pushState({ pagina: page }, '');
   toggleSidebarNav(false);   // si el menú estaba desplegado (tablet/celular), se cierra
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -268,15 +269,26 @@ function navigate(page, { reemplazar = false } = {}) {
   refreshModernNav();
 }
 
+// Una ventana o el menú abiertos suman su propio paso ("capa") al historial, así
+// "atrás" lo gasta en cerrarlos. Se suma AL ABRIR, con el toque de la persona:
+// Chrome saltea los pasos agregados sin un toque, y agregarlo recién al volver
+// hacía que el segundo "atrás" saliera de la app.
+function historialCapa() {
+  if (App.currentUser && !history.state?.capa) history.pushState({ pagina: App.currentPage, capa: true }, '');
+}
+
 // "Atrás" del celular: primero cierra lo que esté abierto encima (ventana o
 // menú) y recién después vuelve a la pantalla anterior.
 window.addEventListener('popstate', e => {
   if (!App.currentUser) return;
-  const quedarse = () => history.pushState({ pagina: App.currentPage }, '');
-  if (document.querySelector('.reingreso')) return quedarse();
-  if (document.getElementById('modal-overlay')?.classList.contains('open')) { quedarse(); pedirCerrarModal(); return; }
-  if (document.getElementById('app-shell')?.classList.contains('menu-open')) { quedarse(); uiCloseMenu(); return; }
+  if (document.querySelector('.reingreso')) return historialCapa();
+  const ventana = () => document.getElementById('modal-overlay')?.classList.contains('open');
+  if (ventana()) { pedirCerrarModal(); if (ventana()) historialCapa(); return; }
+  if (document.getElementById('app-shell')?.classList.contains('menu-open')) { uiCloseMenu(); return; }
+  if (e.state?.capa) return; // "adelante" hacia una ventana que ya se cerró
   const pagina = e.state?.pagina;
+  // La ventana ya se había cerrado con su botón: ese paso no se ve, se sigue de largo.
+  if (pagina && pagina === App.currentPage) return history.back();
   if (pagina && uiAllowed(pagina) || pagina === 'home') navigate(pagina, { reemplazar: true });
 });
 // Cerrar la pestaña o recargar con algo escrito: el navegador pregunta.
@@ -4934,6 +4946,7 @@ function openModal(title, bodyHTML, actions=[]) {
   _modalTocados.clear();
   _modalFilas = _contarFilasModal();
   overlay.classList.add('open');
+  historialCapa();
   overlay.style.display = 'flex';
   // Recién acá: con la ventana oculta el navegador ignora el cambio.
   if (otraVentana) body.scrollTop = 0;
