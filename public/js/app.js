@@ -323,45 +323,46 @@ function renderPage(page) {
 // mantenimientos vencidos, stock bajo mínimo.
 function _homePendientes(modulos) {
   const tiene = (m) => modulos.includes(m) || modulos.includes('all');
-  const v = App.data.vehicles || [];
   const items = [];
-  const push = (mod, icon, n, texto, tone, nav) => { if (tiene(mod) && n > 0) items.push({ icon, n, texto, tone, nav }); };
+  // `cuales` son los nombres concretos (unidad, artículo, proveedor) que van debajo.
+  const push = (mod, cuales, n, texto, tone, nav) => { if (tiene(mod) && n > 0) items.push({ n, texto, tone, nav, detalle: uiResumirLista(cuales) }); };
 
   if (tiene('documents')) {
     const docs = App.data.documents || [];
-    const venc = docs.filter(d => d.status === 'danger').length;
-    const porVencer = docs.filter(d => d.status === 'warn').length;
-    push('documents', '📄', venc, `documento${venc === 1 ? '' : 's'} vencido${venc === 1 ? '' : 's'}`, 'danger', 'documents');
-    push('documents', '📄', porVencer, `documento${porVencer === 1 ? '' : 's'} por vencer en 30 días`, 'warn', 'documents');
+    const deQuien = (estado) => docs.filter(d => d.status === estado).map(d => d.vehicle || d.displayName);
+    const venc = deQuien('danger').length;
+    const porVencer = deQuien('warn').length;
+    push('documents', deQuien('danger'), venc, `documento${venc === 1 ? '' : 's'} vencido${venc === 1 ? '' : 's'}`, 'danger', 'documents');
+    push('documents', deQuien('warn'), porVencer, `documento${porVencer === 1 ? '' : 's'} por vencer en 30 días`, 'warn', 'documents');
   }
   if (tiene('workorders')) {
-    const urg = (App.data.workOrders || []).filter(o => o.priority === 'Urgente' && o.status !== 'Cerrada').length;
-    push('workorders', '🔧', urg, `OT${urg === 1 ? '' : 's'} urgente${urg === 1 ? '' : 's'} abierta${urg === 1 ? '' : 's'}`, 'danger', 'workorders');
+    const urgentes = (App.data.workOrders || []).filter(o => o.priority === 'Urgente' && o.status !== 'Cerrada');
+    const urg = urgentes.length;
+    push('workorders', urgentes.map(o => o.vehicle), urg, `${urg === 1 ? 'orden urgente abierta' : 'órdenes urgentes abiertas'}`, 'danger', 'workorders');
   }
   if (tiene('maintenance')) {
     const m = maintResumen();
-    push('maintenance', '🛠️', m.vencidos.length, `mantenimiento${m.vencidos.length === 1 ? '' : 's'} vencido${m.vencidos.length === 1 ? '' : 's'}`, 'danger', 'maintenance');
-    push('maintenance', '🛠️', m.proximos.length, `mantenimiento${m.proximos.length === 1 ? '' : 's'} próximo${m.proximos.length === 1 ? '' : 's'}`, 'warn', 'maintenance');
-  }
-  if (tiene('fleet') || tiene('dashboard')) {
-    const det = v.filter(x => x.status === 'detenida' || x.status === 'taller').length;
-    push(tiene('fleet') ? 'fleet' : 'dashboard', '🚛', det, `unidad${det === 1 ? '' : 'es'} en taller o detenida${det === 1 ? '' : 's'}`, 'warn', tiene('fleet') ? 'fleet' : 'dashboard');
+    push('maintenance', m.vencidos.map(x => x.unidad), m.vencidos.length, `mantenimiento${m.vencidos.length === 1 ? '' : 's'} vencido${m.vencidos.length === 1 ? '' : 's'}`, 'danger', 'maintenance');
+    push('maintenance', m.proximos.map(x => x.unidad), m.proximos.length, `mantenimiento${m.proximos.length === 1 ? '' : 's'} próximo${m.proximos.length === 1 ? '' : 's'}`, 'warn', 'maintenance');
   }
   if (tiene('stock')) {
-    const bajo = (App.data.stock || []).filter(s => {
+    const faltan = (App.data.stock || []).filter(s => {
       const cur = parseFloat(s.qty_current ?? s.qty) || 0;
       const min = parseFloat(s.qty_min ?? s.min) || 0;
       return min > 0 && cur <= min;
-    }).length;
-    push('stock', '📥', bajo, `ítem${bajo === 1 ? '' : 's'} de stock bajo mínimo`, 'warn', 'stock');
+    });
+    const bajo = faltan.length;
+    push('stock', faltan.map(s => s.name), bajo, `artículo${bajo === 1 ? '' : 's'} bajo el mínimo`, 'warn', 'stock');
   }
   if (tiene('purchase_orders')) {
-    const oc = (App.data.purchaseOrders || []).filter(p => p.status === 'pendiente_cotizacion' || p.status === 'en_cotizacion').length;
-    push('purchase_orders', '🛒', oc, `${oc === 1 ? 'orden' : 'órdenes'} de compra por cotizar`, 'warn', 'purchase_orders');
+    const porCotizar = (App.data.purchaseOrders || []).filter(p => p.status === 'pendiente_cotizacion' || p.status === 'en_cotizacion');
+    const oc = porCotizar.length;
+    push('purchase_orders', porCotizar.map(p => p.code), oc, `${oc === 1 ? 'orden' : 'órdenes'} de compra por cotizar`, 'warn', 'purchase_orders');
   }
   if (tiene('fuel')) {
-    const obs = (App.data.fuelLogs || []).filter(f => f.ticket_estado === 'observado').length;
-    push('fuel', '⛽', obs, `ticket${obs === 1 ? '' : 's'} de combustible observado${obs === 1 ? '' : 's'}`, 'warn', 'fuel');
+    const observados = (App.data.fuelLogs || []).filter(f => f.ticket_estado === 'observado');
+    const obs = observados.length;
+    push('fuel', observados.map(f => f.vehicle), obs, `ticket${obs === 1 ? '' : 's'} de combustible observado${obs === 1 ? '' : 's'}`, 'warn', 'fuel');
   }
   const orden = { danger: 0, warn: 1 };
   items.sort((a, b) => orden[a.tone] - orden[b.tone] || b.n - a.n);
@@ -377,12 +378,17 @@ function _homeAccesos(modulos) {
     'fleet','flota','workorders','maintenance','fuel','tires','stock','purchase_orders','suppliers','documents','costs','tiempos_panel','assets','users','config'];
   // Íconos para las pantallas que no tienen ítem en el menú lateral.
   const paginas = orden.filter(p => modulos.includes(p) || (modulos.includes('all') && p !== 'home'));
-  return paginas.map(p => {
+  // En computadora el menú está siempre a la vista: ahí solo se muestran los
+  // accesos que el menú no tiene (.en-menu se oculta por CSS).
+  let fueraDelMenu = 0;
+  const html = paginas.map(p => {
     const nav = document.querySelector(`.nav-item[data-page="${p}"]`);
     if (nav && nav.style.display === 'none') return '';
     const label = nav?.querySelector('span:not(.nav-icon)')?.textContent?.trim() || getPageTitle(p);
-    return `<button class="home-acceso" onclick="navigate('${p}')"><span class="home-acceso-icon">${uiIcon(p)}</span><span>${escapeHtml(label)}</span></button>`;
+    if (!nav) fueraDelMenu++;
+    return `<button type="button" class="home-acceso${nav ? ' en-menu' : ''}" onclick="navigate('${p}')">${uiIcon(p)}<span>${escapeHtml(label)}</span></button>`;
   }).join('');
+  return { html, fueraDelMenu };
 }
 
 function renderHome() { renderModernHome(); }
@@ -407,8 +413,8 @@ async function _refreshSpeedAlertBtn() {
       _pushSincronizado = true;
       sub = await _sincronizarSuscripcion(sub);
     }
-    if (sub) { btn.textContent = '🔕 Desactivar alertas de velocidad'; btn.onclick = disableSpeedAlerts; }
-    else     { btn.textContent = '🔔 Activar alertas de velocidad';   btn.onclick = enableSpeedAlerts; }
+    if (sub) { btn.textContent = 'Desactivar alertas de velocidad'; btn.onclick = disableSpeedAlerts; }
+    else     { btn.textContent = 'Activar alertas de velocidad';   btn.onclick = enableSpeedAlerts; }
     if (btnProbar) btnProbar.style.display = sub ? '' : 'none';
   } catch (e) { /* dejar el botón por defecto */ }
 }
@@ -502,15 +508,15 @@ async function disableSpeedAlerts() {
 function _dashQuickAccess() {
   const role = App.currentUser?.role;
   const map = {
-    mecanico: [['🔧','Órdenes de trabajo','workorders'],['📦','Stock / Repuestos','stock'],['🚛','Flota','fleet']],
-    jefe_mantenimiento: [['🔧','Órdenes de trabajo','workorders'],['🛒','Órdenes de compra','purchase_orders'],['📦','Stock','stock'],['🚛','Flota','fleet']],
-    paniol: [['📦','Stock / Depósito','stock'],['🛒','Órdenes de compra','purchase_orders']],
-    gerente_sucursal: [['📦','Stock','stock'],['🛒','Órdenes de compra','purchase_orders'],['🚛','Flota','fleet']],
+    mecanico: [['Órdenes de trabajo','workorders'],['Stock y repuestos','stock'],['Flota','fleet']],
+    jefe_mantenimiento: [['Órdenes de trabajo','workorders'],['Órdenes de compra','purchase_orders'],['Stock','stock'],['Flota','fleet']],
+    paniol: [['Stock y depósito','stock'],['Órdenes de compra','purchase_orders']],
+    gerente_sucursal: [['Stock','stock'],['Órdenes de compra','purchase_orders'],['Flota','fleet']],
   };
   const items = map[role];
   if (!items) return '';
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px">
-    ${items.map(([icon,label,nav]) => `<button onclick="navigate('${nav}')" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:18px 12px;cursor:pointer;transition:transform .12s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"><span style="font-size:26px">${icon}</span><span style="font-size:13px;font-weight:600;color:var(--text)">${label}</span></button>`).join('')}
+  return `<div class="home-shortcuts" style="margin-bottom:16px">
+    ${items.map(([label,nav]) => `<button type="button" class="home-acceso" onclick="navigate('${nav}')">${uiIcon(nav)}<span>${label}</span></button>`).join('')}
   </div>`;
 }
 
@@ -585,7 +591,7 @@ function renderDashboard() {
     const fecha = new Date(o.opened || o.created_at);
     actividad.push({
       when: fecha,
-      icon: '🔧',
+      icon: 'workorders',
       text: `OT <b>${escapeHtml(o.id || o.code)}</b> creada (${o.vehicle || '—'})`,
       action: `navigate('workorders')`,
     });
@@ -594,7 +600,7 @@ function renderDashboard() {
     if (!p.created_at) return;
     actividad.push({
       when: new Date(p.created_at),
-      icon: '🛒',
+      icon: 'purchase_orders',
       text: `OC <b>${escapeHtml(p.code)}</b> · ${escapeHtml(p.proveedor || '—')} · ${p.status}`,
       action: `navigate('purchase_orders')`,
     });
@@ -603,7 +609,7 @@ function renderDashboard() {
     if (!f.date) return;
     actividad.push({
       when: new Date(f.date),
-      icon: '⛽',
+      icon: 'fuel',
       text: `Carga <b>${f.vehicle || '—'}</b> · ${f.liters} L · $${(parseFloat(f.total)||0).toLocaleString('es-AR')}`,
       action: `navigate('fuel')`,
     });
@@ -650,18 +656,13 @@ function renderDashboard() {
 
   // ═══ HTML DEL PANEL ═══
   document.getElementById('page-dashboard').innerHTML = `
-    ${uiHeading('Resumen operativo', 'Todo lo importante, en un solo lugar.')}
+    ${uiHeading(`${ok} de ${v.length} unidades pueden salir hoy`, uiFechaHoy())}
     ${_dashQuickAccess()}
 
     <!-- 3. KPIs: "puede salir" (estado mecánico) es una cosa; "al día en papeles
          y service" es otra. Antes el 100 % de disponibilidad convivía con
          documentación vencida en la misma fila y no se entendía cuál creer. -->
-    <div class="kpi-row" style="margin-bottom:16px">
-      <div class="kpi-card">
-        <div class="kpi-label">Unidades operativas</div>
-        <div class="kpi-value">${ok}</div>
-        <div class="kpi-trend">de ${v.length} · pueden salir hoy</div>
-      </div>
+    <div class="kpi-row kpi-row-3" style="margin-bottom:16px">
       <div class="kpi-card ${taller+detenida===0?'ok':'warn'}">
         <div class="kpi-label">En taller / detenidas</div>
         <div class="kpi-value ${taller+detenida===0?'ok':'warn'}">${taller+detenida}</div>
@@ -670,7 +671,7 @@ function renderDashboard() {
       <div class="kpi-card ${parseFloat(doRate)>=92?'ok':'warn'}">
         <div class="kpi-label">Disponibilidad operativa</div>
         <div class="kpi-value ${parseFloat(doRate)>=92?'ok':'warn'}">${doRate.replace('.', ',')}%</div>
-        <div class="kpi-trend ${parseFloat(doRate)>=92?'up':'down'}">Meta 92% · solo estado mecánico, no incluye papeles ni service</div>
+        <div class="kpi-trend ${parseFloat(doRate)>=92?'up':'down'}">Meta 92% · solo estado mecánico</div>
       </div>
       <!-- Sin los planes de mantenimiento no se sabe quién está al día: el
            número y el color quedan en "no sé", no en un N/N verde que
@@ -702,10 +703,10 @@ function renderDashboard() {
         <div id="dash-alerts" style="max-height:300px;overflow-y:auto"></div>
       </div>
       <div class="card">
-        <div class="card-title">Estado de la flota — ${v.length} unidades</div>
+        <div class="card-title">Estado de la flota</div>
         <div class="fleet-grid" id="fleet-grid-mini"></div>
         <div style="display:flex;gap:12px;font-size:11px;color:var(--text3);font-family:var(--mono);flex-wrap:wrap">
-          <span>● Verde: operativo</span><span>● Naranja: alerta</span><span>● Rojo: taller/detenida</span>
+          <span><i class="dot"></i> Operativa</span><span><i class="dot dot-ralenti"></i> Con alerta</span><span><i class="dot dot-sin_reportar"></i> En taller o detenida</span>
         </div>
       </div>
     </div>
@@ -796,32 +797,32 @@ function renderDashboard() {
   let html = '';
   if (!mant.disponible) html += '<div class="alert-row warn">No se pudo consultar mantenimiento. Su estado no está confirmado.</div>';
   detainedVehicles.forEach(veh => {
-    html += `<div class="alert-row danger"><span>⚠</span><span class="alert-text"><b>${escapeHtml(veh.code)}</b> — Unidad detenida en base.</span></div>`;
+    html += `<div class="alert-row danger"><span class="alert-text"><b>${escapeHtml(veh.code)}</b> — Unidad detenida en base.</span></div>`;
   });
   dangerDocs.forEach(d => {
-    html += `<div class="alert-row danger"><span>⚠</span><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vencido (${fechaCorta(d.expiry)})</span></div>`;
+    html += `<div class="alert-row danger"><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vencido (${fechaCorta(d.expiry)})</span></div>`;
   });
   maintVencidos.forEach(m => {
-    html += `<div class="alert-row danger" onclick="navigate('maintenance')" style="cursor:pointer"><span>🔧</span><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} vencido — ${escapeHtml(maintCuanto(m))}</span></div>`;
+    html += `<div class="alert-row danger" onclick="navigate('maintenance')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} vencido — ${escapeHtml(maintCuanto(m))}</span></div>`;
   });
   otsUrgentes.slice(0,3).forEach(o => {
-    html += `<div class="alert-row danger" onclick="navigate('workorders')" style="cursor:pointer"><span>🔧</span><span class="alert-text"><b>${escapeHtml(o.vehicle||'—')}</b> — OT ${escapeHtml(o.id||o.code||'')} urgente · ${escapeHtml(o.status||'')}</span></div>`;
+    html += `<div class="alert-row danger" onclick="navigate('workorders')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(o.vehicle||'—')}</b> — OT ${escapeHtml(o.id||o.code||'')} urgente · ${escapeHtml(o.status||'')}</span></div>`;
   });
   maintProximos.slice(0,3).forEach(m => {
-    html += `<div class="alert-row warn" onclick="navigate('maintenance')" style="cursor:pointer"><span>🔧</span><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} próximo — ${escapeHtml(maintCuanto(m))}</span></div>`;
+    html += `<div class="alert-row warn" onclick="navigate('maintenance')" style="cursor:pointer"><span class="alert-text"><b>${escapeHtml(m.unidad)}</b> — ${escapeHtml(m.nombre)} próximo — ${escapeHtml(maintCuanto(m))}</span></div>`;
   });
   warnDocs.slice(0,2).forEach(d => {
     const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
-    html += `<div class="alert-row warn"><span>!</span><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vence en ${days} días</span></div>`;
+    html += `<div class="alert-row warn"><span class="alert-text"><b>${d.vehicle||d.displayName||'—'}</b> — ${d.type} vence en ${days} días</span></div>`;
   });
-  if (!html) html = '<div class="alert-row ok"><span>✓</span><span class="alert-text">Sin alertas críticas activas</span></div>';
+  if (!html) html = '<div class="alert-row ok"><span class="alert-text">Sin alertas críticas activas</span></div>';
   alertsEl.innerHTML = html;
 
   // ═══ OTs abiertas ═══
   const otEl = document.getElementById('dash-ot');
   const openOT = (App.data.workOrders||[]).filter(o=>o.status!=='Cerrada').slice(0,5);
   otEl.innerHTML = openOT.length === 0
-    ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">✓ No hay OTs abiertas</div>'
+    ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">No hay órdenes abiertas</div>'
     : `<table><thead><tr><th>OT</th><th>Vehículo</th><th>Estado</th><th>Prioridad</th></tr></thead><tbody>
       ${openOT.map(o=>`<tr>
         <td class="td-mono">${o.id}</td>
@@ -840,7 +841,7 @@ function renderDashboard() {
       ${ultimasCargas.map(f=>`<tr>
         <td class="td-main">${f.vehicle}</td>
         <td class="td-mono">${f.liters} L</td>
-        <td class="td-mono">${(()=>{const veh=(App.data.vehicles||[]).find(x=>x.code===f.vehicle);const u=veh&&isAutoelevador(veh)?'h/L':'km/L';const logs=(App.data.fuelLogs||[]).filter(x=>x.vehicle===f.vehicle&&x.km>0&&String(x.fuel_type||'').toLowerCase()!=='urea').sort((a,b)=>a.km-b.km);if(logs.length>=2){const diff=logs[logs.length-1].km-logs[0].km;const lts=logs.reduce((a,x)=>a+x.liters,0);return diff>0&&lts>0?(diff/lts).toFixed(1)+' '+u:'—'}return '—'})()}</td>
+        <td class="td-mono">${(()=>{const veh=(App.data.vehicles||[]).find(x=>x.code===f.vehicle);const u=veh&&isAutoelevador(veh)?'h/L':'km/L';const logs=(App.data.fuelLogs||[]).filter(x=>x.vehicle===f.vehicle&&x.km>0&&String(x.fuel_type||'').toLowerCase()!=='urea').sort((a,b)=>a.km-b.km);if(logs.length>=2){const diff=logs[logs.length-1].km-logs[0].km;const lts=logs.reduce((a,x)=>a+x.liters,0);return diff>0&&lts>0?(diff/lts).toFixed(1).replace('.', ',')+' '+u:'—'}return '—'})()}</td>
         <td><span class="badge ${f.status==='OK'?'badge-ok':'badge-warn'}">${f.status}</span></td>
       </tr>`).join('')}
     </tbody></table>`;
@@ -863,10 +864,10 @@ function renderDashboard() {
   const actEl = document.getElementById('dash-activity');
   actEl.innerHTML = actividadReciente.length === 0
     ? '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Sin actividad reciente</div>'
-    : `<div style="display:flex;flex-direction:column;gap:6px">
+    : `<div>
       ${actividadReciente.map(a => `
-        <div onclick="${a.action}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:var(--radius);cursor:pointer;transition:all .1s" onmouseover="this.style.background='var(--bg4)'" onmouseout="this.style.background='var(--bg3)'">
-          <span style="font-size:16px">${a.icon}</span>
+        <div onclick="${a.action}" class="fila-actividad">
+          ${uiIcon(a.icon)}
           <span style="flex:1;font-size:12px;color:var(--text)">${a.text}</span>
           <span style="font-size:10px;color:var(--text3);white-space:nowrap">${tiempoAgo(a.when)}</span>
         </div>
@@ -976,13 +977,13 @@ function renderFleet() {
     <div class="section-header">
       <div>
         <div class="section-title">Flota registrada</div>
-        <div class="section-sub">${App.data.vehicles.length} unidades · tractores, camiones, semirremolques</div>
+        <div class="section-sub">${App.data.vehicles.length} unidades · ${App.data.vehicles.filter(x => x.status === 'taller' || x.status === 'detenida').length} en taller o detenidas</div>
       </div>
       <div style="display:flex;gap:8px">
-        <input type="text" class="form-input" placeholder="Buscar por código, patente, marca..." id="fleet-search" style="width:280px" value="${vehicleFilter}" oninput="filterFleetTable(this.value)">
+        <input type="text" class="form-input" placeholder="Buscar código, patente o marca" id="fleet-search" style="width:280px" value="${vehicleFilter}" oninput="filterFleetTable(this.value)">
         <button class="btn btn-primary" onclick="openNewVehicleModal()">+ Nueva unidad</button>
-        <button class="btn btn-secondary" onclick="syncGPSNow(this)" id="btn-gps-sync" style="margin-left:8px">
-          <span>Sync GPS</span>
+        <button class="btn btn-secondary" onclick="syncGPSNow(this)" id="btn-gps-sync" >
+          <span>Actualizar GPS</span>
         </button>
         <span id="gps-sync-status" style="font-size:12px;color:var(--text3);margin-left:8px"></span>
       </div>
@@ -991,9 +992,9 @@ function renderFleet() {
       <div class="table-wrap">
         <table id="fleet-table">
           <thead><tr>
-            <th>Código</th><th>Patente</th><th>Marca / Modelo</th><th>Tipo</th>
-            <th>Año</th><th>Km / horas</th><th>Base</th><th>Chofer / operador</th>
-            <th>Costo</th><th>Estado</th><th>GPS</th><th></th>
+            <th>Unidad</th><th>Patente</th><th>Marca y modelo</th>
+            <th class="num">Km / horas</th><th>Base</th><th>Chofer / operador</th>
+            <th class="num" title="Costo por km (por hora en autoelevadores) de este mes">Costo por km</th><th>Estado</th><th>GPS</th><th></th>
           </tr></thead>
           <tbody id="fleet-tbody"></tbody>
         </table>
@@ -1002,6 +1003,13 @@ function renderFleet() {
   `;
   renderFleetTable(App.data.vehicles);
   if (vehicleFilter) { filterFleetTable(vehicleFilter); vehicleFilter = ''; }
+}
+
+// Los tipos se guardan sin acento ("camion"); en pantalla van bien escritos.
+function _tipoUnidad(type) {
+  const nombres = { camion: 'Camión', furgon: 'Furgón' };
+  const t = String(type || '');
+  return nombres[t] || t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 function renderFleetTable(data) {
@@ -1020,29 +1028,26 @@ function renderFleetTable(data) {
   const _avgCamion = _avgOf(v => !isAutoelevador(v) && !isRemolcado(v));
   const _avgFork   = _avgOf(v => isAutoelevador(v));
   tbody.innerHTML = _rows.map(({ v, d }) => {
-    const st = {ok:'badge-ok',warn:'badge-warn',taller:'badge-info',detenida:'badge-danger'}[v.status]||'badge-gray';
-    const stLbl = {ok:'Operativo',warn:'Con alerta',taller:'En taller',detenida:'Detenida'}[v.status]||v.status;
+    const st = {ok:'badge-ok',warn:'badge-warn',taller:'badge-warn',detenida:'badge-danger'}[v.status]||'badge-gray';
+    const stLbl = {ok:'Operativa',warn:'Con alerta',taller:'En taller',detenida:'Detenida'}[v.status]||v.status;
     const ckReal = d ? d.costKmReal : 0;
     // Vara de comparación = promedio del tipo de la unidad (autoelevador usa $/hora).
     const _base = isAutoelevador(v) ? _avgFork : _avgCamion;
     const cpkm_color = (_base>0 && ckReal>_base*1.25) ? 'danger'
-                     : (_base>0 && ckReal>_base)      ? 'warn'
-                     : 'ok';
+                     : 'text2';
     return `<tr>
-      <td class="td-mono td-main">${escapeHtml(v.code)}</td>
-      <td class="td-mono">${escapeHtml(v.plate)}</td>
-      <td class="td-main">${escapeHtml(v.brand)} ${escapeHtml(v.model)}</td>
-      <td><span class="tag" style="background:var(--bg4);color:var(--text2)">${v.type}</span></td>
-      <td class="td-mono">${v.year}</td>
-      <td class="td-mono">${formatVehicleMeasure(v)}</td>
+      <td class="td-main unidad">${escapeHtml(v.code)}</td>
+      <td>${uiPatente(v.plate)}</td>
+      <td class="td-main">${escapeHtml(v.brand)} ${escapeHtml(v.model)}<small class="td-sub">${escapeHtml([_tipoUnidad(v.type), v.year].filter(x => x && x !== '—').join(' · '))}</small></td>
+      <td class="td-mono num">${formatVehicleMeasure(v)}</td>
       <td>${escapeHtml(v.base)}</td>
       <td>${escapeHtml(v.driver)}</td>
-      <td class="td-mono" style="color:var(--${cpkm_color})">${ckReal>0?'$'+ckReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
-      <td><span class="badge ${st}">${stLbl}</span></td>
+      <td class="td-mono num" style="color:var(--${cpkm_color})">${ckReal>0?'$'+ckReal.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
+      <td>${v.status === 'ok' ? `<span class="estado-ok">${stLbl}</span>` : `<span class="badge ${st}">${stLbl}</span>`}</td>
       <td>
         ${v.gps_updated ? `<span style="font-size:11px;color:var(--${v.gps_status==='moving'?'ok':'text3'})" title="Actualizado: ${v.gps_updated ? new Date(v.gps_updated).toLocaleString('es-AR') : '-'}">
-          ${v.gps_status==='moving'?'● '+Math.round(v.gps_speed||0)+' km/h':'◌ Det'}
-        </span>` : '<span style="font-size:11px;color:var(--text3)">— Sin GPS</span>'}
+          ${v.gps_status==='moving'?Math.round(v.gps_speed||0)+' km/h':'Detenida'}
+        </span>` : '<span style="font-size:11px;color:var(--text3)">Sin GPS</span>'}
       </td>
       <td><button class="btn btn-secondary btn-sm" onclick="openVehicleDetail('${v.id}')">Ver ficha</button></td>
     </tr>`;
@@ -1360,7 +1365,7 @@ function showVehicleFicha(id, tab) {
     <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
       <div style="background:var(--bg3);border-radius:var(--radius-lg);padding:14px 18px;text-align:center;border:1px solid var(--border)">
         <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--accent)">${escapeHtml(v.code)}</div>
-        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">${escapeHtml(v.plate)}</div>
+        <div style="margin-top:4px">${uiPatente(v.plate)}</div>
       </div>
       <div style="flex:1">
         <div style="font-size:16px;font-weight:600;color:var(--text)">${escapeHtml(v.brand)} ${escapeHtml(v.model)} · ${v.year}</div>
@@ -5548,12 +5553,12 @@ function renderWorkOrders() {
       <div class="kpi-card">
         <div class="kpi-label">OT abiertas</div>
         <div class="kpi-value">${open.length}</div>
-        <div class="kpi-trend">requieren atención</div>
+        <div class="kpi-trend">${open.filter(o => o.priority === 'Urgente').length} urgentes</div>
       </div>
       <div class="kpi-card info">
         <div class="kpi-label">En proceso</div>
         <div class="kpi-value info">${inProc.length}</div>
-        <div class="kpi-trend">en ejecución activa</div>
+        <div class="kpi-trend">en el taller ahora</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Esperando</div>
@@ -5568,7 +5573,7 @@ function renderWorkOrders() {
     </div>
 
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input id="ot-search" type="text" placeholder="Buscar ID, vehículo, descripción..." value="${App.otTable.search}"
+      <input id="ot-search" type="text" placeholder="Buscar OT, vehículo o trabajo" value="${App.otTable.search}"
         oninput="App.otTable.search=this.value;_otRenderRows()"
         style="flex:1;min-width:200px;max-width:320px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px">
 
@@ -5711,11 +5716,6 @@ function _otRenderRow(o) {
     'Normal':   'var(--border2)', 'Baja':   'var(--border2)',
   }[o.priority] || 'var(--border2)';
 
-  const progress = _otProgress(o.status);
-  const progColor = o.status === 'Cerrada' ? 'var(--ok)' :
-                    o.status === 'En proceso' ? 'var(--info)' :
-                    (o.status||'').includes('Esperando') ? 'var(--warn)' : 'var(--text3)';
-
   const totalCost = (parseFloat(o.parts_cost)||0);
   const isClosed = o.status === 'Cerrada';
 
@@ -5734,7 +5734,7 @@ function _otRenderRow(o) {
 
   return `<tr style="--prio:${priorityBar}">
     <td data-label="OT" class="ot-id"><b>${escapeHtml(o.id||'—')}</b><small>${fechaCorta(o.opened)}</small></td>
-    <td data-label="Vehículo" class="ot-veh"><b>${escapeHtml(o.vehicle||'—')}</b><small>${escapeHtml(o.plate||'—')}</small></td>
+    <td data-label="Vehículo" class="ot-veh"><b>${escapeHtml(o.vehicle||'—')}</b>${uiPatente(o.plate)}</td>
     <td data-label="Trabajo" class="ot-trabajo">
       <div>${escapeHtml(desc.substring(0,80))}${desc.length>80?'…':''}</div>
       <small>${[escapeHtml(o.type||''), personas].filter(Boolean).join(' · ')}</small>
@@ -5745,7 +5745,6 @@ function _otRenderRow(o) {
           ${statusOpts.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
         </select>
       ` : `<span class="badge ${isClosed?'badge-ok':(o.status||'').includes('Esperando')?'badge-warn':o.status==='En proceso'?'badge-info':'badge-gray'}">${escapeHtml(o.status||'—')}</span>`}
-      <div class="ot-prog" title="Avance: ${progress}%"><div style="background:${progColor};width:${progress}%"></div></div>
     </td>
     <td data-label="Prioridad">
       ${canEdit ? `
@@ -5768,19 +5767,6 @@ function _otRenderRow(o) {
       </div>
     </td>
   </tr>`;
-}
-
-// Calcula % de progreso según status
-function _otProgress(status) {
-  const map = {
-    'Pendiente': 0,
-    'Asignada': 15,
-    'Esperando repuesto': 30,
-    'Esperando tercerizado': 30,
-    'En proceso': 60,
-    'Cerrada': 100,
-  };
-  return map[status] ?? 10;
 }
 
 // Inline edit: cambiar un campo vía API sin abrir modal

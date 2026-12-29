@@ -161,6 +161,7 @@ module.exports = [
         userHasRole: 'readonly', todayISO: 'readonly', File: 'readonly',
         // Funciones que viven en otros módulos y se llaman por el global,
         // porque quien las invoca es un onclick= del HTML generado.
+        uiPatente: 'readonly', uiIcon: 'readonly',
         renderTesoreriaPanelInline: 'readonly', abrirModalRecepciones: 'readonly',
         abrirModalFacturas: 'readonly', actualizarPreviewFacturaIVA: 'readonly',
         openFuelLoadModal: 'readonly', updateFuelPlaceOpts: 'readonly',

@@ -44,7 +44,7 @@ function renderDocuments() {
             const days = Math.ceil((new Date(d.expiry)-new Date())/86400000);
             const tipoLabel = d.isUser ? 'Chofer' : 'Vehículo';
             return `<tr>
-              <td class="td-main">${escapeHtml(d.vehicle || '—')}<small class="td-sub">${tipoLabel}${d.plate && d.plate !== '—' ? ' · ' + escapeHtml(d.plate) : ''}</small></td>
+              <td class="td-main">${escapeHtml(d.vehicle || '—')}<small class="td-sub">${tipoLabel}</small>${d.plate && d.plate !== '—' ? uiPatente(d.plate) : ''}</td>
               <td>${escapeHtml(d.type)}</td>
               <td class="td-mono">${window.fechaCorta(d.expiry)}</td>
               <td class="td-mono" style="color:var(--${d.status==='danger'?'danger':d.status==='warn'?'warn':'ok'})">

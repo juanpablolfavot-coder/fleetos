@@ -6,7 +6,7 @@
   <title>Expreso Biletta — FleetOS</title>
 
   <!-- PWA: instalable como app desde el celular -->
-  <meta name="theme-color" content="#142331">
+  <meta name="theme-color" content="#1d1f21">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=1">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=1">
@@ -149,25 +149,22 @@ html, body {
 .page { padding: 24px; display: none; overflow: visible; }
 .page.active { display: block !important; overflow: visible; }
 </style>
-  <link rel="stylesheet" href="css/modern.css?v=3">
+  <link rel="stylesheet" href="css/modern.css?v=4">
 </head>
 <body>
 
 <div class="login-screen" id="login-screen">
+  <div class="login-foto" role="img" aria-label="Camión de Expreso Biletta en ruta"></div>
   <div class="login-box">
     <div class="login-logo">
-      <div class="login-logo-mark">EB</div>
-      <div>
-        <div class="login-logo-text">Expreso Biletta</div>
-        <div class="login-logo-sub">Sistema de gestión de flota pesada</div>
-      </div>
+      <img src="/images/logo-biletta.png" alt="Expreso Biletta" width="330" height="106">
     </div>
     <div class="login-title" id="auth-title">Iniciar sesión</div>
-    <div class="login-sub" id="auth-sub">Ingresá con tu email y contraseña.</div>
+    <div class="login-sub" id="auth-sub">Gestión de flota de Expreso Biletta</div>
     <form id="login-form" class="login-form" onsubmit="doLogin();return false;" autocomplete="on">
       <div style="margin-bottom:14px">
         <label class="form-label" for="login-email">Email</label>
-        <input class="form-input" type="email" id="login-email" autocomplete="email" placeholder="admin@fleetos.com">
+        <input class="form-input" type="email" id="login-email" autocomplete="email" placeholder="nombre@empresa.com">
       </div>
       <div style="margin-bottom:6px">
         <label class="form-label" for="login-password">Contraseña</label>
@@ -195,12 +192,12 @@ html, body {
       <div id="reg-error" style="color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px"></div>
       <div id="reg-success" style="color:var(--ok);font-size:12px;min-height:18px;margin-bottom:8px;display:none"></div>
     </form>
-    <button class="btn-login" id="btn-login" onclick="doLogin()">Ingresar al sistema</button>
+    <button class="btn-login" id="btn-login" onclick="doLogin()">Ingresar</button>
     <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--text3)">
       <span id="auth-toggle-text">¿Sos chofer y no tenés cuenta?</span>
       <a href="#" id="auth-toggle-link" onclick="toggleAuthMode(event)" style="color:var(--accent);text-decoration:none;margin-left:4px;font-weight:500">Registrate acá</a>
     </div>
-    <div class="login-footer">Expreso Biletta · FleetOS v2.0</div>
+    <div class="login-footer">FleetOS v2.0</div>
   </div>
 </div>
 
@@ -306,7 +303,7 @@ html, body {
 <script src="js/timezone.js?v=dev"></script>
 <script src="js/roles.js?v=dev"></script>
 <script src="js/app.js?v=dev"></script>
-<script src="js/ui-shell.js?v=2"></script>
+<script src="js/ui-shell.js?v=3"></script>
 <!-- ES modules nuevos (Fase 3). En dev el navegador los carga nativo; el build
      los bundlea con esbuild y el server reemplaza este tag por el bundle. -->
 <script type="module" src="js/modules/index.mjs?v=1"></script>
