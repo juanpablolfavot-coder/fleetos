@@ -343,13 +343,13 @@ td.num, .unidad { white-space: nowrap; }
 .form-input:focus, .form-select:focus, .form-textarea:focus { box-shadow: 0 0 0 3px rgba(199,66,6,.14); }
 .btn-primary { box-shadow: none; }
 
-/* ── Ingreso: la lona del camión con el emblema, y sus correas abajo ── */
+/* ── Ingreso: en la computadora, la lona naranja con el emblema; en el celular,
+      solo el logo, para que no aparezca dos veces. ── */
 .login-screen { display: grid; grid-template-columns: minmax(0,3fr) minmax(400px,2fr); align-items: stretch; padding: 0; background: #fff; }
 .login-screen[style*="none"] { display: none; }
 
 .login-lona { position: relative; overflow: hidden; background: var(--naranja); }
-.login-lona svg { position: absolute; left: 12%; top: -6%; height: 100%; width: auto; fill: #fff; }
-.login-lona::after { content: ""; position: absolute; inset: auto 0 0; height: 104px; background: linear-gradient(var(--tinta), var(--tinta)) 0 100% / 100% 28px no-repeat, repeating-linear-gradient(90deg, transparent 0 40px, var(--tinta) 40px 50px, transparent 50px 88px); }
+.login-lona svg { position: absolute; left: 50%; top: 50%; height: 62%; width: auto; transform: translate(-50%,-50%); fill: #fff; }
 .login-box { max-width: 392px; margin: auto; padding: 32px 24px; border: 0; border-radius: 0; box-shadow: none; }
 .login-logo { margin-bottom: 40px; }
 .login-logo img { display: block; width: 190px; height: auto; }
@@ -358,15 +358,11 @@ td.num, .unidad { white-space: nowrap; }
 .login-box .form-input { min-height: 44px; font-size: 16px; }
 .btn-login { min-height: 44px; font-family: var(--font); transition: background-color .15s ease, transform 160ms var(--ease-out); }
 @media (max-width: 900px) {
-  .login-screen { grid-template-columns: minmax(0,1fr); grid-template-rows: 26vh 1fr; }
-  .login-lona svg { left: 24px; top: 20px; height: 88%; }
-  .login-lona::after { height: 48px; background-size: 100% 12px, auto; }
-  .login-box { margin: 0 auto; }
-  .login-logo { margin-bottom: 24px; }
+  .login-screen { grid-template-columns: minmax(0,1fr); align-items: start; border-top: 8px solid var(--naranja); }
+  .login-lona { display: none; }
+  .login-box { margin: 0 auto; padding-top: 48px; }
+  .login-logo { margin-bottom: 40px; }
 }
-
-/* ── Movimiento: respuesta al apretar, y nada que se mueva porque sí ── */
-.btn { transition: background-color .15s ease, border-color .15s ease, transform 160ms var(--ease-out); }
 .btn:active, .btn-login:active, .home-acceso:active { transform: scale(.97); }
 .unidad-patio:active { background: var(--bg4); }
 .attention-row:active, .fila-actividad:active { background: var(--bg4); }
