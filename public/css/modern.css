@@ -6,7 +6,7 @@
   --accent: #c74206; --accent2: #a93404;
   /* Estados: legibles sobre blanco (contraste de 4,5 o más). El amarillo es ocre
      para no confundirse con el naranja de la marca, que queda para acciones. */
-  --ok: #15803d; --warn: #8a5a00; --danger: #c81e1e; --info: #0e7490;
+  --ok: #137539; --warn: #8a5a00; --danger: #c81e1e; --info: #0e7490;
   --warn-bg: rgba(202,138,4,.13);
   --radius: 8px; --radius-lg: 12px;
   --shadow: none;
@@ -390,3 +390,30 @@ td.num, .unidad { white-space: nowrap; }
 .modal .modal-header { border-radius: 13px 13px 0 0; }
 .modal .modal-footer { border-radius: 0 0 13px 13px; flex-wrap: wrap; }
 @media (max-width: 600px) { .modal-overlay.open.open { padding: 12px !important; } .modal-overlay.open .modal.modal { width: 100% !important; } }
+
+/* ── Arreglos de la crítica de diseño ── */
+::placeholder { color: var(--text3); opacity: 1; }
+.sidebar .user-info .user-role { font-size: 12px; }
+.modal:focus { outline: none; }
+button.alert-row, button.fila-actividad { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.fila-actividad { background: none; border-width: 1px 0 0; border-radius: 0; }
+button.fleet-unit { width: 100%; }
+@media (max-width: 600px) {
+  .solo-pc { display: none !important; }
+  .fleet-unit.fleet-unit { font-size: 12px !important; min-height: 44px; }
+  .fleet-grid { grid-template-columns: repeat(auto-fill,minmax(58px,1fr)); }
+  button.alert-row, button.fila-actividad { min-height: 44px; }
+  /* Tablas cortas del panel: cada fila es un renglón de lista, sin tarjeta propia. */
+  .lista-cel, .lista-cel tbody { display: block; width: 100%; min-width: 0 !important; }
+  .lista-cel thead { display: none; }
+  .lista-cel tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+  .lista-cel tbody tr:first-child { border-top: 0; }
+  .lista-cel tbody td { padding: 0 !important; border: 0; white-space: normal; }
+  .lista-cel tbody td:nth-child(even) { text-align: right; }
+  .lista-cargas tbody tr { grid-template-columns: 42px minmax(0,1fr) auto auto auto; gap: 8px; }
+  .lista-cargas tbody td:nth-child(even) { text-align: left; }
+  .lista-cargas tbody td:nth-child(5), .lista-cargas tbody tr:nth-child(n+9) { display: none; }
+  /* Las filas ya son tarjetas: la caja de afuera sobra. */
+  .page .card:has(> .table-wrap > .responsive-records), #ot-table-wrap.card, #ot-table-wrap > div { padding: 0 !important; border: 0 !important; background: none !important; }
+  .page .card:has(> .table-wrap > .responsive-records) .responsive-records tbody tr, #ot-table.responsive-records tbody tr { margin: 8px 0; }
+}
