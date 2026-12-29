@@ -64,11 +64,11 @@ function diaDe(iso) {
 
 function tarjetas(items) {
   return `
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+    <div class="kpi-row" style="margin-bottom:20px">
       ${items.map(([label, valor, color]) => `
-        <div class="card card-sm" style="flex:1 1 120px;min-width:120px;text-align:center">
-          <div style="font-size:24px;font-weight:800;color:${color};line-height:1.15">${valor}</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:2px">${label}</div>
+        <div class="kpi-card">
+          <div class="kpi-label">${label}</div>
+          <div class="kpi-value" style="color:${color}">${valor}</div>
         </div>`).join('')}
     </div>`;
 }

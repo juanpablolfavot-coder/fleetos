@@ -76,45 +76,6 @@ function refreshModernNav() {
   }).join('') + `<button type="button" data-menu-toggle aria-controls="main-navigation" aria-expanded="false" onclick="uiToggleMenu()">${uiIcon('more')}<span>Más</span></button>`;
 }
 
-// ── Intro: el camión de Expreso Biletta cruza la pantalla al abrir la app ─────
-// Reproduce los primeros 3 s de public/videos/camion-intro.mp4 a pantalla completa
-// (silencioso) y se funde solo. Una vez por sesión del navegador; se puede saltar
-// con un clic o con Escape; se omite si el sistema pide menos animaciones o si
-// el navegador bloquea la reproducción automática.
-function uiVideoIntro() {
-  if (document.getElementById('video-intro')) return;
-  try { if (sessionStorage.getItem('fleetos-intro')) return; } catch (_) {}
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const layer = document.createElement('div');
-  layer.id = 'video-intro';
-  layer.className = 'video-intro';
-  layer.innerHTML = `
-    <video class="video-intro-media" src="/videos/camion-intro.mp4" muted playsinline autoplay preload="auto" aria-label="Camión de Expreso Biletta en ruta"></video>
-    <button type="button" class="video-intro-skip">Saltar ›</button>`;
-  document.body.appendChild(layer);
-  const video = layer.querySelector('video');
-  let closing = false;
-  const close = () => {
-    if (closing) return; closing = true;
-    try { sessionStorage.setItem('fleetos-intro', '1'); } catch (_) {}
-    layer.classList.add('is-leaving');
-    setTimeout(() => layer.remove(), 650);
-    document.removeEventListener('keydown', onKey);
-  };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
-  layer.addEventListener('click', close);
-  // Se muestra 3 segundos del video (el clip dura 8) y se funde.
-  const INTRO_SEGUNDOS = 3;
-  video.addEventListener('timeupdate', () => { if (video.currentTime >= INTRO_SEGUNDOS) close(); });
-  video.addEventListener('ended', close);
-  video.addEventListener('error', close);
-  video.addEventListener('playing', () => layer.classList.add('is-playing'), { once: true });
-  const p = video.play();
-  if (p && p.catch) p.catch(close);   // autoplay bloqueado → no molestar
-  setTimeout(close, 7000);            // red de seguridad si el video no arranca
-}
-
 // Patente dibujada como la chapa: Mercosur (AB123CD) blanca con franja azul y
 // la anterior (ABC123) negra. Lo que no tiene formato de patente (un código
 // interno de autoelevador, un "—") se muestra como texto común.
@@ -145,7 +106,9 @@ function uiHeading(title, subtitle) {
 
 // Toda la fila es el botón: en el celular se toca cualquier parte.
 function uiAttentionRow(icon, title, detail, page, action, tone = 'danger') {
-  return `<button type="button" class="attention-row" data-tone="${tone}" onclick="navigate('${page}')"><span class="attention-icon">${uiIcon(icon)}</span><span class="attention-texto"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span><span class="attention-accion">${escapeHtml(action)} <span aria-hidden="true">→</span></span></button>`;
+  // "7 mantenimientos vencidos": la cantidad va adelante, grande.
+  const [, n, texto] = title.match(/^(\d+) (.+)$/) || [null, '', title];
+  return `<button type="button" class="attention-row" data-tone="${tone}" onclick="navigate('${page}')"><span class="attention-n">${n || uiIcon(icon)}</span> <span class="attention-texto"><strong>${escapeHtml(texto)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span><span class="attention-accion">${escapeHtml(action)} <span aria-hidden="true">→</span></span></button>`;
 }
 
 // Una sola regla para "puede salir": estado mecánico, papeles al día y ningún
@@ -159,13 +122,52 @@ function uiNoPuedeSalir(v) {
   return motivos;
 }
 
-// Todas las unidades que hoy no pueden salir, cada una con su motivo.
-function _homeFueraDeServicio(vehiculos) {
-  const paradas = vehiculos.map(v => ({ v, motivos: uiNoPuedeSalir(v) })).filter(x => x.motivos.length);
-  if (!paradas.length) return '';
-  const fila = ({ v, motivos }) => `<li>${uiPatente(v.plate)}<span><strong>${escapeHtml(v.code || '')}</strong><small>${escapeHtml([v.brand, v.model].filter(x => x && x !== '—').join(' '))}</small></span><em>${motivos.map(m => `<span>${escapeHtml(m)}</span>`).join('')}</em></li>`;
-  const resto = paradas.slice(6);
-  return `<section class="attention-panel"><h2>${paradas.length === 1 ? 'Una unidad no puede' : `${paradas.length} unidades no pueden`} salir hoy</h2><ul class="lista-unidades">${paradas.slice(0, 6).map(fila).join('')}</ul>${resto.length ? `<details class="lista-resto"><summary>Ver ${resto.length === 1 ? 'la otra' : `las otras ${resto.length}`}</summary><ul class="lista-unidades">${resto.map(fila).join('')}</ul></details>` : ''}</section>`;
+// Silueta de cada unidad según su tipo, con el número pintado en la lona. La lona
+// naranja quiere decir que puede salir; en blanco, que está parada.
+function _uiSilueta(v, parada) {
+  const tinta = '#161616', lona = parada ? '#fff' : '#f4600f';
+  const caja = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lona}" stroke="${tinta}" stroke-width="1.4"/>`;
+  const ruedas = xs => xs.map(x => `<circle cx="${x}" cy="38" r="5.200" fill="${tinta}"/><circle cx="${x}" cy="38" r="1.800" fill="#fff"/>`).join('');
+  const cabina = x => `<path d="M${x} 9h20l9 12v11h-29z" fill="#fff" stroke="${tinta}" stroke-width="1.4"/><path d="M${x + 11} 12h8l6 8.500h-14z" fill="${tinta}"/>`;
+  const piso = (x, w) => `<rect x="${x}" y="31" width="${w}" height="4" fill="${tinta}"/>`;
+  const tipo = String(v.type || '').toLowerCase();
+  let dibujo, centro, ancho;
+  if (/semi|acoplado/.test(tipo)) { dibujo = caja(1, 3, 104, 28) + piso(1, 104) + ruedas([14, 25, 36]); centro = 53; ancho = 96; }
+  else if (/utilitario|furg/.test(tipo)) { dibujo = `<path d="M1 7h62l16 12 10 3v11H1z" fill="${lona}" stroke="${tinta}" stroke-width="1.4"/><path d="M58 10h4l11 9H58z" fill="${tinta}"/>` + ruedas([18, 72]); centro = 29; ancho = 52; }
+  else if (/tractor/.test(tipo) || !tipo) { dibujo = caja(1, 3, 90, 28) + piso(1, 118) + cabina(96) + ruedas([14, 25, 36, 85, 117]); centro = 46; ancho = 82; }
+  else if (/cami/.test(tipo)) { dibujo = caja(1, 3, 62, 28) + piso(1, 90) + cabina(68) + ruedas([14, 25, 89]); centro = 32; ancho = 54; }
+  else { dibujo = caja(1, 3, 74, 30); centro = 38; ancho = 66; } // autoelevador, moto y lo que se agregue
+  const codigo = String(v.code || '').trim();
+  const numero = (codigo.match(/^[A-Za-z]+[-\s]?(\d+)$/) || [null, codigo])[1];
+  const letra = Math.min(16, Math.floor(ancho / Math.max(1, numero.length) / 0.78 * 10) / 10);
+  return `<svg viewBox="0 0 132 46" aria-hidden="true">${dibujo}<text x="${centro}" y="${17 + letra * 0.36}" text-anchor="middle" font-size="${letra}" fill="${tinta}">${escapeHtml(numero)}</text></svg>`;
+}
+
+function uiAbrirUnidad(code) { navigate('fleet'); setTimeout(() => filterVehicle(code), 100); }
+
+// El número del día: cuántas unidades pueden salir.
+function uiPatioTitulo(vehiculos) {
+  const n = vehiculos.filter(v => !uiNoPuedeSalir(v).length).length;
+  return `<header class="patio-titulo"><h2><b>${n}</b> <span>de ${vehiculos.length} unidades<br>${n === 1 ? 'puede' : 'pueden'} salir hoy</span></h2><p>${escapeHtml(uiFechaHoy())}</p></header>`;
+}
+
+// El patio: toda la flota de un vistazo, y en cada parada el motivo.
+function uiPatio(vehiculos) {
+  if (!vehiculos.length) return '';
+  const abre = uiAllowed('fleet');
+  const denso = vehiculos.length > 32;
+  const unidad = v => {
+    const motivos = uiNoPuedeSalir(v);
+    const alerta = !motivos.length && v.status === 'warn';
+    const pie = motivos.length ? motivos.map(escapeHtml).join('<br>') : alerta ? 'Con alerta' : escapeHtml(v.plate || '');
+    const nombre = [v.code, v.brand, v.model].filter(x => x && x !== '—').join(' ');
+    const clase = `unidad-patio${motivos.length ? ' parada' : alerta ? ' alerta' : ''}`;
+    const dentro = `${_uiSilueta(v, motivos.length > 0)}<span class="solo-lector">${escapeHtml(nombre)}, ${motivos.length ? 'no puede salir:' : 'puede salir.'}</span><small>${pie}</small>`;
+    return `<li>${abre ? `<button type="button" class="${clase}" data-code="${escapeHtml(v.code || '')}" title="${escapeHtml(nombre)}" onclick="uiAbrirUnidad(this.dataset.code)">${dentro}</button>` : `<div class="${clase}" title="${escapeHtml(nombre)}">${dentro}</div>`}</li>`;
+  };
+  const listas = vehiculos.filter(v => !uiNoPuedeSalir(v).length).length;
+  return `<ul class="patio${denso ? ' denso' : ''}" aria-label="Unidades">${vehiculos.map(unidad).join('')}</ul>`
+    + (denso && listas ? `<button type="button" class="enlace patio-ver" onclick="this.previousElementSibling.classList.add('abierto');this.remove()">Ver las ${listas} que pueden salir</button>` : '');
 }
 
 // Filtros plegados en el celular. En la computadora el botón no existe. Se
@@ -199,29 +201,23 @@ function renderModernHome() {
   const maintenance = maintResumen();
   const vehiculos = App.data.vehicles || [];
   const veFlota = (uiAllowed('fleet') || uiAllowed('dashboard')) && App.currentUser?.role !== 'chofer' && vehiculos.length > 0;
-  const operativas = vehiculos.filter(v => !uiNoPuedeSalir(v).length).length;
   const nombre = (App.currentUser?.name || '').split(' ')[0];
   // El título es el dato del día. Quien no ve la flota recibe su saludo.
   const titulo = veFlota
-    ? `<h2><b>${operativas}</b> de ${vehiculos.length} unidades pueden salir hoy</h2>`
-    : `<h2>Hola, ${escapeHtml(nombre)}</h2>`;
+    ? uiPatioTitulo(vehiculos)
+    : `<header class="patio-titulo"><h2><span>Hola, ${escapeHtml(nombre)}</span></h2><p>${escapeHtml(uiFechaHoy())}</p></header>`;
   const attention = pending.length
     ? `<section class="attention-panel"><h2>Para resolver</h2><div class="attention-lista">${pending.map(p => uiAttentionRow(p.nav, `${p.n} ${p.texto}`, p.detalle || '', p.nav, 'Ver', p.tone)).join('')}</div></section>`
     : '';
-  const paradas = veFlota ? _homeFueraDeServicio(vehiculos) : '';
   const accesos = _homeAccesos(modules);
   root.innerHTML = `
-    <section class="home-welcome"><div class="home-copy"><p>${escapeHtml(uiFechaHoy())}</p>${titulo}${uiAllowed('dashboard') ? '<button class="btn btn-primary" onclick="navigate(\'dashboard\')">Ver panel ejecutivo</button>' : ''}</div><figure class="home-truck"><video src="/videos/inicio-portada.mp4" poster="/images/portada-final.jpg" muted playsinline autoplay preload="auto" width="1280" height="720" aria-label="Camión de Expreso Biletta"></video></figure></section>
-    ${attention || paradas ? `<div class="home-columnas${attention && paradas ? '' : ' una'}">${attention}${paradas}</div>` : ''}
+    ${titulo}
+    ${veFlota ? uiPatio(vehiculos) : ''}
+    ${attention}
     ${uiAllowed('maintenance') && !maintenance.disponible ? '<p class="card">No se pudieron cargar los planes. Los pendientes de mantenimiento no están confirmados.</p>' : ''}
     ${accesos.html ? `<section class="home-seccion${accesos.fueraDelMenu ? '' : ' solo-celular'}"><h2 class="section-title">Accesos</h2><div class="home-shortcuts">${accesos.html}</div></section>` : ''}
     ${App.currentUser?.role === 'dueno' ? '<section class="home-notifications"><div><strong>Alertas de velocidad en este dispositivo</strong><p>Llegan aunque la app esté cerrada. En iPhone, agregá primero FleetOS a la pantalla de inicio.</p></div><div class="home-notifications-actions"><button class="btn btn-secondary" id="btn-speed-alerts" onclick="enableSpeedAlerts()">Activar alertas de velocidad</button><button class="btn btn-secondary" id="btn-speed-test" onclick="probarNotificacion()" style="display:none" title="Manda una notificación de prueba a este dispositivo">Probar notificación</button></div></section>' : ''}`;
   if (App.currentUser?.role === 'dueno') _refreshSpeedAlertBtn();
-  // El video se reproduce una sola vez y queda en el último cuadro.
-  // Con "reducir movimiento" no se anima: se ve directamente el cuadro final (el poster).
-  const hero = root.querySelector('.home-truck video');
-  if (!hero) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { hero.removeAttribute('autoplay'); hero.pause(); return; }
 }
 
 // Etiquetas para transformar las tablas largas en tarjetas en pantallas chicas.

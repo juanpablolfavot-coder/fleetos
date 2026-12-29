@@ -217,7 +217,7 @@
     const pendiente = parseFloat(el.dataset.pendiente || 0) || 0;
     const excede = pendiente > 0.01 && total > pendiente * 1.01;
     el.innerHTML = `Total con IVA: <strong>$${fmt(total)}</strong> <span style="color:#64748b">(neto $${fmt(neto)} + IVA ${fmt(iva)}%)</span>`
-      + (excede ? `<div style="margin-top:8px;color:#fca5a5;font-size:12px">⚠ El total con IVA ($${fmt(total)}) supera lo pendiente de la OC ($${fmt(pendiente)}). ¿Cargaste el <b>total con IVA</b> en "Importe neto" en vez del <b>neto</b>?</div>` : '');
+      + (excede ? `<div style="margin-top:8px;color:#fca5a5;font-size:12px">El total con IVA ($${fmt(total)}) supera lo pendiente de la OC ($${fmt(pendiente)}). ¿Cargaste el <b>total con IVA</b> en "Importe neto" en vez del <b>neto</b>?</div>` : '');
   };
 
   // ─────────────────────────────────────────────────────────

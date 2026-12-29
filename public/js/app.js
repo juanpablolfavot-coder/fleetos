@@ -548,7 +548,6 @@ function stockBajoMinimo() {
 function renderDashboard() {
   const v = App.data.vehicles || [];
   const ok = v.filter(x=>x.status==='ok').length;
-  const puedenSalir = v.filter(x => !uiNoPuedeSalir(x).length).length;
   const taller = v.filter(x=>x.status==='taller').length;
   const detenida = v.filter(x=>x.status==='detenida').length;
   const warn = v.filter(x=>x.status==='warn').length;
@@ -684,7 +683,7 @@ function renderDashboard() {
 
   // ═══ HTML DEL PANEL ═══
   document.getElementById('page-dashboard').innerHTML = `
-    ${uiHeading(`${puedenSalir} de ${v.length} unidades pueden salir hoy`, uiFechaHoy())}
+    ${uiPatioTitulo(v)}
     ${_dashQuickAccess()}
 
     <!-- 3. KPIs: "puede salir" (estado mecánico) es una cosa; "al día en papeles
@@ -716,7 +715,7 @@ function renderDashboard() {
       ${!mant.disponible ? uiAttentionRow('maintenance', 'Mantenimiento no disponible', 'No se pudo consultar el estado. Reintentá desde Mantenimiento.', 'maintenance', 'Revisar planes') : ''}
       ${pendientes.map(p => uiAttentionRow(p.icon, p.titulo, p.detalle, p.page, p.accion, p.tone)).join('')}
     </section>
-    ${_homeFueraDeServicio(v)}
+    ${uiPatio(v)}
     <details class="command-summary"><summary>Compras, stock y pagos · ver indicadores</summary><div class="command-tiles">
         ${tiles.map(x => cmdTile({ ...x.t, tone: x.tone })).join('')}
         ${verPagos ? cmdTile({ label:'Pagos vencidos',       value:'…', sub:'facturas atrasadas', tone:'danger', id:'cmd-pag-vencidos' }) : ''}
@@ -725,19 +724,10 @@ function renderDashboard() {
       </div>
     </details>
 
-    <!-- 2. Detalle de alertas + mapa de flota -->
-    <div class="two-col" style="margin-bottom:16px">
-      <div class="card ${hayOtrasAlertas ? '' : 'solo-pc'}">
-        <div class="card-title">Alertas activas</div>
-        <div id="dash-alerts" style="max-height:300px;overflow-y:auto"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Estado de la flota</div>
-        <div class="fleet-grid" id="fleet-grid-mini"></div>
-        <div style="display:flex;gap:12px;font-size:11px;color:var(--text3);font-family:var(--mono);flex-wrap:wrap">
-          <span><i class="dot"></i> Operativa</span><span><i class="dot dot-ralenti"></i> Con alerta</span><span><i class="dot dot-sin_reportar"></i> En taller o detenida</span>
-        </div>
-      </div>
+    <!-- 2. Detalle de alertas -->
+    <div class="card ${hayOtrasAlertas ? '' : 'solo-pc'}" style="margin-bottom:16px">
+      <div class="card-title">Alertas activas</div>
+      <div id="dash-alerts" style="max-height:300px;overflow-y:auto"></div>
     </div>
 
     <!-- BLOQUE 3: NÚMEROS DEL MES -->
@@ -807,19 +797,6 @@ function renderDashboard() {
       <div id="dash-daily-activity"></div>
     </div>
   `;
-
-  // ═══ FLEET GRID ═══
-  const grid = document.getElementById('fleet-grid-mini');
-  v.forEach(vc => {
-    const cls = {ok:'ok',warn:'warn',taller:'warn',detenida:'danger',inactiva:'off'}[vc.status]||'ok';
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = `fleet-unit ${cls}`;
-    el.textContent = vc.code;
-    el.title = `${escapeHtml(vc.code)} — ${escapeHtml(vc.brand||'')} ${escapeHtml(vc.model||'')} — ${{ok:'Operativa',warn:'Con alerta',taller:'En taller',detenida:'Detenida',inactiva:'Inactiva'}[vc.status]||''}`;
-    el.addEventListener('click', () => { navigate('fleet'); setTimeout(()=>filterVehicle(vc.code),100); });
-    grid.appendChild(el);
-  });
 
   // ═══ ALERTAS ═══
   const alertsEl = document.getElementById('dash-alerts');
@@ -1587,8 +1564,8 @@ function showVehicleFicha(id, tab) {
             <td class="td-mono">${(Number(f.km)||0).toLocaleString('es-AR')} ${vehicleMeasureUnit(v)}</td>
             <td class="td-mono">${(() => {
               if (f.fuel_type === 'urea' || f.km_tramo == null || !(f.liters > 0)) return '—';
-              if (f.km_tramo <= 0) return '<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">⚠ odóm.</span>';
-              if (f.km_tramo > 20000) return '<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">⚠ salto</span>';
+              if (f.km_tramo <= 0) return '<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">odóm.</span>';
+              if (f.km_tramo > 20000) return '<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">salto</span>';
               if (isAutoelevador(v)) return `${(f.liters / f.km_tramo).toFixed(1)} L/h<div style="font-size:10px;color:var(--text3)">${f.km_tramo.toLocaleString('es-AR')} h</div>`;
               const kml = f.km_tramo / f.liters;
               const color = kml >= 3 ? 'var(--ok)' : (kml >= 2 ? 'var(--warn)' : 'var(--danger)');
@@ -1616,7 +1593,7 @@ function showVehicleFicha(id, tab) {
 async function confirmBajaVehiculo(id, code) {
   openModal('Dar de baja — ' + code, `
     <div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius);padding:16px;margin-bottom:16px">
-      <div style="font-weight:600;color:var(--danger);margin-bottom:8px">⚠ Esta acción es irreversible</div>
+      <div style="font-weight:600;color:var(--danger);margin-bottom:8px">Esta acción es irreversible</div>
       <div style="font-size:13px;color:var(--text3)">La unidad <strong>${code}</strong> quedará inactiva y no aparecerá más en el sistema. Sus registros históricos se conservan.</div>
     </div>
     <div class="form-group">
@@ -2667,8 +2644,8 @@ function renderFuel() {
 
   document.getElementById('page-fuel').innerHTML = `
     <div class="kpi-row" style="margin-bottom:20px">
-      <div class="kpi-card ${gasoilClass}"><div class="kpi-label">${fuelTitlePrefix} gasoil</div><div class="kpi-value ${gasoilClass}">${tankLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${gasoilPct}% de capacidad (${tankCap.toLocaleString('es-AR')} L)${tankLevel<10000?' · ⚠ Pedir gasoil / cotizar compra':gasoilPct<20?' · ⚠ Solicitar reposición':''}</div></div>
-      <div class="kpi-card ${ureaClass}"><div class="kpi-label">${fuelTitlePrefix} urea</div><div class="kpi-value ${ureaClass}">${ureaLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${ureaPct}% de capacidad (${ureaCap.toLocaleString('es-AR')} L)${ureaPct<20?' · ⚠ Solicitar reposición':''}</div></div>
+      <div class="kpi-card ${gasoilClass}"><div class="kpi-label">${fuelTitlePrefix} gasoil</div><div class="kpi-value ${gasoilClass}">${tankLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${gasoilPct}% de capacidad (${tankCap.toLocaleString('es-AR')} L)${tankLevel<10000?' · Pedir gasoil / cotizar compra':gasoilPct<20?' · Solicitar reposición':''}</div></div>
+      <div class="kpi-card ${ureaClass}"><div class="kpi-label">${fuelTitlePrefix} urea</div><div class="kpi-value ${ureaClass}">${ureaLevel.toLocaleString('es-AR')} L</div><div class="kpi-trend">${ureaPct}% de capacidad (${ureaCap.toLocaleString('es-AR')} L)${ureaPct<20?' · Solicitar reposición':''}</div></div>
       <div class="kpi-card ok"><div class="kpi-label">Litros cargados hoy</div><div class="kpi-value ok">${litrosHoy.toLocaleString('es-AR')}</div><div class="kpi-trend">en ${_cargas(logsHoy.length)} · ${App.data.fuelLogs.length} total historial</div></div>
       ${(() => {
         // Mientras falta traer el historial completo, el promedio saldría de una
@@ -2686,7 +2663,7 @@ function renderFuel() {
           <div class="progress-bar"><div class="progress-fill" style="width:${gasoilPct}%;background:${gasoilPct<20?'var(--warn)':'var(--ok)'}"></div></div>
         </div>
         <div style="margin-bottom:14px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span ${ureaPct<20?'style="color:var(--warn)"':''}>Urea / AdBlue</span><span class="td-mono" ${ureaPct<20?'style="color:var(--warn)"':''}>${ureaLevel.toLocaleString('es-AR')} / ${ureaCap.toLocaleString('es-AR')} L ${ureaPct<20?'⚠':''}</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span ${ureaPct<20?'style="color:var(--warn)"':''}>Urea / AdBlue</span><span class="td-mono" ${ureaPct<20?'style="color:var(--warn)"':''}>${ureaLevel.toLocaleString('es-AR')} / ${ureaCap.toLocaleString('es-AR')} L ${ureaPct<20?'':''}</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:${ureaPct}%;background:${ureaPct<20?'var(--warn)':'var(--ok)'}"></div></div>
         </div>
         <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
@@ -2694,7 +2671,7 @@ function renderFuel() {
           ${_fuelPuedeEditarTickets(App.currentUser?.role) && !esGerenteSucursal ? `<button class="btn btn-secondary" onclick="openFuelRepriceModal()" title="Aplicar el precio correcto a cargas ya registradas desde cisterna">Corregir precios de cargas</button>` : ''}
           ${_fuelPuedeGestionarDespachos(App.currentUser?.role) ? `<button class="btn btn-secondary" onclick="openFuelDispatchModal()">Despacho interno</button>` : ''}
           ${esGerenteSucursal ? `<button class="btn btn-primary" onclick="openFuelLoadModal()">Cargar desde tanque de sucursal</button>` : ''}
-          ${_fuelPuedeVerificarTickets(App.currentUser?.role) ? `<button class="btn btn-warn" onclick="openVerificacionTickets()" style="background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:var(--warn)">Verificar tickets</button>` : ''}
+          ${_fuelPuedeVerificarTickets(App.currentUser?.role) ? `<button class="btn btn-secondary" onclick="openVerificacionTickets()">Verificar tickets</button>` : ''}
         </div>
         <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -2883,7 +2860,7 @@ function openFuelLoadModal() {
       <div class="form-group"><label class="form-label" id="fl-ppu-label">Precio por litro ($)</label><input class="form-input" type="number" placeholder="1250" id="fl-ppu" value="1250"></div>
     </div>
     <div id="fl-place-note" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--warn);margin-top:4px">
-      ⚠ Los litros se descontarán del stock de cisterna al confirmar.
+      Los litros se descontarán del stock de cisterna al confirmar.
     </div>
     <div class="form-group" id="fl-ticket-wrap" style="margin-top:10px">
       <label class="form-label">Foto del ticket <span style="color:var(--text3);font-weight:400">(opcional pero recomendado)</span></label>
@@ -3023,7 +3000,7 @@ async function updateFuelPlaceNote() {
       noteEl.innerHTML = `Los litros se descuentan de la cisterna · <strong>$${(precio).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}/L</strong>`;
     } else if (puedeVerPrecios) {
       if (ppuEl) { ppuEl.readOnly = false; ppuEl.style.opacity = '1'; ppuEl.style.cursor = ''; ppuEl.style.background = ''; }
-      noteEl.textContent = '⚠ Sin precio configurado en cisterna — compras debe actualizarlo. Se guarda sin precio hasta entonces.';
+      noteEl.textContent = 'Sin precio configurado en cisterna — compras debe actualizarlo. Se guarda sin precio hasta entonces.';
     } else {
       // Jefe mant / chofer: solo ven el mensaje informativo (sin precio)
       noteEl.innerHTML = _fuelIsGerenteSucursal() ? `Carga interna desde tanque de sucursal — se descuenta stock y se genera ticket interno.` : `Carga desde cisterna — los litros se descontarán del stock. El precio lo gestiona compras.`;
@@ -3860,7 +3837,7 @@ function openFuelRepriceModal(tankId, price) {
       <div class="form-group"><label class="form-label">Desde (opcional)</label><input class="form-input" type="date" id="frp-from"></div>
       <div class="form-group"><label class="form-label">Hasta (opcional)</label><input class="form-input" type="date" id="frp-to"></div>
     </div>
-    <div style="font-size:12px;color:var(--warn,#d97706)">⚠ Esta acción modifica cargas ya registradas. Queda asentada en auditoría.</div>
+    <div style="font-size:12px;color:var(--warn,#d97706)">Esta acción modifica cargas ya registradas. Queda asentada en auditoría.</div>
   `, [
     { label:'Aplicar a las cargas', cls:'btn-primary', fn: saveFuelReprice },
     { label:'Cancelar', cls:'btn-secondary', fn: closeModal }
@@ -3877,7 +3854,7 @@ async function saveFuelReprice() {
   const tank = (App.data.tanks || []).find(t => t.id === tank_id);
   const rango = from || to ? ` entre ${from || 'el inicio'} y ${to || 'hoy'}` : '';
   if (!from && !to) {
-    if (!confirm(`⚠ NO pusiste fechas: se va a cambiar el precio de TODAS las cargas históricas de ${tank?.location || 'la cisterna'}.\n\nSi solo querés corregir las últimas, cancelá y poné la fecha "Desde".\n\n¿Seguir igual?`)) return;
+    if (!confirm(`NO pusiste fechas: se va a cambiar el precio de TODAS las cargas históricas de ${tank?.location || 'la cisterna'}.\n\nSi solo querés corregir las últimas, cancelá y poné la fecha "Desde".\n\n¿Seguir igual?`)) return;
   }
   if (!confirm(`¿Aplicar $${ppu.toLocaleString('es-AR')}/L a las cargas de ${tank?.location || 'la cisterna'}${rango}?`)) return;
   const res = await apiFetch('/api/fuel/reprice', { method: 'POST', body: JSON.stringify({ tank_id, price_per_l: ppu, from, to }) });
@@ -4642,7 +4619,7 @@ function renderCosts() {
               evalCell = `<span class="badge badge-info" title="No se puede calcular el costo/hora: faltan lecturas de horómetro (revisá que carguen las horas reales)">s/d</span>`;
             } else if (conf.broken) {
               ckCell   = `<span style="font-weight:700;color:var(--warn)">${ckFmt}</span>`;
-              evalCell = `<span class="badge badge-warn" title="Consumo implícito de ${conf.impliedLh.toFixed(1)} L/h: la ventana de horas no representa el uso real. El costo/hora está probablemente inflado — revisá cómo se cargan las horas.">⚠ revisar carga</span>`;
+              evalCell = `<span class="badge badge-warn" title="Consumo implícito de ${conf.impliedLh.toFixed(1)} L/h: la ventana de horas no representa el uso real. El costo/hora está probablemente inflado — revisá cómo se cargan las horas.">revisar carga</span>`;
             } else {
               const ev = (avgForkNum>0 && ck>avgForkNum*1.25)?['danger','Alto']:(avgForkNum>0 && ck>avgForkNum)?['warn','Revisar']:['ok','Eficiente'];
               const lowMark = conf.low ? ` <span style="color:var(--warn)" title="Calculado con una sola ventana entre 2 cargas: confianza media">⚠</span>` : '';
@@ -5311,7 +5288,7 @@ function checkGasoilLowForCompras(force) {
   }
 
   const pct = cap > 0 ? Math.round(level / cap * 100) : 0;
-  openModal('⚠ Comprar gasoil', `
+  openModal('Comprar gasoil', `
     <div style="background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);border-left:4px solid var(--danger);border-radius:var(--radius);padding:16px;margin-bottom:14px">
       <div style="font-size:16px;font-weight:900;color:var(--danger);margin-bottom:6px">La cisterna de gasoil está debajo del mínimo</div>
       <div style="font-size:13px;color:var(--text2);line-height:1.5">
@@ -5434,7 +5411,7 @@ async function renderUsers() {
 }
 
 async function confirmDeleteUser(id, name) {
-  if (!confirm(`⚠ ¿Estás seguro que querés eliminar al usuario "${name}"?\n\nSi el usuario tiene historial en el sistema, se desactivará en vez de borrarse (para no perder el registro de lo que hizo).`)) return;
+  if (!confirm(`¿Estás seguro que querés eliminar al usuario "${name}"?\n\nSi el usuario tiene historial en el sistema, se desactivará en vez de borrarse (para no perder el registro de lo que hizo).`)) return;
   const res = await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
   if (!res.ok) { const e = await res.json(); showToast('error', e.error || 'Error al eliminar'); return; }
   const data = await res.json().catch(() => ({}));
@@ -5904,11 +5881,8 @@ function _otSort(key) {
 
 // Render de UNA fila (con inline edit en status y priority)
 function _otRenderRow(o) {
-  const priorityBar = {
-    'Urgente':  'var(--danger)', 'Crítica':'var(--danger)',
-    'Alta':     'var(--warn)',   'Media':  'var(--warn)',
-    'Normal':   'var(--border2)', 'Baja':   'var(--border2)',
-  }[o.priority] || 'var(--border2)';
+  // Solo lo urgente lleva marca: si la llevan todas, no se distingue ninguna.
+  const priorityBar = ['Urgente', 'Crítica'].includes(o.priority) ? 'var(--danger)' : 'transparent';
 
   const totalCost = (parseFloat(o.parts_cost)||0);
   const isClosed = o.status === 'Cerrada';
@@ -6218,7 +6192,7 @@ async function _renderDailyActivityInto(containerId) {
                 <td class="td-main">${c.vehicle_code||'—'}</td>
                 <td>${c.driver_name||'—'}</td>
                 <td class="td-mono">${c.km_at_check?.toLocaleString('es-AR')||'—'}</td>
-                <td><span class="badge ${c.all_ok?'badge-ok':'badge-warn'}">${c.all_ok?'✓ OK':'⚠ Con prob.'}</span></td>
+                <td><span class="badge ${c.all_ok?'badge-ok':'badge-warn'}">${c.all_ok?'✓ OK':'Con prob.'}</span></td>
                 <td style="font-size:11px;color:var(--text3)">${escapeHtml(c.observations?c.observations.substring(0,40)+'...':'—')}</td>
               </tr>`).join('')}</tbody>
             </table></div>`
@@ -6533,7 +6507,7 @@ function _otPopulateTarget(tipo, preselectedVehicle) {
 
     if (assets.length === 0) {
       select.innerHTML = `<option value="">— No hay ${label.textContent.toLowerCase()}s registrados —</option>`;
-      if (hint) hint.innerHTML = `<span style="color:var(--warn)">⚠️ Primero cargá activos en el módulo <b>Activos patrimoniales</b>. <a href="#" onclick="closeModal();navigate('assets');return false" style="color:var(--accent)">Ir al módulo →</a></span>`;
+      if (hint) hint.innerHTML = `<span style="color:var(--warn)">Primero cargá activos en el módulo <b>Activos patrimoniales</b>. <a href="#" onclick="closeModal();navigate('assets');return false" style="color:var(--accent)">Ir al módulo →</a></span>`;
     } else {
       select.innerHTML = `<option value="">— Seleccioná un activo —</option>${opts}`;
       if (hint) hint.innerHTML = `<span style="color:var(--text3)">${assets.length} activo${assets.length===1?'':'s'} disponible${assets.length===1?'':'s'} de tipo "${tipo}"</span>`;
@@ -6737,7 +6711,7 @@ function onOTPartQtyChange(idx) {
     const available = parseFloat(nameEl.dataset.stockAvailable || 0);
     if (qty > available) {
       if (qtyEl) qtyEl.style.borderColor = 'var(--danger)';
-      if (msgEl) msgEl.innerHTML = `<span style="color:var(--danger)">⚠️ Cantidad mayor al disponible (${available})</span>`;
+      if (msgEl) msgEl.innerHTML = `<span style="color:var(--danger)">Cantidad mayor al disponible (${available})</span>`;
     } else {
       if (qtyEl) qtyEl.style.borderColor = '';
       if (msgEl) msgEl.innerHTML = `<span style="color:var(--ok)">✓ Disponible: <b>${available}</b> · Usando: <b>${qty}</b> · Queda: <b>${available - qty}</b></span>`;
@@ -7004,7 +6978,7 @@ async function openVerificacionTickets() {
           </div>
           <div style="display:flex;gap:8px;margin-top:12px">
             <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${t.id}','aprobar')">Aprobar y conservar foto</button>
-            <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${t.id}','observar')">⚠ Observar</button>
+            <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${t.id}','observar')">Observar</button>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:8px;text-align:center">
             Al aprobar, la foto queda guardada para poder verla después desde el historial
@@ -7040,7 +7014,7 @@ async function verificarTicket(id, accion) {
   window._ticketIdx = idx;
 
   const restantes = pendientes.length - idx;
-  showToast('ok', accion === 'aprobar' ? `Aprobado · foto conservada · ${restantes} pendientes` : `⚠ Observado · ${restantes} pendientes`);
+  showToast('ok', accion === 'aprobar' ? `Aprobado · foto conservada · ${restantes} pendientes` : `Observado · ${restantes} pendientes`);
 
   if (idx >= pendientes.length) {
     closeModal();
@@ -7066,7 +7040,7 @@ async function verificarTicket(id, accion) {
           </div>
           <div style="display:flex;gap:8px;margin-top:12px">
             <button class="btn btn-primary" style="flex:1" onclick="verificarTicket('${next.id}','aprobar')">Aprobar y conservar foto</button>
-            <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${next.id}','observar')">⚠ Observar</button>
+            <button class="btn btn-danger" style="flex:1" onclick="verificarTicket('${next.id}','observar')">Observar</button>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:8px;text-align:center">
             Al aprobar, la foto queda guardada para poder verla después desde el historial
@@ -7354,7 +7328,7 @@ function _ocPrioridadBadge(po) {
   const p = String(po.prioridad || 'Normal').trim().toLowerCase();
   if (p === 'urgente' || p === 'critica' || p === 'crítica') return `<span title="Prioridad Urgente — indicada por el área solicitante" style="background:var(--danger-bg);color:var(--danger);border:1px solid rgba(239,68,68,.45);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">URGENTE</span>`;
   if (p === 'media' || p === 'medio')   return `<span title="Prioridad Media" style="background:var(--warn-bg);color:var(--warn);border:1px solid rgba(245,158,11,.4);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;font-family:var(--mono);white-space:nowrap">MEDIA</span>`;
-  return `<span title="Prioridad Normal" style="background:var(--bg4);color:var(--text2);padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;font-family:var(--mono);white-space:nowrap">Normal</span>`;
+  return ''; // lo normal no se marca
 }
 
 function _poRenderRow(po) {
@@ -7364,7 +7338,6 @@ function _poRenderRow(po) {
   const progressLabel = _poProgressLabel(po);
 
   const e = OC_ESTADOS[po.status] || { border: '#555', fg: '#aaa' };
-  const sideColor = e.fg;
 
   // Solicitantes pueden borrar sus propias OCs si están en pendiente
   const canDelete = (
@@ -7395,10 +7368,10 @@ function _poRenderRow(po) {
     origenIcon = `<span title="Creada por Gerencia" style="margin-right:4px">${uiIcon('users')}</span>`;
   }
 
-  return `<tr style="border-left:3px solid ${sideColor};border-bottom:1px solid var(--border);transition:background .1s"
+  return `<tr style="border-bottom:1px solid var(--border);transition:background .1s"
     onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">
 
-    <td data-label="Código" style="padding:10px 12px;font-weight:700;color:var(--text);white-space:nowrap">${origenIcon}${escapeHtml(po.code||'—')}<div style="margin-top:4px">${_ocPrioridadBadge(po)}</div></td>
+    <td data-label="Código" style="padding:10px 12px;font-weight:700;color:var(--text);white-space:nowrap"><span class="oc-codigo">${origenIcon}${escapeHtml(po.code||'—')}</span>${_ocPrioridadBadge(po)}</td>
 
     <td data-label="Estado" style="padding:10px 12px">
       ${_ocEstadoBadge(po)}
@@ -7667,7 +7640,7 @@ async function openNewPOModal() {
             <datalist id="po-proveedores-datalist">
               ${proveedoresPrev.map(pr => `<option value="${pr}"></option>`).join('')}
             </datalist>
-            <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ No hay proveedores en el catálogo. Cargalos en el módulo "Proveedores" para autocompletar.</div>
+            <div style="font-size:11px;color:var(--warn);margin-top:3px">No hay proveedores en el catálogo. Cargalos en el módulo "Proveedores" para autocompletar.</div>
           `}
         </div>
         <div class="form-label" style="font-weight:700;margin-bottom:8px">Pago y moneda</div>
@@ -8403,7 +8376,7 @@ async function openPODetail(id) {
               }
               if (!cat.length) {
                 return `<input class="form-input" id="pod-proveedor" value="${escapeHtml(po.proveedor||'')}" placeholder="Nombre del proveedor">
-                        <div style="font-size:11px;color:var(--warn);margin-top:3px">⚠️ Cargá proveedores en el módulo "Proveedores" para elegirlos del catálogo.</div>`;
+                        <div style="font-size:11px;color:var(--warn);margin-top:3px">Cargá proveedores en el módulo "Proveedores" para elegirlos del catálogo.</div>`;
               }
               // Matchear proveedor actual por supplier_id o por nombre
               const matchedId = po.supplier_id || (cat.find(s => s.name === po.proveedor)?.id || '');
@@ -9894,7 +9867,7 @@ async function aprobarOC(id) {
 
   // Validaciones obligatorias — solo proveedor (la factura la carga proveedores luego)
   if (!pod_prov) {
-    showToast('warn', '⚠️ Tenés que seleccionar el proveedor antes de aprobar.');
+    showToast('warn', 'Tenés que seleccionar el proveedor antes de aprobar.');
     if (pod_prov_el) pod_prov_el.focus();
     return;
   }
@@ -10151,7 +10124,6 @@ function _supRenderRow(s) {
     suspendido:  'Suspendido',
     blacklist:   'Blacklist',
   };
-  const sideColor = statusColors[s.status] || 'var(--border2)';
 
   const rubros = (s.rubros || []).slice(0, 3).map(r =>
     `<span style="background:var(--bg3);padding:1px 6px;border-radius:8px;font-size:9px;color:var(--text3)">${r}</span>`
@@ -10162,7 +10134,7 @@ function _supRenderRow(s) {
 
   const formaPagoLabel = { contado: 'Contado', cuenta_corriente: `CC ${s.cc_dias||'—'}d`, cheque: 'Cheque', echeq: 'E-cheq', transferencia: 'Transf.' }[s.forma_pago] || '—';
 
-  return `<tr style="border-left:3px solid ${sideColor};border-bottom:1px solid var(--border);transition:background .1s"
+  return `<tr style="border-bottom:1px solid var(--border);transition:background .1s"
     onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">
 
     <td style="padding:10px 12px">
@@ -11264,7 +11236,7 @@ function _partsQtyChanged() {
     const available = window._pnewStockAvailable;
     if (qty > available) {
       if (qtyEl) qtyEl.style.borderColor = 'var(--danger)';
-      if (infoEl) infoEl.innerHTML = `<span style="color:var(--danger)">⚠️ Cantidad mayor al disponible (${available})</span>`;
+      if (infoEl) infoEl.innerHTML = `<span style="color:var(--danger)">Cantidad mayor al disponible (${available})</span>`;
     } else {
       if (qtyEl) qtyEl.style.borderColor = '';
       if (infoEl) infoEl.innerHTML = `<span style="color:var(--ok)">✓ Disponible: <b>${available}</b> · Usando: <b>${qty}</b> · Queda: <b>${available - qty}</b></span>`;
@@ -11705,8 +11677,8 @@ function _renderFuelLogRows(logs) {
       // Rendimiento del tramo: km desde la carga anterior de gasoil ÷ litros de ESTA carga.
       // Solo gasoil con odómetro; urea y primeras cargas no tienen tramo.
       if (f.fuel_type === 'urea' || f.km_tramo == null || !(f.liters > 0)) return '—';
-      if (f.km_tramo <= 0) return `<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">⚠ odóm.</span>`;
-      if (f.km_tramo > 20000) return `<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">⚠ salto</span>`;
+      if (f.km_tramo <= 0) return `<span style="color:var(--danger)" title="El odómetro es menor o igual al de la carga anterior: revisar la lectura">odóm.</span>`;
+      if (f.km_tramo > 20000) return `<span style="color:var(--warn)" title="Salto de odómetro inusualmente grande: revisar la lectura">salto</span>`;
       if (isFork) {
         const lh = f.liters / f.km_tramo;
         return `${lh.toFixed(1)} L/h<div style="font-size:10px;color:var(--text3)">${f.km_tramo.toLocaleString('es-AR')} h</div>`;
