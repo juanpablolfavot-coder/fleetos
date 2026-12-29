@@ -49,6 +49,7 @@ function uiCloseMenu() {
 function uiToggleMenu() {
   const open = document.getElementById('app-shell')?.classList.toggle('menu-open');
   document.querySelectorAll('[data-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', String(!!open)));
+  if (open) historialCapa();
   if (open) document.querySelector('.sidebar .nav-item:not([style*="display: none"])')?.focus();
 }
 
